@@ -244,14 +244,14 @@ public class MainActivity extends Activity {
         root.addView(bottomNav,1);
 
         root.setOnApplyWindowInsetsListener((v,insets)->{
-            int top,bottom;
+            int insetTop,insetBottom;
             if(Build.VERSION.SDK_INT>=30){
                 android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars());
-                top=bars.top;bottom=bars.bottom;
+                insetTop=bars.top;insetBottom=bars.bottom;
             }else{
-                top=insets.getSystemWindowInsetTop();bottom=insets.getSystemWindowInsetBottom();
+                insetTop=insets.getSystemWindowInsetTop();insetBottom=insets.getSystemWindowInsetBottom();
             }
-            v.setPadding(0,top,0,bottom);
+            v.setPadding(0,insetTop,0,insetBottom);
             return insets;
         });
         setContentView(root);root.requestApplyInsets();webOpen=false;
