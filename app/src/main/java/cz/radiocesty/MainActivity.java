@@ -574,7 +574,76 @@ public class MainActivity extends Activity {
         w.setWebViewClient(new WebViewClient());w.loadUrl(url);setContentView(w);
     }
     void map(){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("geo:"+lat+","+lon+"?q="+lat+","+lon)));}catch(Exception ignored){}}
-    void searchMap(String q){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("geo:0,0?q="+Uri.encode(q))));}catch(Exception ignored){}}
+    void searchMap(String q){ nearby(q); }
+
+    void nearby(String q){
+        clear("V OKOLÍ");
+        LinearLayout p=panel();heading(p,"V OKOLÍ","GPS poloha • data z OpenStreetMap • bez Mapy.cz");
+        TextView status=tv("📍 Zjišťuji okolí…",15,MUTED);p.addView(status);
+        content.addView(p);
+        new Thread(()->{
+            try{
+                String filter=overpassFilter(q);
+                String query="[out:json][timeout:12];(node(around:5000,"+lat+","+lon+")"+filter+";way(around:5000,"+lat+","+lon+")"+filter+";relation(around:5000,"+lat+","+lon+")"+filter+";);out center tags;";
+                HttpURLConnection con=(HttpURLConnection)new URL("https://overpass-api.de/api/interpreter?data="+URLEncoder.encode(query,"UTF-8")).openConnection();
+                con.setConnectTimeout(10000);con.setReadTimeout(15000);con.setRequestMethod("GET");
+                BufferedReader br=new BufferedReader(new InputStreamReader(con.getInputStream()));StringBuilder sb=new StringBuilder();String z;while((z=br.readLine())!=null)sb.append(z);br.close();
+                JSONArray a=new JSONObject(sb.toString()).optJSONArray("elements");
+                ArrayList<NearbyItem> items=new ArrayList<>();
+                if(a!=null)for(int i=0;i<a.length();i++){
+                    JSONObject o=a.getJSONObject(i),t=o.optJSONObject("tags");if(t==null)continue;
+                    double la=o.has("lat")?o.optDouble("lat",lat):o.optJSONObject("center").optDouble("lat",lat);
+                    double lo=o.has("lon")?o.optDouble("lon",lon):o.optJSONObject("center").optDouble("lon",lon);
+                    String name=t.optString("name",labelFor(q));if(name.trim().isEmpty())name=labelFor(q);
+                    float[] d=new float[1];Location.distanceBetween(lat,lon,la,lo,d);
+                    items.add(new NearbyItem(name,la,lo,d[0]));
+                }
+                Collections.sort(items,(a1,b1)->Float.compare(a1.distance,b1.distance));
+                runOnUiThread(()->{
+                    p.removeAllViews();heading(p,"V OKOLÍ",labelFor(q)+" • do 5 km • OpenStreetMap");
+                    if(items.isEmpty()){p.addView(tv("Nic jsem v okolí nenašel. Zkus jinou kategorii.",16,MUTED));return;}
+                    int count=Math.min(items.size(),15);
+                    for(int i=0;i<count;i++){
+                        NearbyItem it=items.get(i);LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.VERTICAL);row.setPadding(12,10,12,10);row.setBackground(bg(themeCard(),18));
+                        TextView n=tv((i+1)+". "+it.name,17,TEXT);n.setTypeface(null,1);row.addView(n);
+                        row.addView(tv(String.format(Locale.getDefault(),"📍 %.0f m od tebe",it.distance),14,MUTED));
+                        TextView nav=action("🧭 NAVIGOVAT",BLUE,v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("geo:"+it.lat+","+it.lon+"?q="+Uri.encode(it.name))));}catch(Exception ignored){}});nav.setMinHeight(46);row.addView(nav);
+                        p.addView(row);gap(p,7);
+                    }
+                });
+            }catch(Exception e){runOnUiThread(()->{status.setText("Nepodařilo se načíst data okolí.");});}
+        }).start();
+    }
+
+    String labelFor(String q){
+        if(q.contains("park"))return "Parkování";if(q.contains("odpoč"))return "Odpočívadla";if(q.contains("restaur"))return "Restaurace";
+        if(q.contains("káv"))return "Kavárny";if(q.contains("wc"))return "Veřejná WC";if(q.contains("autoservis"))return "Autoservisy";
+        if(q.contains("benz"))return "Benzínky";if(q.contains("ubyt"))return "Ubytování";if(q.contains("nemoc"))return "Nemocnice";
+        if(q.contains("rozhled"))return "Rozhledny";if(q.contains("hrad"))return "Hrady a zámky";if(q.contains("přehrad"))return "Přehrady";
+        return q;
+    }
+
+    String overpassFilter(String q){
+        if(q.contains("park"))return "[amenity=parking]";
+        if(q.contains("odpoč"))return "[highway=rest_area]";
+        if(q.contains("restaur"))return "[amenity=restaurant]";
+        if(q.contains("káv"))return "[amenity=cafe]";
+        if(q.contains("wc"))return "[amenity=toilets]";
+        if(q.contains("autoservis"))return "[shop=car_repair][shop=car]";
+        if(q.contains("benz"))return "[amenity=fuel]";
+        if(q.contains("ubyt"))return "[tourism=hotel]";
+        if(q.contains("nemoc"))return "[amenity=hospital]";
+        if(q.contains("rozhled"))return "[tourism=viewpoint]";
+        if(q.contains("hrad"))return "[historic=castle]";
+        if(q.contains("přehrad"))return "[water=reservoir]";
+        return "[name~\""+q.replace("\\","").replace("\"","")+"\",i]";
+    }
+
+    class NearbyItem{
+        String name;double lat,lon;float distance;
+        NearbyItem(String n,double a,double o,float d){name=n;lat=a;lon=o;distance=d;}
+    }
+
     void tick(){new Handler().post(new Runnable(){public void run(){if(clock!=null)clock.setText(new SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date()));new Handler().postDelayed(this,30000);}});}
 
     @Override public void onBackPressed(){if(webOpen){shell();home();return;}if(!"DOMŮ".equals(current)){home();return;}super.onBackPressed();}
