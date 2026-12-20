@@ -34,12 +34,14 @@ public class MainActivity extends Activity {
     double lat=49.8209, lon=18.2625;
     String current="DOMŮ";
     LocationManager lm; LocationListener listener;
-    final String[] names={"KISS","BLANÍK","HEY rádio"};
-    final String[] subs={"Nejlepší hity","Česká muzika","The Power Of Rock!"};
+    final String[] names={"KISS","BLANÍK","HEY rádio","FRESH","EVROPA 2"};
+    final String[] subs={"Nejlepší hity","Česká muzika","The Power Of Rock!","POP • DANCE • ELECTRO","Hudba • Zábava • Hity"};
     final String[] urls={
         "https://icecast1.play.cz/kissdelta128.mp3",
         "https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO_BLANIK_128.mp3",
-        "http://icecast3.play.cz/hey-radio128.mp3"
+        "http://icecast3.play.cz/hey-radio128.mp3",
+        "https://icecast.beatzone.cz/radio/8000/128.mp3",
+        "https://ice.actve.net/fm-evropa2-128"
     };
 
     TextView tv(String s,float z,int c){
@@ -93,7 +95,7 @@ public class MainActivity extends Activity {
             final int k=i;TextView b=tv(n[i],12,cols[i]);b.setGravity(Gravity.CENTER);b.setTypeface(null,1);b.setMaxLines(1);b.setMinHeight(58);b.setOnClickListener(ls[i]);
             LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,62,1);bp.setMargins(i==0?0:4,0,0,0);bottomNav.addView(b,bp);
         }
-        root.addView(bottomNav);
+        HorizontalScrollView navScroll=new HorizontalScrollView(this); navScroll.setHorizontalScrollBarEnabled(false); navScroll.setFillViewport(true); navScroll.setClipToPadding(false); navScroll.setPadding(4,0,4,0); navScroll.addView(bottomNav,new HorizontalScrollView.LayoutParams(-1,76)); root.addView(navScroll,new LinearLayout.LayoutParams(-1,76));
         setContentView(root);webOpen=false;
     }
     void clear(String s){content.removeAllViews();title.setText(s);current=s;updateBottom();}
@@ -123,6 +125,7 @@ public class MainActivity extends Activity {
         hero.addView(actions);content.addView(hero);
 
         radioHome();
+        fuelHome();
         weatherPreview();
         journeyHome();
         transportHome();
@@ -138,8 +141,19 @@ public class MainActivity extends Activity {
         TextView sub=tv(subs[station],14,MUTED);p.addView(sub);
         spectrum=new SpectrumView(this);spectrum.setActive(playing);p.addView(spectrum,new LinearLayout.LayoutParams(-1,78));
         TextView play=action(playing?"PAUZA":"PŘEHRÁT RÁDIO",PURPLE,v->toggle());p.addView(play);
-        LinearLayout r=new LinearLayout(this);r.setPadding(0,8,0,0);
-        for(int i=0;i<3;i++){final int x=i;TextView b=action(names[i],i==station?PURPLE:CARD2,v->{station=x;home();});LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,48,1);bp.setMargins(i==0?0:5,0,0,0);r.addView(b,bp);}
+        HorizontalScrollView hs=new HorizontalScrollView(this);hs.setHorizontalScrollBarEnabled(false);hs.setPadding(0,8,0,0);
+        LinearLayout r=new LinearLayout(this);r.setOrientation(LinearLayout.HORIZONTAL);
+        for(int i=0;i<names.length;i++){final int x=i;TextView b=action(names[i],i==station?PURPLE:CARD2,v->{station=x;home();});LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(150,48);bp.setMargins(i==0?0:5,0,0,0);r.addView(b,bp);}
+        hs.addView(r);p.addView(hs,new LinearLayout.LayoutParams(-1,60));content.addView(p);
+    }
+
+    void fuelHome(){
+        LinearLayout p=panel();p.setBackground(grad(Color.rgb(38,55,31),Color.rgb(18,34,38),26));
+        heading(p,"PALIVO","Ceny paliv pro cestu • rychlý přístup");
+        TextView info=tv("⛽  BENZÍN • NAFTA • LPG • CNG",16,TEXT);info.setTypeface(null,1);p.addView(info);
+        LinearLayout r=new LinearLayout(this);r.setPadding(0,10,0,0);
+        TextView a=action("CENY V OKOLÍ",GREEN,v->fuel());r.addView(a,new LinearLayout.LayoutParams(0,58,1));
+        TextView b=action("NEJLEVNĚJŠÍ NAFTA",ORANGE,v->web("https://www.mbenzin.cz/Nejlevnejsi-nafta"));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,58,1);bp.setMargins(8,0,0,0);r.addView(b,bp);
         p.addView(r);content.addView(p);
     }
 
@@ -190,7 +204,10 @@ public class MainActivity extends Activity {
         TextView state=tv(playing?"●  PRÁVĚ HRAJE":"○  PŘIPRAVENO",14,playing?TEAL:MUTED);state.setGravity(Gravity.CENTER);state.setTypeface(null,1);p.addView(state);
         TextView play=action(playing?"ZASTAVIT PŘEHRÁVÁNÍ":"PŘEHRÁT RÁDIO",PURPLE,v->toggle());play.setMinHeight(70);p.addView(play);content.addView(p);
         LinearLayout list=panel();heading(list,"STANICE","Vyber stanici");
-        for(int i=0;i<3;i++){final int x=i;TextView b=action((i==station?"✓  ":"")+names[i]+"   •   "+subs[i],i==station?PURPLE:CARD2,v->{station=x;if(playing){stop();toggle();}radio();});b.setMinHeight(64);list.addView(b);gap(list,6);}
+        HorizontalScrollView hs=new HorizontalScrollView(this);hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout rr=new LinearLayout(this);rr.setOrientation(LinearLayout.HORIZONTAL);
+        for(int i=0;i<names.length;i++){final int x=i;TextView b=action((i==station?"✓  ":"")+names[i]+"\n"+subs[i],i==station?PURPLE:CARD2,v->{station=x;if(playing){stop();toggle();}radio();});b.setMinHeight(78);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(190,78);bp.setMargins(i==0?0:7,0,0,0);rr.addView(b,bp);}
+        hs.addView(rr);list.addView(hs,new LinearLayout.LayoutParams(-1,90));
         content.addView(list);
     }
 
