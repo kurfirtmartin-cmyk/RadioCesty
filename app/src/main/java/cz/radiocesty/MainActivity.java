@@ -54,25 +54,25 @@ public class MainActivity extends Activity {
     GradientDrawable bg(int color,float r){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(r);return g;}
     GradientDrawable grad(int a,int b,float r){GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{a,b});g.setCornerRadius(r);return g;}
     LinearLayout panel(){
-        LinearLayout x=new LinearLayout(this);x.setOrientation(LinearLayout.VERTICAL);x.setPadding(20,22,20,22);
+        LinearLayout x=new LinearLayout(this);x.setOrientation(LinearLayout.VERTICAL);x.setPadding(16,16,16,16);
         x.setBackground(bg(themeCard(),26));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,0,0,14);x.setLayoutParams(p);return x;
     }
     TextView label(String s){TextView t=tv(s.toUpperCase(Locale.getDefault()),11,MUTED);t.setLetterSpacing(.10f);return t;}
     TextView action(String s, int color, View.OnClickListener l){
         TextView t=tv(s,16,TEXT);t.setGravity(Gravity.CENTER);t.setTypeface(null,1);t.setPadding(14,4,14,4);
-        t.setMinHeight(66);t.setMaxLines(2);t.setLineSpacing(1.05f,1.0f);t.setBackground(grad(color,blend(color,BG),20));t.setOnClickListener(l);
+        t.setMinHeight(58);t.setMaxLines(2);t.setLineSpacing(1.05f,1.0f);t.setBackground(grad(color,blend(color,BG),20));t.setOnClickListener(l);
         return t;
     }
     int blend(int c,int b){return Color.rgb((Color.red(c)+Color.red(b))/2,(Color.green(c)+Color.green(b))/2,(Color.blue(c)+Color.blue(b))/2);}
     void heading(LinearLayout p,String h,String sub){
-        TextView a=tv(h,29,TEXT);a.setTypeface(null,1);a.setMaxLines(2);a.setLineSpacing(1.05f,1.0f);p.addView(a);
+        TextView a=tv(h,25,TEXT);a.setTypeface(null,1);a.setMaxLines(2);a.setLineSpacing(1.05f,1.0f);p.addView(a);
         TextView b=tv(sub,14,MUTED);b.setPadding(0,4,0,14);p.addView(b);
     }
     void gap(LinearLayout p,int h){Space s=new Space(this);p.addView(s,new LinearLayout.LayoutParams(1,h));}
 
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
-        getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
+        getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);if(Build.VERSION.SDK_INT>=30)getWindow().setDecorFitsSystemWindows(true);
         shell(); theme=getSharedPreferences("kj",0).getInt("theme",0); applyTheme(); home(); startLocation(); tick();
     }
 
@@ -108,26 +108,26 @@ public class MainActivity extends Activity {
     }
     void shell(){
         root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);
-        LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);head.setPadding(20,16,20,10);
+        LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);head.setPadding(16,10,16,6);
         LinearLayout left=new LinearLayout(this);left.setOrientation(LinearLayout.VERTICAL);
-        title=tv("DOMŮ",30,TEXT);title.setTypeface(null,1);left.addView(title);
+        title=tv("DOMŮ",26,TEXT);title.setTypeface(null,1);left.addView(title);
         clock=tv("00:00",12,TEAL);clock.setTypeface(null,1);left.addView(clock);
         head.addView(left,new LinearLayout.LayoutParams(0,-2,1));
         TextView brand=tv("KJ\nNA CESTÁCH",14,TEAL);brand.setGravity(Gravity.RIGHT);brand.setTypeface(null,1);head.addView(brand);
         root.addView(head);
 
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);
-        content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(16,4,16,20);
+        content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(12,2,12,12);
         scroll.addView(content);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
 
-        bottomNav=new LinearLayout(this);bottomNav.setOrientation(LinearLayout.HORIZONTAL);bottomNav.setPadding(8,6,8,8);
+        bottomNav=new LinearLayout(this);bottomNav.setOrientation(LinearLayout.HORIZONTAL);bottomNav.setPadding(6,3,6,4);
         bottomNav.setBackground(grad(Color.rgb(13,17,26),Color.rgb(18,22,32),20));
         String[] n={"DOMŮ","RÁDIO","POČASÍ","DOPRAVA","VÍCE"};
         int[] cols={TEAL,PURPLE,BLUE,ORANGE,PINK};
         View.OnClickListener[] ls={v->home(),v->radio(),v->weather(),v->transport(),v->more()};
         for(int i=0;i<n.length;i++){
-            final int k=i;TextView b=tv(n[i],11,cols[i]);b.setGravity(Gravity.CENTER);b.setTypeface(null,1);b.setMaxLines(1);b.setMinHeight(50);b.setPadding(2,0,2,0);b.setOnClickListener(ls[i]);
-            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,52,1);bp.setMargins(i==0?0:3,0,0,0);bottomNav.addView(b,bp);
+            final int k=i;TextView b=tv(n[i],11,cols[i]);b.setGravity(Gravity.CENTER);b.setTypeface(null,1);b.setMaxLines(1);b.setMinHeight(42);b.setPadding(2,0,2,0);b.setOnClickListener(ls[i]);
+            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,44,1);bp.setMargins(i==0?0:3,0,0,0);bottomNav.addView(b,bp);
         }
         root.addView(bottomNav,1);
         setContentView(root);webOpen=false;
