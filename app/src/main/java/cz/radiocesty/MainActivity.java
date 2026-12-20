@@ -328,7 +328,6 @@ public class MainActivity extends Activity {
         if(p!=null){try{p.setOnPreparedListener(null);p.setOnErrorListener(null);}catch(Exception e){}try{p.stop();}catch(Exception e){}try{p.release();}catch(Exception e){}}
         refreshPage();
     }
-    @Override protected void onDestroy(){stop();super.onDestroy();}
     void refreshPage(){if("RÁDIO".equals(current))radio();else if("DOMŮ".equals(current))home();}
 
     void startLocation(){
@@ -401,7 +400,7 @@ public class MainActivity extends Activity {
 
     @Override public void onBackPressed(){if(webOpen){shell();home();return;}if(!"DOMŮ".equals(current)){home();return;}super.onBackPressed();}
     @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==55 && g!=null && g.length>0 && g[0]==PackageManager.PERMISSION_GRANTED)startLocation();}
-    @Override protected void onDestroy(){try{if(lm!=null&&listener!=null)lm.removeUpdates(listener);}catch(Exception ignored){}if(player!=null){try{player.stop();}catch(Exception ignored){}player.release();}super.onDestroy();}
+    @Override protected void onDestroy(){try{if(lm!=null&&listener!=null)lm.removeUpdates(listener);}catch(Exception ignored){}stop();super.onDestroy();}
 
     class SpectrumView extends View{
         Paint paint=new Paint(3);Random rnd=new Random();float[] bars=new float[32];boolean active=false;
