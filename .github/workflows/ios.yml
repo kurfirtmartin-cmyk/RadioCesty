@@ -21,7 +21,7 @@ jobs:
       - name: Package unsigned IPA
         run: |
           mkdir -p Payload ios-artifact
-          cp -R "build/Build/Products/Release-iphoneos/KJ Na Cestách.app" "Payload/KJ Na Cestách.app"
+          cp -R "build/Build/Products/Release-iphoneos/KJNaCestach.app" "Payload/KJNaCestach.app"
           /usr/bin/zip -qry "ios-artifact/KJ-Na-Cestach-unsigned.ipa" Payload
       - uses: actions/upload-artifact@v4
         with:
