@@ -5,6 +5,7 @@ import android.app.*;
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.drawable.GradientDrawable;
 import android.location.*;
 import android.media.*;
@@ -30,12 +31,14 @@ public class MainActivity extends Activity {
     double lat=49.8209, lon=18.2625;
     String current="DOMŮ";
     LocationManager lm; LocationListener listener;
-    final String[] names={"KISS","BLANÍK","HEY rádio"};
-    final String[] subs={"Nejlepší hity","Česká muzika","The Power Of Rock!"};
+    final String[] names={"KISS","BLANÍK","HEY rádio","FRESH","EVROPA 2"};
+    final String[] subs={"Nejlepší hity","Česká muzika","The Power Of Rock!","POP • DANCE • ELECTRO","Hudba • Zábava • Hity"};
     final String[] urls={
         "https://icecast1.play.cz/kissdelta128.mp3",
         "https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO_BLANIK_128.mp3",
-        "http://icecast3.play.cz/hey-radio128.mp3"
+        "http://icecast3.play.cz/hey-radio128.mp3",
+        "https://icecast.beatzone.cz/radio/8000/128.mp3",
+        "https://ice.actve.net/fm-evropa2-128"
     };
 
     TextView tv(String s,float z,int c){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);t.setIncludeFontPadding(true);return t;}
@@ -105,7 +108,7 @@ public class MainActivity extends Activity {
         TextView sub=tv(subs[station],15,MUTED);sub.setPadding(0,2,0,10);p.addView(sub);
         Button play=btn(playing?"❚❚  PAUZA":"▶  PŘEHRÁT",v->toggle());play.setTextSize(19);p.addView(play);
         LinearLayout r=new LinearLayout(this);r.setPadding(0,8,0,0);
-        for(int i=0;i<3;i++){final int x=i;Button b=btn(names[i],v->{station=x;radioHomeRefresh();});LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,52,1);bp.setMargins(i==0?0:4,0,0,0);r.addView(b,bp);}
+        for(int i=0;i<names.length;i++){final int x=i;Button b=btn(names[i],v->{station=x;radioHomeRefresh();});LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,52,1);bp.setMargins(i==0?0:4,0,0,0);r.addView(b,bp);}
         p.addView(r);content.addView(p);
     }
     void radioHomeRefresh(){home();}
@@ -137,13 +140,13 @@ public class MainActivity extends Activity {
     void radio(){
         clear("RÁDIO");
         LinearLayout p=panel();heading(p,"RÁDIO","Přehrávač navržený jako hlavní obrazovka");
-        TextView icon=tv("◉",54,ACC);icon.setGravity(Gravity.CENTER);p.addView(icon);
+        TextView icon=tv("◉",54,ACC);icon.setGravity(Gravity.CENTER);p.addView(icon);p.addView(new SpectrumView(this));
         TextView n=tv(names[station],50,TEXT);n.setTypeface(null,1);n.setGravity(Gravity.CENTER);n.setMaxLines(1);p.addView(n);
         TextView s=tv(subs[station],16,MUTED);s.setGravity(Gravity.CENTER);p.addView(s);
         TextView state=tv(playing?"●  HRAJE":"○  PŘIPRAVENO",14,playing?ACC:MUTED);state.setGravity(Gravity.CENTER);state.setPadding(0,12,0,14);p.addView(state);
         Button play=btn(playing?"❚❚  ZASTAVIT":"▶  PŘEHRÁT RÁDIO",v->toggle());play.setTextSize(20);play.setMinHeight(72);p.addView(play);content.addView(p);
         LinearLayout list=panel();heading(list,"STANICE","Klepni pro změnu");
-        for(int i=0;i<3;i++){final int x=i;Button b=btn((i==station?"✓  ":"")+names[i]+"   "+subs[i],v->{station=x;if(playing){stop();toggle();}radio();});b.setMinHeight(64);list.addView(b);}
+        for(int i=0;i<names.length;i++){final int x=i;Button b=btn((i==station?"✓  ":"")+names[i]+"   "+subs[i],v->{station=x;if(playing){stop();toggle();}radio();});b.setMinHeight(64);list.addView(b);}
         content.addView(list);
     }
 
@@ -159,10 +162,9 @@ public class MainActivity extends Activity {
 
     void fuel(){
         clear("PALIVO");
-        LinearLayout p=panel();heading(p,"CENY PALIV","Nový zdroj místo Pumpdroidu");
+        LinearLayout p=panel();heading(p,"CENY PALIV","Benzín • nafta • LPG • CNG");
         TextView info=tv("Vyzkoušíme mBenzin.cz — přehled benzínu, nafty, LPG a CNG a vyhledávání podle místa. Ceny se zobrazí přímo uvnitř KJ Na Cestách.",15,TEXT);info.setPadding(0,0,0,14);p.addView(info);
-        p.addView(btn("⛽  mBENZIN — CENY V OKOLÍ",v->fuelWeb("https://www.mbenzin.cz/")));
-        p.addView(btn("📍  NEJLEVNĚJŠÍ NAFTA",v->fuelWeb("https://www.mbenzin.cz/Nejlevnejsi-nafta")));
+        p.addView(btn("⛽  BENZÍN — mBENZIN",v->fuelWeb("https://www.mbenzin.cz/Ceny-benzinu-a-nafty")));p.addView(btn("🛢  NAFTA — NEJLEVNĚJŠÍ",v->fuelWeb("https://www.mbenzin.cz/Nejlevnejsi-nafta")));p.addView(btn("🔥  LPG / CNG — CENY",v->fuelWeb("https://www.mbenzin.cz/")));
         p.addView(btn("🇨🇿  PŘEHLED CEN V ČR",v->fuelWeb("https://www.mbenzin.cz/Ceny-benzinu-a-nafty")));
         content.addView(p);
         LinearLayout p2=panel();heading(p2,"DALŠÍ MOŽNOST","Palivo.cz");
@@ -191,7 +193,7 @@ public class MainActivity extends Activity {
         LinearLayout p=panel();heading(p,"NA CESTĚ","Rychlé nástroje");
         p.addView(btn("🗺  MAPA",v->map()));
         p.addView(btn("⛽  PALIVO",v->fuel()));
-        p.addView(btn("🅿  PARKOVÁNÍ",v->searchMap("parkování")));
+        p.addView(btn("🅿  PARKOVÁNÍ",v->searchMap("parkování")));p.addView(btn("📅  KALENDÁŘ",v->calendar()));
         p.addView(btn("🔧  AUTOSERVIS",v->searchMap("autoservis")));
         content.addView(p);
         LinearLayout a=panel();heading(a,"KJ NA CESTÁCH","V8 • nový vzhled");
@@ -202,6 +204,23 @@ public class MainActivity extends Activity {
         final EditText e=new EditText(this);e.setHint("Kam jedete?");e.setSingleLine(true);
         new AlertDialog.Builder(this).setTitle("Naplánovat cestu").setMessage("Zadej cíl a otevře se navigace.").setView(e)
             .setNegativeButton("Zrušit",null).setPositiveButton("NAVIGOVAT",(d,w)->{String q=e.getText().toString().trim();if(q.isEmpty())q="Ostrava";searchMap(q);}).show();
+    }
+
+
+    void calendar(){
+        clear("KALENDÁŘ");
+        LinearLayout p=panel();heading(p,"KALENDÁŘ","Plánování cesty přímo v aplikaci");
+        CalendarView cv=new CalendarView(this);p.addView(cv,new LinearLayout.LayoutParams(-1,300));
+        p.addView(btn("📱  OTEVŘÍT KALENDÁŘ TELEFONU",v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("content://com.android.calendar/time")));}catch(Exception e){startActivity(new Intent(Intent.ACTION_CALENDAR));}}));
+        content.addView(p);
+    }
+
+    static class SpectrumView extends View{
+        Paint p=new Paint(1); Random rnd=new Random(); float[] bars=new float[28]; Handler h=new Handler();
+        SpectrumView(Context c){super(c);setMinimumHeight(72);for(int i=0;i<bars.length;i++)bars[i]=12+rnd.nextInt(45);h.post(anim);}
+        Runnable anim=new Runnable(){public void run(){for(int i=0;i<bars.length;i++)bars[i]=10+rnd.nextInt(55);invalidate();h.postDelayed(this,140);}};
+        protected void onDraw(android.graphics.Canvas c){super.onDraw(c);p.setColor(ACC);float w=getWidth()/(float)bars.length;for(int i=0;i<bars.length;i++){float x=i*w+2;float bh=bars[i];c.drawRoundRect(x,getHeight()-bh,x+w-4,getHeight()-2,5,5,p);}}
+        protected void onDetachedFromWindow(){h.removeCallbacks(anim);super.onDetachedFromWindow();}
     }
 
     void toggle(){
