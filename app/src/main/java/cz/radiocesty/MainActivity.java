@@ -51,18 +51,18 @@ public class MainActivity extends Activity {
     GradientDrawable bg(int color,float r){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(r);return g;}
     GradientDrawable grad(int a,int b,float r){GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{a,b});g.setCornerRadius(r);return g;}
     LinearLayout panel(){
-        LinearLayout x=new LinearLayout(this);x.setOrientation(LinearLayout.VERTICAL);x.setPadding(20,18,20,18);
+        LinearLayout x=new LinearLayout(this);x.setOrientation(LinearLayout.VERTICAL);x.setPadding(20,22,20,22);
         x.setBackground(bg(CARD,26));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,0,0,14);x.setLayoutParams(p);return x;
     }
     TextView label(String s){TextView t=tv(s.toUpperCase(Locale.getDefault()),11,MUTED);t.setLetterSpacing(.10f);return t;}
     TextView action(String s, int color, View.OnClickListener l){
         TextView t=tv(s,16,TEXT);t.setGravity(Gravity.CENTER);t.setTypeface(null,1);t.setPadding(14,4,14,4);
-        t.setMinHeight(58);t.setMaxLines(2);t.setBackground(grad(color,blend(color,BG),20));t.setOnClickListener(l);
+        t.setMinHeight(66);t.setMaxLines(2);t.setLineSpacing(1.05f,1.0f);t.setBackground(grad(color,blend(color,BG),20));t.setOnClickListener(l);
         return t;
     }
     int blend(int c,int b){return Color.rgb((Color.red(c)+Color.red(b))/2,(Color.green(c)+Color.green(b))/2,(Color.blue(c)+Color.blue(b))/2);}
     void heading(LinearLayout p,String h,String sub){
-        TextView a=tv(h,27,TEXT);a.setTypeface(null,1);a.setMaxLines(2);p.addView(a);
+        TextView a=tv(h,29,TEXT);a.setTypeface(null,1);a.setMaxLines(2);a.setLineSpacing(1.05f,1.0f);p.addView(a);
         TextView b=tv(sub,14,MUTED);b.setPadding(0,4,0,14);p.addView(b);
     }
     void gap(LinearLayout p,int h){Space s=new Space(this);p.addView(s,new LinearLayout.LayoutParams(1,h));}
@@ -87,15 +87,16 @@ public class MainActivity extends Activity {
         content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(16,4,16,20);
         scroll.addView(content);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
 
-        bottomNav=new LinearLayout(this);bottomNav.setOrientation(LinearLayout.HORIZONTAL);bottomNav.setPadding(10,8,10,10);bottomNav.setBackground(grad(Color.rgb(13,17,26),Color.rgb(18,22,32),22));
+        bottomNav=new LinearLayout(this);bottomNav.setOrientation(LinearLayout.HORIZONTAL);bottomNav.setPadding(8,6,8,8);
+        bottomNav.setBackground(grad(Color.rgb(13,17,26),Color.rgb(18,22,32),20));
         String[] n={"DOMŮ","RÁDIO","POČASÍ","DOPRAVA","VÍCE"};
         int[] cols={TEAL,PURPLE,BLUE,ORANGE,PINK};
         View.OnClickListener[] ls={v->home(),v->radio(),v->weather(),v->transport(),v->more()};
         for(int i=0;i<n.length;i++){
-            final int k=i;TextView b=tv(n[i],12,cols[i]);b.setGravity(Gravity.CENTER);b.setTypeface(null,1);b.setMaxLines(1);b.setMinHeight(58);b.setOnClickListener(ls[i]);
-            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,62,1);bp.setMargins(i==0?0:4,0,0,0);bottomNav.addView(b,bp);
+            final int k=i;TextView b=tv(n[i],11,cols[i]);b.setGravity(Gravity.CENTER);b.setTypeface(null,1);b.setMaxLines(1);b.setMinHeight(50);b.setPadding(2,0,2,0);b.setOnClickListener(ls[i]);
+            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,52,1);bp.setMargins(i==0?0:3,0,0,0);bottomNav.addView(b,bp);
         }
-        root.addView(bottomNav);
+        root.addView(bottomNav,1);
         setContentView(root);webOpen=false;
     }
     void clear(String s){content.removeAllViews();title.setText(s);current=s;updateBottom();}
@@ -120,11 +121,12 @@ public class MainActivity extends Activity {
         condition=tv("Počasí se načítá…",15,Color.rgb(213,222,238));condition.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);weatherRow.addView(condition,new LinearLayout.LayoutParams(0,74,1));
         hero.addView(weatherRow);
         LinearLayout actions=new LinearLayout(this);
-        TextView nav=action("NAVIGOVAT",TEAL,v->routeDialog());actions.addView(nav,new LinearLayout.LayoutParams(0,58,1));
+        TextView nav=action("NAVIGOVAT",TEAL,v->routeDialog());actions.addView(nav,new LinearLayout.LayoutParams(0,66,1));
         TextView map=action("MAPA",PURPLE,v->map());LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(0,58,1);mp.setMargins(8,0,0,0);actions.addView(map,mp);
         hero.addView(actions);content.addView(hero);
 
         radioHome();
+        fuelHome();
         weatherPreview();
         journeyHome();
         transportHome();
@@ -143,6 +145,15 @@ public class MainActivity extends Activity {
         LinearLayout r=new LinearLayout(this);r.setPadding(0,8,0,0);
         for(int i=0;i<names.length;i++){final int x=i;TextView b=action(names[i],i==station?PURPLE:CARD2,v->{station=x;home();});LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,48,1);bp.setMargins(i==0?0:5,0,0,0);r.addView(b,bp);}
         p.addView(r);content.addView(p);
+    }
+
+    void fuelHome(){
+        LinearLayout p=panel();p.setBackground(grad(Color.rgb(24,52,42),Color.rgb(25,34,48),26));
+        heading(p,"mBENZIN","Ceny benzínu a nafty podle místa");
+        TextView info=tv("⛽  Rychle zjistit cenu paliva v okolí",17,TEXT);info.setTypeface(null,1);p.addView(info);
+        gap(p,8);
+        p.addView(action("OTEVŘÍT mBENZIN",GREEN,v->web("https://www.mbenzin.cz/")));
+        content.addView(p);
     }
 
     void weatherPreview(){
@@ -168,7 +179,7 @@ public class MainActivity extends Activity {
     void transportHome(){
         LinearLayout p=panel();heading(p,"DOPRAVA","Ostrava • DPO • vlaky");
         LinearLayout r=new LinearLayout(this);
-        TextView a=action("DPO\nODJEZDY",ORANGE,v->liveDpo());r.addView(a,new LinearLayout.LayoutParams(0,64,1));
+        TextView a=action("DPO\nODJEZDY",ORANGE,v->liveDpo());r.addView(a,new LinearLayout.LayoutParams(0,76,1));
         TextView b=action("DPO\nVOZIDLA",BLUE,v->web("https://dashboard.dpo.cz/apps/vehicles"));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,64,1);bp.setMargins(8,0,0,0);r.addView(b,bp);
         TextView c=action("ČD\nSPOJENÍ",PURPLE,v->web("https://www.cd.cz/spojeni-a-jizdenka/"));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,64,1);cp.setMargins(8,0,0,0);r.addView(c,cp);
         p.addView(r);content.addView(p);
