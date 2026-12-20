@@ -213,12 +213,12 @@ public class MainActivity extends Activity {
         location=tv("●  Zjišťuji polohu…",15,TEXT);location.setTypeface(null,1);location.setPadding(0,8,0,12);hero.addView(location);
         gap(hero,8);
         LinearLayout weatherRow=new LinearLayout(this);weatherRow.setGravity(Gravity.CENTER_VERTICAL);
-        temp=tv("—°",58,TEXT);temp.setTypeface(null,1);weatherRow.addView(temp,new LinearLayout.LayoutParams(0,84,1));
-        condition=tv("Počasí se načítá…",16,Color.rgb(213,222,238));condition.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);weatherRow.addView(condition,new LinearLayout.LayoutParams(0,74,1));
+        temp=tv("—°",52,TEXT);temp.setTypeface(null,1);weatherRow.addView(temp,new LinearLayout.LayoutParams(0,104,1));
+        condition=tv("Počasí se načítá…",15,Color.rgb(213,222,238));condition.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);condition.setMaxLines(3);condition.setEllipsize(null);weatherRow.addView(condition,new LinearLayout.LayoutParams(0,104,1));
         hero.addView(weatherRow);
         LinearLayout actions=new LinearLayout(this);
-        TextView nav=action("NAVIGOVAT",TEAL,v->routeDialog());actions.addView(nav,new LinearLayout.LayoutParams(0,66,1));
-        TextView map=action("MAPA",PURPLE,v->map());LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(0,58,1);mp.setMargins(8,0,0,0);actions.addView(map,mp);
+        TextView nav=action("NAVIGOVAT",TEAL,v->routeDialog());actions.addView(nav,new LinearLayout.LayoutParams(0,60,1));
+        TextView map=action("MAPA",PURPLE,v->map());LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(0,60,1);mp.setMargins(8,0,0,0);actions.addView(map,mp);
         hero.addView(actions);content.addView(hero);
 
         radioHome();
@@ -409,9 +409,9 @@ public class MainActivity extends Activity {
     void transportHome(){
         LinearLayout p=panel();heading(p,"DOPRAVA","Ostrava • DPO • vlaky");
         LinearLayout r=new LinearLayout(this);
-        TextView a=action("DPO\nODJEZDY",ORANGE,v->liveDpo());r.addView(a,new LinearLayout.LayoutParams(0,76,1));
-        TextView b=action("DPO\nVOZIDLA",BLUE,v->web("https://dashboard.dpo.cz/apps/vehicles"));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,64,1);bp.setMargins(8,0,0,0);r.addView(b,bp);
-        TextView c=action("ČD\nSPOJENÍ",PURPLE,v->web("https://www.cd.cz/spojeni-a-jizdenka/"));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,64,1);cp.setMargins(8,0,0,0);r.addView(c,cp);
+        TextView a=action("DPO ODJEZDY",ORANGE,v->liveDpo());a.setTextSize(13);r.addView(a,new LinearLayout.LayoutParams(0,64,1));
+        TextView b=action("DPO VOZIDLA",BLUE,v->web("https://dashboard.dpo.cz/apps/vehicles"));b.setTextSize(13);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,64,1);bp.setMargins(8,0,0,0);r.addView(b,bp);
+        TextView c=action("ČD SPOJENÍ",PURPLE,v->web("https://www.cd.cz/spojeni-a-jizdenka/"));c.setTextSize(13);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,64,1);cp.setMargins(8,0,0,0);r.addView(c,cp);
         p.addView(r);content.addView(p);
     }
 
