@@ -186,7 +186,7 @@ struct ContentView: View {
                 action("➕ TANKOVÁNÍ",.teal){ addFuel() }
             }
             if !fuelLogs.isEmpty {
-                Text("Poslední tankování: (fuelLogs.last!.liters, specifier:"%.1f") l • (fuelLogs.last!.price, specifier:"%.2f") Kč/l").font(.caption).foregroundStyle(.secondary)
+                Text("Poslední tankování: \(fuelLogs.last!.liters, specifier: "%.1f") l • \(fuelLogs.last!.price, specifier: "%.2f") Kč/l").font(.caption).foregroundStyle(.secondary)
             }
         }.cardStyle()
     }
