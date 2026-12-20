@@ -74,10 +74,9 @@ struct ContentView: View {
     @State private var carName = "Moje auto"
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            Color.appBackground.ignoresSafeArea()
+        GeometryReader { geo in
             ScrollView(showsIndicators: false) {
-                VStack(spacing: 18) {
+                VStack(spacing: 14) {
                     hero
                     radioCard
                     quickCenter
@@ -85,14 +84,15 @@ struct ContentView: View {
                     transportCard
                     fuelCard
                     toolsCard
-                    Color.clear.frame(height: 76)
                 }
-                .padding(.horizontal, 14)
+                .frame(maxWidth: 720)
+                .padding(.horizontal, max(12, min(20, geo.size.width * 0.045)))
                 .padding(.top, 8)
+                .padding(.bottom, 18)
             }
-
-            bottomBar
+            .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
         }
+        .background(Color.appBackground.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .onAppear { location.start() }
         .sheet(item: Binding(get: { showWeb.map(WebURL.init) }, set: { showWeb = $0?.url })) { item in
@@ -110,7 +110,7 @@ struct ContentView: View {
                     LinearGradient(colors: [.black, .blue.opacity(0.35)], startPoint: .top, endPoint: .bottom)
                 }
             }
-            .frame(height: 330)
+            .aspectRatio(1.55, contentMode: .fit)
             .clipped()
             .overlay(LinearGradient(colors: [.black.opacity(0.12), .black.opacity(0.92)], startPoint: .top, endPoint: .bottom))
             .overlay(LinearGradient(colors: [.cyan.opacity(0.10), .clear], startPoint: .topLeading, endPoint: .center))
@@ -118,8 +118,8 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 7) {
                 HStack {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("KJ").font(.system(size: 44, weight: .black, design: .rounded)).italic()
-                        Text("NA CESTÁCH").font(.system(size: 15, weight: .heavy)).tracking(2.2)
+                        Text("KJ").font(.system(size: 38, weight: .black, design: .rounded)).italic()
+                        Text("NA CESTÁCH").font(.system(size: 12, weight: .heavy)).tracking(2.2)
                     }
                     Spacer()
                     Image(systemName: "gearshape.fill")
@@ -130,16 +130,16 @@ struct ContentView: View {
                 }
                 Spacer()
                 Text("NA CESTÁCH")
-                    .font(.system(size: 32, weight: .black))
+                    .font(.system(size: 26, weight: .black))
                 Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
                     .foregroundStyle(.white.opacity(0.82))
                 Label(location.locationText.replacingOccurrences(of: "📍 ", with: ""), systemImage: "location.fill")
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(.cyan)
             }
-            .padding(20)
+            .padding(16)
         }
-        .frame(height: 330)
+        .aspectRatio(1.55, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: 28))
         .overlay(RoundedRectangle(cornerRadius: 28).stroke(.white.opacity(0.10)))
     }
@@ -158,19 +158,19 @@ struct ContentView: View {
             HStack(spacing: 14) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 16).fill(.black)
-                    Text("KISS").font(.system(size: 22, weight: .black)).italic().foregroundStyle(.red)
+                    Text("KISS").font(.system(size: 18, weight: .black)).italic().foregroundStyle(.red)
                 }
-                .frame(width: 90, height: 82)
+                .frame(width: 68, height: 62)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(radio.stations[radio.stationIndex].name).font(.system(size: 27, weight: .black))
+                    Text(radio.stations[radio.stationIndex].name).font(.system(size: 22, weight: .black)).lineLimit(1).minimumScaleFactor(0.75)
                     Text(radio.stations[radio.stationIndex].subtitle).foregroundStyle(.secondary)
                 }
                 Spacer()
             }
-            EqualizerView(active: radio.playing).frame(height: 128)
+            EqualizerView(active: radio.playing).frame(height: 105)
             Button { radio.toggle() } label: {
                 Label(radio.playing ? "PAUZA" : "PŘEHRÁT", systemImage: radio.playing ? "pause.fill" : "play.fill")
-                    .font(.headline.bold()).frame(maxWidth: .infinity).padding(.vertical, 15)
+                    .font(.headline.bold()).frame(maxWidth: .infinity).padding(.vertical, 12)
             }
             .buttonStyle(NeonButtonStyle())
             ScrollView(.horizontal, showsIndicators: false) {
@@ -193,7 +193,7 @@ struct ContentView: View {
     var quickCenter: some View {
         VStack(alignment: .leading, spacing: 12) {
             section("RYCHLÉ CENTRUM", "Nejdůležitější věci pro řidiče", icon: "square.grid.2x2.fill")
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 10) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                 quick("parkingsign.fill", "PARKOVÁNÍ", .blue) { search("parkoviště") }
                 quick("mappin.and.ellipse", "KOLEM MĚ", .cyan) { search("co je kolem mě") }
                 quick("fuelpump.fill", "PALIVO", .teal) { open("https://www.mbenzin.cz/") }
@@ -225,7 +225,7 @@ struct ContentView: View {
     var transportCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             section("DOPRAVA", "MHD, vlak a mapa", icon: "tram.fill")
-            HStack {
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                 action("DPO", "tram.fill", .orange) { open("https://www.dpo.cz/") }
                 action("ČD", "train.side.front.car", .blue) { open("https://www.cd.cz/") }
                 action("MAPA", "map.fill", .purple) { open("https://mapy.com") }
@@ -238,7 +238,7 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 11) {
             section("TANKOVÁNÍ & SPOTŘEBA", "Evidence tankování", icon: "fuelpump.fill")
             Label(carName, systemImage: "car.fill").font(.headline)
-            HStack {
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                 action("mBENZIN", "fuelpump.fill", .green) { open("https://www.mbenzin.cz/") }
                 action("TANKOVÁNÍ", "plus.circle.fill", .cyan) { addFuel() }
             }
@@ -266,15 +266,15 @@ struct ContentView: View {
     }
 
     var bottomBar: some View {
-        HStack {
+        HStack(spacing: 4) {
             tabButton("house.fill", "Domů", 0)
             tabButton("dot.radiowaves.left.and.right", "Rádio", 1)
             tabButton("map.fill", "Mapa", 2)
             tabButton("info.circle.fill", "Info", 3)
         }
-        .padding(.horizontal, 18).padding(.top, 10).padding(.bottom, 8)
+        .padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 6)
         .background(.ultraThinMaterial)
-        .overlay(Rectangle().fill(.white.opacity(0.06)).frame(height: 1), alignment: .top)
+        .overlay(Rectangle().fill(.white.opacity(0.08)).frame(height: 1), alignment: .top)
     }
 
     func tabButton(_ icon: String, _ text: String, _ index: Int) -> some View {
@@ -283,9 +283,9 @@ struct ContentView: View {
             if index == 1 { radio.play() }
             if index == 2 { open("https://mapy.com") }
         } label: {
-            VStack(spacing: 4) {
-                Image(systemName: icon).font(.title3)
-                Text(text).font(.caption.weight(.bold))
+            VStack(spacing: 3) {
+                Image(systemName: icon).font(.system(size: 18, weight: .semibold))
+                Text(text).font(.system(size: 10, weight: .bold)).lineLimit(1)
             }
             .foregroundStyle(tab == index ? Color.cyan : .secondary)
             .frame(maxWidth: .infinity)
@@ -304,10 +304,19 @@ struct ContentView: View {
 
     func action(_ text: String, _ icon: String, _ color: Color, _ fn: @escaping () -> Void) -> some View {
         Button(action: fn) {
-            Label(text, systemImage: icon)
-                .font(.subheadline.bold())
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
+            VStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(color)
+                Text(text)
+                    .font(.system(size: 11, weight: .bold))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.78)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.white)
+            }
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .padding(.horizontal, 5)
         }
         .buttonStyle(GlassButtonStyle(color: color))
     }
@@ -319,7 +328,7 @@ struct ContentView: View {
                 Text(text).font(.system(size: 10, weight: .heavy))
             }
             .foregroundStyle(color)
-            .frame(maxWidth: .infinity).frame(height: 82)
+            .frame(maxWidth: .infinity).frame(minHeight: 72, maxHeight: 78)
             .background(Color.white.opacity(0.045))
             .overlay(RoundedRectangle(cornerRadius: 16).stroke(color.opacity(0.18)))
             .clipShape(RoundedRectangle(cornerRadius: 16))
