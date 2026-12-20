@@ -1,0 +1,19 @@
+name: KJNaCestach
+options:
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  KJNaCestach:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - KJNaCestach
+    info:
+      path: KJNaCestach/Info.plist
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: cz.kj.nacestach
+      PRODUCT_NAME: KJNaCestach
+      SWIFT_VERSION: "5.0"
+      TARGETED_DEVICE_FAMILY: "1,2"
+      INFOPLIST_KEY_CFBundleDisplayName: "KJ Na Cestách"
