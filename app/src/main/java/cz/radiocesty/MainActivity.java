@@ -20,7 +20,7 @@ import java.text.*;
 import java.util.*;
 
 public class MainActivity extends Activity {
-    final int BG=Color.rgb(8,11,18), CARD=Color.rgb(18,23,33), CARD2=Color.rgb(25,32,45);
+    int BG=Color.rgb(8,11,18), CARD=Color.rgb(18,23,33), CARD2=Color.rgb(25,32,45);
     final int TEXT=Color.rgb(248,250,255), MUTED=Color.rgb(164,174,193);
     final int TEAL=Color.rgb(54,225,196), PURPLE=Color.rgb(150,105,255), ORANGE=Color.rgb(255,174,78);
     final int BLUE=Color.rgb(76,166,255), PINK=Color.rgb(255,91,155), GREEN=Color.rgb(87,224,132);
@@ -30,7 +30,7 @@ public class MainActivity extends Activity {
     SpectrumView spectrum;
     WeatherVisualView weatherVisual;
     WeatherSceneFull weatherScene;
-    boolean playing=false, webOpen=false, locationStarted=false;
+    boolean playing=false, webOpen=false, locationStarted=false;\n    int theme=0;
     int playToken=0;
     int station=0;
     double lat=49.8209, lon=18.2625;
@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
     GradientDrawable grad(int a,int b,float r){GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{a,b});g.setCornerRadius(r);return g;}
     LinearLayout panel(){
         LinearLayout x=new LinearLayout(this);x.setOrientation(LinearLayout.VERTICAL);x.setPadding(20,22,20,22);
-        x.setBackground(bg(CARD,26));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,0,0,14);x.setLayoutParams(p);return x;
+        x.setBackground(bg(themeCard(),26));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,0,0,14);x.setLayoutParams(p);return x;
     }
     TextView label(String s){TextView t=tv(s.toUpperCase(Locale.getDefault()),11,MUTED);t.setLetterSpacing(.10f);return t;}
     TextView action(String s, int color, View.OnClickListener l){
@@ -72,10 +72,10 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
         getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
-        shell();home();startLocation();tick();
+        shell(); theme=getSharedPreferences("kj",0).getInt("theme",0); applyTheme(); home(); startLocation(); tick();
     }
 
-    void shell(){
+    int themeCard(){ if(theme==1)return Color.rgb(27,38,52); if(theme==2)return Color.rgb(35,30,48); if(theme==3)return Color.rgb(28,34,40); if(theme==4)return Color.rgb(8,9,12); return CARD; }\n    int themeBg(){ if(theme==1)return Color.rgb(9,24,34); if(theme==2)return Color.rgb(25,17,35); if(theme==3)return Color.rgb(24,28,30); if(theme==4)return Color.rgb(3,4,6); return BG; }\n    void applyTheme(){ if(root!=null)root.setBackgroundColor(themeBg()); if(bottomNav!=null)bottomNav.setBackground(grad(theme==4?Color.rgb(5,6,8):Color.rgb(13,17,26),themeCard(),20)); }\n    void saveTheme(){getSharedPreferences("kj",0).edit().putInt("theme",theme).apply();applyTheme();}\n    void themeMenu(){\n        clear("VZHLED");\n        LinearLayout p=panel(); heading(p,"VZHLED APLIKACE","Vyber si vzhled KJ Na Cestách");\n        String[] n={"🧊 GLASS","🌈 COLOR","🌙 DARK","🚗 ROAD","⚫ BLACK EDITION"};\n        int[] co={TEAL,PURPLE,BLUE,ORANGE,PINK};\n        for(int i=0;i<n.length;i++){final int k=i;TextView b=action((theme==i?"✓  ":"")+n[i],co[i],v->{theme=k;saveTheme();themeMenu();});b.setMinHeight(66);p.addView(b);gap(p,7);}\n        TextView info=tv("Vzhled se uloží a zůstane nastavený i po restartu aplikace.",13,MUTED);info.setPadding(0,8,0,0);p.addView(info);content.addView(p);\n    }\n    void cameras(){\n        clear("KAMERY");\n        LinearLayout p=panel(); heading(p,"DOPRAVNÍ KAMERY","Ostrava a okolí");\n        p.addView(action("📹 OVANET • KŘIŽOVATKY",BLUE,v->web("http://mapy.ovanet.cz/krizovatky/"))); gap(p,8);\n        p.addView(action("🗺 OSTRAVA • DOPRAVNÍ MAPA",ORANGE,v->web("https://mapy.ostrava.cz/mapove-sluzby/doprava-v-ostrave/"))); gap(p,8);\n        p.addView(action("📍 KAMERY OSTRAVA • PŘEHLED",PURPLE,v->web("https://bezpecnejsi.ostrava.cz/situace/verejny-prostor/kamery-ostrava/")));\n        content.addView(p);\n        LinearLayout q=panel(); heading(q,"NÁHLEDY","Kamerový přehled se otevře přímo v aplikaci."); q.addView(action("🔎 OTEVŘÍT KAMERY",TEAL,v->web("http://mapy.ovanet.cz/krizovatky/"))); content.addView(q);\n    }\n    void aroundMe(){\n        clear("KOLEM MĚ");\n        LinearLayout p=panel(); heading(p,"CO JE KOLEM MĚ","Rychlé hledání podle aktuální polohy");\n        String[] n={"⛽ BENZÍNKA","🅿 PARKOVÁNÍ","🍔 RESTAURACE","☕ KÁVA","🚻 VEŘEJNÉ WC","🔧 AUTOSERVIS","🏨 UBYTOVÁNÍ","🏥 NEMOCNICE"};\n        String[] q={"čerpací stanice","parkoviště","restaurace","kavárna","veřejné WC","autoservis","hotel","nemocnice"};\n        int[] co={GREEN,BLUE,PINK,ORANGE,PURPLE,TEAL,ORANGE,PINK};\n        for(int i=0;i<n.length;i++){final String z=q[i];TextView b=action(n[i],co[i],v->searchMap(z));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,66,1);if(i%2==1)bp.setMargins(7,0,0,0);if(i%2==0){if(i>0)gap(p,7);LinearLayout row=new LinearLayout(this);row.addView(b,bp); if(i+1<n.length){final int j=i+1;TextView b2=action(n[j],co[j],v->searchMap(q[j]));LinearLayout.LayoutParams bp2=new LinearLayout.LayoutParams(0,66,1);bp2.setMargins(7,0,0,0);row.addView(b2,bp2);p.addView(row);}}}\n        content.addView(p);\n    }\n    void shell(){
         root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);
         LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);head.setPadding(20,16,20,10);
         LinearLayout left=new LinearLayout(this);left.setOrientation(LinearLayout.VERTICAL);
@@ -332,7 +332,7 @@ public class MainActivity extends Activity {
         p.addView(action("🔧 AUTOSERVIS",PURPLE,v->searchMap("autoservis")));gap(p,8);
         p.addView(action("⛽ PALIVO",GREEN,v->fuel()));gap(p,8);
         p.addView(action("📅 KALENDÁŘ",ORANGE,v->calendar()));gap(p,8);
-        p.addView(action("🗺 MAPA",PURPLE,v->map()));content.addView(p);
+        p.addView(action("🗺 MAPA",PURPLE,v->map()));gap(p,8); p.addView(action("📹 KAMERY",BLUE,v->cameras()));gap(p,8); p.addView(action("🎨 VZHLED APLIKACE",TEAL,v->themeMenu()));content.addView(p);
         LinearLayout q=panel();heading(q,"DÁLNIČNÍ ZNÁMKA","Rychlý přístup k oficiálním informacím");
         q.addView(action("🇨🇿 DÁLNIČNÍ ZNÁMKA",TEAL,v->web("https://edalnice.cz/")));content.addView(q);
     }
