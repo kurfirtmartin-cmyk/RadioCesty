@@ -9,12 +9,15 @@ on:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Show Xcode
+        run: xcodebuild -version
       - name: Build iOS simulator
         run: |
-          xcodebuild -project "iOS/RadioCestyIOS/RadioCestyIOS.xcodeproj"             -scheme "KJ Na Cestách"             -sdk iphonesimulator             -configuration Release             -derivedDataPath build             CODE_SIGNING_ALLOWED=NO             CODE_SIGNING_REQUIRED=NO             build
+          xcodebuild             -project "iOS/RadioCestyIOS/RadioCestyIOS.xcodeproj"             -scheme "KJ Na Cestách"             -sdk iphonesimulator             -configuration Release             -derivedDataPath build             CODE_SIGNING_ALLOWED=NO             CODE_SIGNING_REQUIRED=NO             build
       - name: Package app
         run: |
           mkdir -p ios-artifact
