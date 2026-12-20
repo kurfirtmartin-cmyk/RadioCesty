@@ -1,0 +1,25 @@
+name: iOS Build
+
+on:
+  push:
+    paths:
+      - 'iOS/**'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build iOS simulator
+        run: |
+          xcodebuild -project "iOS/RadioCestyIOS/RadioCestyIOS.xcodeproj"             -scheme "KJ Na Cestách"             -sdk iphonesimulator             -configuration Release             -derivedDataPath build             CODE_SIGNING_ALLOWED=NO             CODE_SIGNING_REQUIRED=NO             build
+      - name: Package app
+        run: |
+          mkdir -p ios-artifact
+          cp -R "build/Build/Products/Release-iphonesimulator/KJ Na Cestách.app" ios-artifact/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KJ-Na-Cestach-iOS-Simulator
+          path: ios-artifact
