@@ -29,6 +29,7 @@ public class MainActivity extends Activity {
     MediaPlayer player;
     SpectrumView spectrum;
     WeatherVisualView weatherVisual;
+    WeatherSceneFull weatherScene;
     boolean playing=false, webOpen=false;
     int station=0;
     double lat=49.8209, lon=18.2625;
@@ -231,6 +232,7 @@ public class MainActivity extends Activity {
         clear("POČASÍ");
         WeatherSceneFull scene=new WeatherSceneFull(this);
         content.addView(scene,new LinearLayout.LayoutParams(-1,420));
+        weatherScene=scene;
 
         LinearLayout p=panel();heading(p,"ŽIVÉ POČASÍ","Animovaná scéna se mění podle aktuálních podmínek");
         weatherVisual=new WeatherVisualView(this);p.addView(weatherVisual,new LinearLayout.LayoutParams(-1,220));
