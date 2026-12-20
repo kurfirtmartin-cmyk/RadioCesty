@@ -96,12 +96,11 @@ public class MainActivity extends Activity {
     }
     void cameras(){
         clear("KAMERY");
-        LinearLayout p=panel(); heading(p,"DOPRAVNÍ KAMERY","Ostrava a okolí");
-        p.addView(action("📹 OVANET • KŘIŽOVATKY",BLUE,v->browser("http://mapy.ovanet.cz/krizovatky/"))); gap(p,8);
+        LinearLayout p=panel(); heading(p,"DOPRAVNÍ KAMERY","Mapy.com • doprava a webkamery");
+        p.addView(action("📹 KAMERY • MAPY.COM",BLUE,v->browser("https://mapy.com/cs/dopravni?cat=1"))); gap(p,8);
         p.addView(action("🗺 OSTRAVA • DOPRAVNÍ MAPA",ORANGE,v->browser("https://mapy.ostrava.cz/mapove-sluzby/doprava-v-ostrave/"))); gap(p,8);
         p.addView(action("📍 KAMERY OSTRAVA • PŘEHLED",PURPLE,v->browser("https://bezpecnejsi.ostrava.cz/situace/verejny-prostor/kamery-ostrava/")));
         content.addView(p);
-        LinearLayout q=panel(); heading(q,"NÁHLEDY","Kamerový přehled se otevře přímo v aplikaci."); q.addView(action("🔎 OTEVŘÍT KAMERY",TEAL,v->browser("http://mapy.ovanet.cz/krizovatky/"))); content.addView(q);
     }
     void aroundMe(){
         clear("KOLEM MĚ");
@@ -581,9 +580,7 @@ public class MainActivity extends Activity {
     }
     void browser(String url){try{Intent i=new Intent(Intent.ACTION_VIEW,Uri.parse(url));i.addCategory(Intent.CATEGORY_BROWSABLE);startActivity(i);}catch(Exception e){web(url);}}
     void map(){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("geo:"+lat+","+lon+"?q="+lat+","+lon)));}catch(Exception ignored){}}
-    void searchMap(String q){ nearby(q); }
-
-    void nearby(String q){
+    void searchMap(String q){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://mapy.com/cs/hledani?query="+Uri.encode(q))));}catch(Exception ignored){}}\n\n    void nearby(String q){
         clear("V OKOLÍ");
         LinearLayout p=panel();heading(p,"V OKOLÍ","GPS poloha • data z OpenStreetMap • bez Mapy.cz");
         TextView status=tv("📍 Zjišťuji okolí…",15,MUTED);p.addView(status);
