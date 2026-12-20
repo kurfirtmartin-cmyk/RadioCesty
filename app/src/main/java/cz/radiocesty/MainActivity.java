@@ -154,7 +154,7 @@ public class MainActivity extends Activity {
         String[] n={"⛽ BENZÍNKA","🅿 PARKOVÁNÍ","🍔 RESTAURACE","☕ KÁVA","🚻 VEŘEJNÉ WC","🔧 AUTOSERVIS","🏨 UBYTOVÁNÍ","🏥 NEMOCNICE"};
         String[] q={"čerpací stanice","parkoviště","restaurace","kavárna","veřejné WC","autoservis","hotel","nemocnice"};
         int[] co={GREEN,BLUE,PINK,ORANGE,PURPLE,TEAL,ORANGE,PINK};
-        for(int i=0;i<n.length;i++){final String z=q[i];TextView b=action(n[i],co[i],v->searchMap(z));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,66,1);if(i%2==1)bp.setMargins(7,0,0,0);if(i%2==0){if(i>0)gap(p,7);LinearLayout row=new LinearLayout(this);row.addView(b,bp); if(i+1<n.length){final int j=i+1;TextView b2=action(n[j],co[j],v->searchMap(q[j]));LinearLayout.LayoutParams bp2=new LinearLayout.LayoutParams(0,66,1);bp2.setMargins(7,0,0,0);row.addView(b2,bp2);p.addView(row);}}}
+        for(int i=0;i<n.length;i++){final String z=q[i];TextView b=action(n[i],co[i],v->searchMap(z));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,72,1);if(i%2==1)bp.setMargins(7,0,0,0);if(i%2==0){if(i>0)gap(p,7);LinearLayout row=new LinearLayout(this);row.addView(b,bp); if(i+1<n.length){final int j=i+1;TextView b2=action(n[j],co[j],v->searchMap(q[j]));LinearLayout.LayoutParams bp2=new LinearLayout.LayoutParams(0,66,1);bp2.setMargins(7,0,0,0);row.addView(b2,bp2);p.addView(row);}}}
         content.addView(p);
     }
     void shell(){
@@ -210,11 +210,11 @@ public class MainActivity extends Activity {
         clear("DOMŮ");
         LinearLayout hero=panel();hero.setBackground(grad(Color.rgb(18,50,62),Color.rgb(36,24,58),26));
         TextView cap=label("DNES NA CESTĚ");cap.setTextColor(Color.rgb(133,247,224));cap.setPadding(0,0,0,8);hero.addView(cap);
-        location=tv("●  Zjišťuji polohu…",16,TEXT);location.setTypeface(null,1);location.setPadding(0,8,0,10);hero.addView(location);
+        location=tv("●  Zjišťuji polohu…",15,TEXT);location.setTypeface(null,1);location.setPadding(0,8,0,12);hero.addView(location);
         gap(hero,8);
         LinearLayout weatherRow=new LinearLayout(this);weatherRow.setGravity(Gravity.CENTER_VERTICAL);
-        temp=tv("—°",54,TEXT);temp.setTypeface(null,1);weatherRow.addView(temp,new LinearLayout.LayoutParams(0,74,1));
-        condition=tv("Počasí se načítá…",15,Color.rgb(213,222,238));condition.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);weatherRow.addView(condition,new LinearLayout.LayoutParams(0,74,1));
+        temp=tv("—°",58,TEXT);temp.setTypeface(null,1);weatherRow.addView(temp,new LinearLayout.LayoutParams(0,84,1));
+        condition=tv("Počasí se načítá…",16,Color.rgb(213,222,238));condition.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);weatherRow.addView(condition,new LinearLayout.LayoutParams(0,74,1));
         hero.addView(weatherRow);
         LinearLayout actions=new LinearLayout(this);
         TextView nav=action("NAVIGOVAT",TEAL,v->routeDialog());actions.addView(nav,new LinearLayout.LayoutParams(0,66,1));
@@ -429,9 +429,9 @@ public class MainActivity extends Activity {
         TextView l=label("ŽIVÉ INTERNETOVÉ RÁDIO");l.setTextColor(PURPLE);p.addView(l);
         TextView n=tv(names[station],48,TEXT);n.setTypeface(null,1);n.setGravity(Gravity.CENTER);n.setMaxLines(1);p.addView(n);
         TextView s=tv(subs[station],16,MUTED);s.setGravity(Gravity.CENTER);p.addView(s);
-        spectrum=new SpectrumView(this);spectrum.setActive(playing);p.addView(spectrum,new LinearLayout.LayoutParams(-1,150));
+        spectrum=new SpectrumView(this);spectrum.setActive(playing);p.addView(spectrum,new LinearLayout.LayoutParams(-1,34));
         TextView state=tv(playing?"●  PRÁVĚ HRAJE":"○  PŘIPRAVENO",14,playing?TEAL:MUTED);state.setGravity(Gravity.CENTER);state.setTypeface(null,1);p.addView(state);
-        TextView play=action(playing?"ZASTAVIT PŘEHRÁVÁNÍ":"PŘEHRÁT RÁDIO",PURPLE,v->toggle());play.setMinHeight(70);p.addView(play);content.addView(p);
+        TextView play=action(playing?"ZASTAVIT PŘEHRÁVÁNÍ":"PŘEHRÁT RÁDIO",PURPLE,v->toggle());play.setMinHeight(66);p.addView(play);content.addView(p);
         LinearLayout list=panel();heading(list,"STANICE","Vyber stanici");
         for(int i=0;i<names.length;i++){final int x=i;TextView b=action((i==station?"✓  ":"")+names[i]+"   •   "+subs[i],i==station?PURPLE:CARD2,v->{station=x;if(playing){stop();toggle();}radio();});b.setMinHeight(64);list.addView(b);gap(list,6);}
         content.addView(list);
@@ -562,26 +562,49 @@ public class MainActivity extends Activity {
 
     void startLocation(){
         if(locationStarted)return;
+        locationStarted=true;
         if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED &&
            checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)!=PackageManager.PERMISSION_GRANTED){
-            requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},55);return;
+            locationStarted=false;
+            requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},55);
+            return;
         }
-        locationStarted=true;
-        lm=(LocationManager)getSystemService(LOCATION_SERVICE);
         try{
-            Location x=lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);if(x==null)x=lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
-            if(x!=null)applyLocation(x);
-            else{
-                listener=new LocationListener(){public void onLocationChanged(Location l){applyLocation(l);try{lm.removeUpdates(this);}catch(Exception ignored){}}};
-                if(lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER))lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER,0,0,listener);
-                else if(lm.isProviderEnabled(LocationManager.GPS_PROVIDER))lm.requestLocationUpdates(LocationManager.GPS_PROVIDER,0,0,listener);
+            android.content.SharedPreferences sp=getSharedPreferences("kj",0);
+            long savedAt=sp.getLong("loc_time",0);
+            if(savedAt>0 && System.currentTimeMillis()-savedAt<30*60*1000L){
+                lat=Double.longBitsToDouble(sp.getLong("loc_lat",Double.doubleToLongBits(lat)));
+                lon=Double.longBitsToDouble(sp.getLong("loc_lon",Double.doubleToLongBits(lon)));
+                applyLocationValues();
+                return;
             }
+            lm=(LocationManager)getSystemService(LOCATION_SERVICE);
+            Location x=lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
+            if(x==null)x=lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+            if(x!=null){applyLocation(x);return;}
+            listener=new LocationListener(){
+                public void onLocationChanged(Location l){
+                    applyLocation(l);
+                    try{lm.removeUpdates(this);}catch(Exception ignored){}
+                }
+            };
+            if(lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER))
+                lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER,0,0,listener);
+            else if(lm.isProviderEnabled(LocationManager.GPS_PROVIDER))
+                lm.requestLocationUpdates(LocationManager.GPS_PROVIDER,0,0,listener);
         }catch(Exception ignored){}
+    }
+    void applyLocationValues(){
+        if(location!=null)location.setText(String.format(Locale.US,"●  Poloha použita  •  %.4f, %.4f",lat,lon));
+        if("DOMŮ".equals(current))weatherFetch(lat,lon);
     }
     void applyLocation(Location x){
         lat=x.getLatitude();lon=x.getLongitude();
-        if(location!=null)location.setText(String.format(Locale.US,"●  Moje poloha  •  %.4f, %.4f",lat,lon));
-        if("DOMŮ".equals(current))weatherFetch(lat,lon);
+        getSharedPreferences("kj",0).edit()
+            .putLong("loc_lat",Double.doubleToLongBits(lat))
+            .putLong("loc_lon",Double.doubleToLongBits(lon))
+            .putLong("loc_time",System.currentTimeMillis()).apply();
+        applyLocationValues();
     }
 
     void weatherFetch(double la,double lo){
