@@ -184,7 +184,7 @@ struct LocationView: View {
         NavigationStack {
             List {
                 Section {
-                    Button { location.requestLocation(); dismiss() } label {
+                    Button { location.requestLocation(); dismiss() } label: {
                         Label("Použít moji aktuální polohu", systemImage: "location.fill")
                     }
                 }
