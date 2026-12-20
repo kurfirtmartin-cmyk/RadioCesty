@@ -130,7 +130,18 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,44,1);bp.setMargins(i==0?0:3,0,0,0);bottomNav.addView(b,bp);
         }
         root.addView(bottomNav,1);
-        setContentView(root);webOpen=false;
+        root.setOnApplyWindowInsetsListener((v,insets)->{
+            int top,bottom;
+            if(Build.VERSION.SDK_INT>=30){
+                android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars());
+                top=bars.top;bottom=bars.bottom;
+            }else{
+                top=insets.getSystemWindowInsetTop();bottom=insets.getSystemWindowInsetBottom();
+            }
+            v.setPadding(0,top,0,bottom);
+            return insets;
+        });
+        setContentView(root);root.requestApplyInsets();webOpen=false;
     }
     void clear(String s){content.removeAllViews();title.setText(s);current=s;updateBottom();}
 
