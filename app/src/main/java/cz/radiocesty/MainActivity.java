@@ -229,6 +229,9 @@ public class MainActivity extends Activity {
 
     void weather(){
         clear("POČASÍ");
+        WeatherSceneFull scene=new WeatherSceneFull(this);
+        content.addView(scene,new LinearLayout.LayoutParams(-1,420));
+
         LinearLayout p=panel();heading(p,"ŽIVÉ POČASÍ","Animovaná scéna se mění podle aktuálních podmínek");
         weatherVisual=new WeatherVisualView(this);p.addView(weatherVisual,new LinearLayout.LayoutParams(-1,220));
         LinearLayout row=new LinearLayout(this);row.setPadding(0,10,0,0);
@@ -365,6 +368,36 @@ public class MainActivity extends Activity {
             super.onDraw(c);int w=getWidth(),h=getHeight();paint.setStrokeCap(Paint.Cap.ROUND);
             for(int i=0;i<bars.length;i++){float x=(i+.5f)*w/bars.length;float v=active?bars[i]:12;paint.setColor(Color.rgb(70+(i*4)%100,90+(i*5)%100,230));paint.setStrokeWidth(Math.max(4,w/70f));c.drawLine(x,h-12,x,h-12-v,paint);}
         }
+    }
+
+    class WeatherSceneFull extends View{
+        Paint p=new Paint(1); Random rnd=new Random(); ArrayList<Float> parts=new ArrayList<>(); int code=0; Handler h=new Handler();
+        WeatherSceneFull(Context c){super(c);for(int i=0;i<70;i++)parts.add((float)rnd.nextInt(420));h.post(anim);}
+        Runnable anim=new Runnable(){public void run(){for(int i=0;i<parts.size();i++){float y=parts.get(i)+(code>=51?7:2);if(y>getHeight()+20)y=-20;parts.set(i,y);}invalidate();h.postDelayed(this,55);}};
+        protected void onDraw(android.graphics.Canvas c){
+            int w=getWidth(),hh=getHeight();
+            p.setStyle(Paint.Style.FILL);
+            if(code<=3){
+                p.setColor(Color.rgb(38,88,125));c.drawRect(0,0,w,hh,p);
+                p.setColor(Color.rgb(255,199,76));c.drawCircle(w-85,85,42,p);
+                p.setColor(Color.rgb(245,245,245));for(int i=0;i<3;i++){float x=70+i*145;c.drawCircle(x,135,34,p);c.drawCircle(x+35,130,45,p);c.drawCircle(x+75,140,30,p);}
+            }else if(code<=48){
+                p.setColor(Color.rgb(64,78,91));c.drawRect(0,0,w,hh,p);
+                p.setColor(Color.rgb(205,211,216));for(int i=0;i<3;i++){float x=60+i*145;c.drawCircle(x,130,35,p);c.drawCircle(x+38,125,47,p);c.drawCircle(x+82,138,31,p);}
+            }else if(code>=95){
+                p.setColor(Color.rgb(25,31,43));c.drawRect(0,0,w,hh,p);
+                p.setColor(Color.rgb(110,120,135));for(int i=0;i<3;i++){float x=45+i*155;c.drawCircle(x,135,42,p);c.drawCircle(x+45,128,50,p);c.drawCircle(x+95,140,36,p);}
+                p.setColor(Color.rgb(255,221,92));p.setStrokeWidth(7);Path z=new Path();z.moveTo(w*.55f,170);z.lineTo(w*.49f,245);z.lineTo(w*.57f,235);z.lineTo(w*.51f,320);c.drawPath(z,p);
+            }else if(code>=71){
+                p.setColor(Color.rgb(120,145,165));c.drawRect(0,0,w,hh,p);
+                p.setColor(Color.WHITE);for(float y:parts){float x=(y*17)%Math.max(1,w);c.drawCircle(x,y,5,p);}
+            }else{
+                p.setColor(Color.rgb(38,62,73));c.drawRect(0,0,w,hh,p);
+                p.setColor(Color.rgb(120,190,215));p.setStrokeWidth(3);for(float y:parts){float x=(y*13)%Math.max(1,w);c.drawLine(x,y,x-5,y+22,p);}
+            }
+        }
+        void setCode(int x){code=x;invalidate();}
+        protected void onDetachedFromWindow(){h.removeCallbacks(anim);super.onDetachedFromWindow();}
     }
 
     class WeatherVisualView extends View{
