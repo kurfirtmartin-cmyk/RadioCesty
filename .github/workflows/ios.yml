@@ -15,14 +15,15 @@ jobs:
       - uses: actions/checkout@v4
       - name: Show Xcode
         run: xcodebuild -version
-      - name: Build iOS simulator
+      - name: Build iPhone device app
         run: |
-          xcodebuild             -project "iOS/RadioCestyIOS/RadioCestyIOS.xcodeproj"             -scheme "KJ Na Cestách"             -sdk iphonesimulator             -configuration Release             -derivedDataPath build             CODE_SIGNING_ALLOWED=NO             CODE_SIGNING_REQUIRED=NO             build
-      - name: Package app
+          xcodebuild             -project "iOS/RadioCestyIOS/RadioCestyIOS.xcodeproj"             -scheme "KJ Na Cestách"             -sdk iphoneos             -configuration Release             -derivedDataPath build             -destination 'generic/platform=iOS'             CODE_SIGNING_ALLOWED=NO             CODE_SIGNING_REQUIRED=NO             build
+      - name: Package unsigned IPA
         run: |
-          mkdir -p ios-artifact
-          cp -R "build/Build/Products/Release-iphonesimulator/KJ Na Cestách.app" ios-artifact/
+          mkdir -p Payload ios-artifact
+          cp -R "build/Build/Products/Release-iphoneos/KJ Na Cestách.app" "Payload/KJ Na Cestách.app"
+          /usr/bin/zip -qry "ios-artifact/KJ-Na-Cestach-unsigned.ipa" Payload
       - uses: actions/upload-artifact@v4
         with:
-          name: KJ-Na-Cestach-iOS-Simulator
-          path: ios-artifact
+          name: KJ-Na-Cestach-iPhone-IPA
+          path: ios-artifact/KJ-Na-Cestach-unsigned.ipa
