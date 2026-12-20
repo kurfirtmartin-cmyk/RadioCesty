@@ -23,6 +23,11 @@ jobs:
         run: yes | sdkmanager --licenses > /dev/null || true
       - name: Install Android SDK
         run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Prepare photorealistic weather background
+        run: |
+          mkdir -p app/src/main/res/drawable-nodpi
+          curl -L --fail --retry 3 "https://unsplash.com/photos/scenic-road-through-forest-towards-mountains-at-sunset-QoyPzcFgfFA/download?force=true" -o /tmp/weather.jpg
+          convert /tmp/weather.jpg -resize "1600x900^" -gravity center -extent 1600x900 -quality 82 app/src/main/res/drawable-nodpi/weather_hero.jpg
       - name: Install Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
