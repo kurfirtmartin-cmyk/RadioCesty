@@ -580,7 +580,9 @@ public class MainActivity extends Activity {
     }
     void browser(String url){try{Intent i=new Intent(Intent.ACTION_VIEW,Uri.parse(url));i.addCategory(Intent.CATEGORY_BROWSABLE);startActivity(i);}catch(Exception e){web(url);}}
     void map(){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("geo:"+lat+","+lon+"?q="+lat+","+lon)));}catch(Exception ignored){}}
-    void searchMap(String q){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://mapy.com/cs/hledani?query="+Uri.encode(q))));}catch(Exception ignored){}}\n\n    void nearby(String q){
+    void searchMap(String q){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://mapy.com/cs/hledani?query="+Uri.encode(q))));}catch(Exception ignored){}}
+
+    void nearby(String q){
         clear("V OKOLÍ");
         LinearLayout p=panel();heading(p,"V OKOLÍ","GPS poloha • data z OpenStreetMap • bez Mapy.cz");
         TextView status=tv("📍 Zjišťuji okolí…",15,MUTED);p.addView(status);
