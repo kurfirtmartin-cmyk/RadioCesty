@@ -76,6 +76,7 @@ struct ContentView: View {
     @State private var showWeather = false
     @State private var showMore = false
     @State private var showKJ = false
+    @State private var showSettings = false
 
     var body: some View {
         GeometryReader { geo in
@@ -117,6 +118,7 @@ struct ContentView: View {
             .presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $showKJ) { AboutKJView() }
+        .sheet(isPresented: $showSettings) { SettingsView(location: location, fuelLogs: $fuelLogs) }
     }
 
     var hero: some View {
@@ -141,11 +143,14 @@ struct ContentView: View {
                         Text("NA CESTÁCH").font(.system(size: 12, weight: .heavy)).tracking(2.2)
                     }
                     Spacer()
-                    Image(systemName: "gearshape.fill")
-                        .font(.title2)
-                        .padding(13)
-                        .background(.ultraThinMaterial)
-                        .clipShape(Circle())
+                    Button { showSettings = true } label: {
+                        Image(systemName: "gearshape.fill")
+                            .font(.title2)
+                            .padding(13)
+                            .background(.ultraThinMaterial)
+                            .clipShape(Circle())
+                    }
+                    .buttonStyle(.plain)
                 }
                 Spacer()
                 Text("NA CESTÁCH")
@@ -226,18 +231,26 @@ struct ContentView: View {
     }
 
     var weatherCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            section("POČASÍ", "Aktuální počasí", icon: "cloud.sun.fill")
-            HStack(spacing: 18) {
-                Image(systemName: "cloud.sun.fill").font(.system(size: 50)).foregroundStyle(.cyan)
-                VStack(alignment: .leading) {
-                    Text("Ostrava").font(.title3.bold())
-                    Text("GPS • aktuální poloha").font(.caption).foregroundStyle(.secondary)
+        Button { showWeather = true } label: {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    section("POČASÍ", "Vyber lokalitu nebo použij GPS", icon: "cloud.sun.fill")
+                    Spacer()
+                    Image(systemName: "chevron.right").foregroundStyle(.secondary)
                 }
-                Spacer()
-                Text("— °C").font(.system(size: 34, weight: .black))
+                HStack(spacing: 18) {
+                    Image(systemName: "cloud.sun.fill").font(.system(size: 50)).foregroundStyle(.cyan)
+                    VStack(alignment: .leading) {
+                        Text("Ostrava").font(.title3.bold())
+                        Text(location.locationText.replacingOccurrences(of: "📍 ", with: "GPS • "))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Text("Otevřít").font(.caption.bold()).foregroundStyle(.cyan)
+                }
             }
         }
+        .buttonStyle(.plain)
         .premiumCard()
     }
 
@@ -371,6 +384,165 @@ struct ContentView: View {
     }
     func saveFuelLogs() {
         if let data = try? JSONEncoder().encode(fuelLogs) { UserDefaults.standard.set(data, forKey: "fuelLogs") }
+    }
+}
+
+final class WeatherService: ObservableObject {
+    @Published var temperature: Double?
+    @Published var humidity: Double?
+    @Published var wind: Double?
+    @Published var description = "Načítám počasí…"
+    @Published var symbol = "cloud.sun.fill"
+    @Published var loading = false
+
+    func load(city: WeatherCity) {
+        let urlString = "https://api.open-meteo.com/v1/forecast?latitude=\(city.lat)&longitude=\(city.lon)&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=auto"
+        guard let url = URL(string: urlString) else { return }
+        loading = true
+        URLSession.shared.dataTask(with: url) { data, _, _ in
+            guard let data else { DispatchQueue.main.async { self.loading = false }; return }
+            do {
+                let r = try JSONDecoder().decode(OpenMeteoResponse.self, from: data)
+                DispatchQueue.main.async {
+                    self.temperature = r.current.temperature_2m
+                    self.humidity = r.current.relative_humidity_2m
+                    self.wind = r.current.wind_speed_10m
+                    self.description = Self.desc(r.current.weather_code)
+                    self.symbol = Self.symbolFor(r.current.weather_code)
+                    self.loading = false
+                }
+            } catch { DispatchQueue.main.async { self.loading = false } }
+        }.resume()
+    }
+    static func desc(_ code: Int) -> String {
+        switch code {
+        case 0: return "Jasno"
+        case 1...3: return "Polojasno až zataženo"
+        case 45,48: return "Mlha"
+        case 51...57: return "Mrholení"
+        case 61...67,80...82: return "Déšť"
+        case 71...77,85,86: return "Sníh"
+        case 95,96,99: return "Bouřka"
+        default: return "Proměnlivé počasí"
+        }
+    }
+    static func symbolFor(_ code: Int) -> String {
+        switch code {
+        case 0: return "sun.max.fill"
+        case 1...3: return "cloud.sun.fill"
+        case 45,48: return "cloud.fog.fill"
+        case 51...67,80...82: return "cloud.rain.fill"
+        case 71...77,85,86: return "cloud.snow.fill"
+        case 95,96,99: return "cloud.bolt.rain.fill"
+        default: return "cloud.fill"
+        }
+    }
+}
+struct OpenMeteoResponse: Decodable { let current: CurrentWeather }
+struct CurrentWeather: Decodable {
+    let temperature_2m: Double
+    let relative_humidity_2m: Double
+    let weather_code: Int
+    let wind_speed_10m: Double
+}
+struct WeatherCity: Identifiable {
+    let id: String
+    let name: String
+    let lat: Double
+    let lon: Double
+}
+let weatherCities = [
+    WeatherCity(id:"ostrava", name:"Ostrava", lat:49.8209, lon:18.2625),
+    WeatherCity(id:"vsetin", name:"Vsetín", lat:49.3387, lon:17.9962),
+    WeatherCity(id:"zlin", name:"Zlín", lat:49.2265, lon:17.6697),
+    WeatherCity(id:"frydek", name:"Frýdek-Místek", lat:49.6819, lon:18.3673),
+    WeatherCity(id:"novyjicin", name:"Nový Jičín", lat:49.5944, lon:18.0103),
+    WeatherCity(id:"opava", name:"Opava", lat:49.9407, lon:17.9026),
+    WeatherCity(id:"terlicko", name:"Těrlicko", lat:49.7505, lon:18.4821)
+]
+
+struct WeatherDetailView: View {
+    @Environment(\.dismiss) private var dismiss
+    @StateObject private var weather = WeatherService()
+    @State private var selected = "ostrava"
+    var city: WeatherCity { weatherCities.first(where: { $0.id == selected })! }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 18) {
+                    Picker("Lokalita", selection: $selected) {
+                        ForEach(weatherCities) { c in Text(c.name).tag(c.id) }
+                    }
+                    .pickerStyle(.menu)
+                    .onChange(of: selected) { _, _ in weather.load(city: city) }
+
+                    VStack(spacing: 10) {
+                        Image(systemName: weather.symbol).font(.system(size: 72)).foregroundStyle(.cyan)
+                        Text(city.name).font(.system(size: 28, weight: .black))
+                        if let t = weather.temperature {
+                            Text(String(format: "%.1f °C", t)).font(.system(size: 46, weight: .black))
+                            Text(weather.description).font(.headline)
+                            HStack(spacing: 18) {
+                                Text(String(format: "%.0f %%", weather.humidity ?? 0))
+                                Text(String(format: "%.0f km/h", weather.wind ?? 0))
+                            }.foregroundStyle(.secondary)
+                        } else if weather.loading {
+                            ProgressView("Načítám…")
+                        } else {
+                            Text("Počasí se nepodařilo načíst.").foregroundStyle(.secondary)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(24)
+                    .premiumCard()
+                    Button("OBNOVIT POČASÍ") { weather.load(city: city) }
+                        .buttonStyle(NeonButtonStyle())
+                }
+                .padding()
+            }
+            .navigationTitle("Počasí")
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Hotovo") { dismiss() } } }
+        }
+        .presentationDetents([.medium, .large])
+        .onAppear { weather.load(city: city) }
+    }
+}
+
+struct SettingsView: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject var location: LocationManager
+    @Binding var fuelLogs: [FuelLog]
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("POLOHA") {
+                    HStack {
+                        Label("Stav polohy", systemImage: "location.fill")
+                        Spacer()
+                        Text(location.locationText.replacingOccurrences(of: "📍 ", with: ""))
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.trailing)
+                    }
+                    Button("OBNOVIT POLOHU") { location.start() }
+                    Button("OTEVŘÍT NASTAVENÍ IPHONE") {
+                        if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
+                    }
+                }
+                Section("DATA") {
+                    Button("SMAZAT HISTORII TANKOVÁNÍ", role: .destructive) {
+                        fuelLogs.removeAll()
+                        UserDefaults.standard.removeObject(forKey: "fuelLogs")
+                    }
+                }
+                Section("KJ NA CESTÁCH") {
+                    Text("Rádio • počasí • mapy • doprava • tankování • nástroje pro řidiče")
+                }
+            }
+            .navigationTitle("Nastavení")
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Hotovo") { dismiss() } } }
+        }
+        .presentationDetents([.medium, .large])
     }
 }
 
