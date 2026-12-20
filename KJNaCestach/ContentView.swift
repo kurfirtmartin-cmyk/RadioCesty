@@ -114,7 +114,7 @@ struct QuickCard: View {
 }
 
 struct WeatherDetailView: View {
-    @Environment(.dismiss) var dismiss
+    @Environment(\.dismiss) var dismiss
     @EnvironmentObject var weather: WeatherService
     @EnvironmentObject var location: LocationManager
 
@@ -151,7 +151,7 @@ struct Metric: View {
 }
 
 struct LocationView: View {
-    @Environment(.dismiss) var dismiss
+    @Environment(\.dismiss) var dismiss
     @EnvironmentObject var location: LocationManager
     @EnvironmentObject var weather: WeatherService
     @State private var search = ""
@@ -231,7 +231,7 @@ struct Stat: View {
 }
 
 struct AddFuelView: View {
-    @Environment(.dismiss) var dismiss
+    @Environment(\.dismiss) var dismiss
     @EnvironmentObject var fuel: FuelStore
     @State private var liters=""; @State private var price=""; @State private var odometer=""; @State private var station=""; @State private var note=""
 
@@ -277,7 +277,7 @@ struct MapView: View {
 }
 
 struct SettingsView: View {
-    @Environment(.dismiss) var dismiss
+    @Environment(\.dismiss) var dismiss
     @EnvironmentObject var location: LocationManager
 
     var status: String {
