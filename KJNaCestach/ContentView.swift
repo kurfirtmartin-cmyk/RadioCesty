@@ -151,31 +151,55 @@ struct Metric: View {
 }
 
 struct LocationView: View {
+    struct CityItem: Identifiable {
+        let id = UUID()
+        let name: String
+        let latitude: Double
+        let longitude: Double
+    }
+
     @Environment(\.dismiss) var dismiss
     @EnvironmentObject var location: LocationManager
     @EnvironmentObject var weather: WeatherService
     @State private var search = ""
-    let cities: [(String, Double, Double)] = [
-        ("Ostrava",49.8209,18.2625),("Vsetín",49.3387,17.9962),("Zlín",49.2265,17.6680),
-        ("Frýdek-Místek",49.6819,18.3673),("Nový Jičín",49.5944,18.0103),("Opava",49.9407,17.8948),
-        ("Těrlicko",49.7518,18.4829),("Praha",50.0755,14.4378),("Brno",49.1951,16.6068),("Olomouc",49.5938,17.2509)
+
+    let cities = [
+        CityItem(name:"Ostrava",latitude:49.8209,longitude:18.2625),
+        CityItem(name:"Vsetín",latitude:49.3387,longitude:17.9962),
+        CityItem(name:"Zlín",latitude:49.2265,longitude:17.6680),
+        CityItem(name:"Frýdek-Místek",latitude:49.6819,longitude:18.3673),
+        CityItem(name:"Nový Jičín",latitude:49.5944,longitude:18.0103),
+        CityItem(name:"Opava",latitude:49.9407,longitude:17.8948),
+        CityItem(name:"Těrlicko",latitude:49.7518,longitude:18.4829),
+        CityItem(name:"Praha",latitude:50.0755,longitude:14.4378),
+        CityItem(name:"Brno",latitude:49.1951,longitude:16.6068),
+        CityItem(name:"Olomouc",latitude:49.5938,longitude:17.2509)
     ]
-    var filtered: [(String,Double,Double)] { search.isEmpty ? cities : cities.filter { $0.0.localizedCaseInsensitiveContains(search) } }
+
+    var filtered: [CityItem] {
+        search.isEmpty ? cities : cities.filter { $0.name.localizedCaseInsensitiveContains(search) }
+    }
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    Button { location.requestLocation(); dismiss() } label: { Label("Použít moji aktuální polohu", systemImage: "location.fill") }
+                    Button { location.requestLocation(); dismiss() } label {
+                        Label("Použít moji aktuální polohu", systemImage: "location.fill")
+                    }
                 }
                 Section("Vyber lokalitu") {
-                    ForEach(filtered, id: { $0.0 }) { city, lat, lon in
+                    ForEach(filtered) { city in
                         Button {
-                            location.useCity(city, latitude: lat, longitude: lon)
-                            Task { await weather.load(latitude: lat, longitude: lon) }
+                            location.useCity(city.name, latitude: city.latitude, longitude: city.longitude)
+                            Task { await weather.load(latitude: city.latitude, longitude: city.longitude) }
                             dismiss()
                         } label: {
-                            HStack { Text(city); Spacer(); if location.city == city { Image(systemName: "checkmark") } }
+                            HStack {
+                                Text(city.name)
+                                Spacer()
+                                if location.city == city.name { Image(systemName: "checkmark") }
+                            }
                         }
                     }
                 }
