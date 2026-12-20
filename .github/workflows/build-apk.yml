@@ -27,7 +27,7 @@ jobs:
         run: |
           mkdir -p app/src/main/res/drawable-nodpi
           curl -L --fail --retry 3 "https://commons.wikimedia.org/wiki/Special:Redirect/file/Mountain_road_in_the_evening_%28Unsplash%29.jpg?width=1600" -o /tmp/weather.jpg
-          convert /tmp/weather.jpg -resize "1600x900^" -gravity center -extent 1600x900 -quality 82 app/src/main/res/drawable-nodpi/weather_hero.jpg
+          cp /tmp/weather.jpg app/src/main/res/drawable-nodpi/weather_hero.jpg
       - name: Install Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
