@@ -49,7 +49,7 @@ public class MainActivity extends Activity {
         TextView t=new TextView(this); t.setText(s); t.setTextSize(z); t.setTextColor(c);
         t.setGravity(Gravity.CENTER_VERTICAL); t.setIncludeFontPadding(true); return t;
     }
-    GradientDrawable bg(int color,float r){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(r);return g;}
+    GradientDrawable bg(int color,float r){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(r);return g;}\n    GradientDrawable box(int color,float r){return bg(color,r);}
     GradientDrawable grad(int a,int b,float r){GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{a,b});g.setCornerRadius(r);return g;}
     LinearLayout panel(){
         LinearLayout x=new LinearLayout(this);x.setOrientation(LinearLayout.VERTICAL);x.setPadding(20,18,20,18);
