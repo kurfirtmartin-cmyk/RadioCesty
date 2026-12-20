@@ -94,30 +94,6 @@ struct FuelEntryView: View {
     }
 }
 
-struct WeatherDetailView: View {
-    @Environment(\.dismiss) private var dismiss
-    var body: some View {
-        NavigationStack {
-            VStack(spacing: 18) {
-                Image(systemName: "cloud.sun.fill").font(.system(size: 70)).foregroundStyle(.cyan)
-                Text("POČASÍ").font(.system(size: 30, weight: .black))
-                Text("Aktuální počasí pro Ostravu a okolí.")
-                    .multilineTextAlignment(.center).foregroundStyle(.secondary)
-                Button("OTEVŘÍT POČASÍ") {
-                    if let u = URL(string: "https://www.google.com/search?q=pocasi+Ostrava") {
-                        UIApplication.shared.open(u)
-                    }
-                }
-                .buttonStyle(NeonButtonStyle())
-                Spacer()
-            }
-            .padding(28)
-            .navigationTitle("Počasí")
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Hotovo") { dismiss() } } }
-        }
-        .presentationDetents([.medium])
-    }
-}
 
 struct MoreMenuView: View {
     let open: (String) -> Void
