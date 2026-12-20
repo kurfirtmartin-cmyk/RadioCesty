@@ -173,9 +173,10 @@ public class MainActivity extends Activity {
         radioHome();
         fuelHome();
         weatherPreview();
-        roadToolsHome();
         transportHome();
         calendarHome();
+        tankHome();
+        roadToolsHome();
     }
 
     void radioHome(){
@@ -208,6 +209,83 @@ public class MainActivity extends Activity {
         TextView w=action("OTEVŘÍT POČASÍ",BLUE,v->weather());r.addView(w,new LinearLayout.LayoutParams(0,56,1));
         TextView cal=action("KALENDÁŘ",ORANGE,v->calendar());LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,56,1);cp.setMargins(8,0,0,0);r.addView(cal,cp);
         p.addView(r);content.addView(p);
+    }
+
+    void tankHome(){
+        LinearLayout p=panel();heading(p,"TANKOVÁNÍ & SPOTŘEBA","Vyber auto, zapisuj tankování a sleduj skutečnou spotřebu");
+        String car=getSharedPreferences("kj",0).getString("car","Moje auto");
+        String fuel=getSharedPreferences("kj",0).getString("fuelType","Nafta");
+        TextView info=tv("🚗  "+car+"  •  "+fuel,17,TEXT);info.setTypeface(null,1);p.addView(info);
+        gap(p,8);
+        LinearLayout r=new LinearLayout(this);
+        TextView carBtn=action("🚗 VYBRAT AUTO",PURPLE,v->vehicleSetup());r.addView(carBtn,new LinearLayout.LayoutParams(0,58,1));
+        TextView add=action("⛽ TANKOVÁNÍ",GREEN,v->addFuel());LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,58,1);ap.setMargins(8,0,0,0);r.addView(add,ap);
+        p.addView(r);gap(p,8);
+        p.addView(action("📊 SPOTŘEBA A STATISTIKY",BLUE,v->fuelStats()));
+        content.addView(p);
+    }
+
+    void vehicleSetup(){
+        clear("MOJE AUTO");
+        LinearLayout p=panel();heading(p,"MOJE AUTO","Nastav si vozidlo pro výpočet spotřeby");
+        EditText car=input("Značka a model");car.setText(getSharedPreferences("kj",0).getString("car",""));p.addView(car);gap(p,8);
+        Spinner sp=new Spinner(this);
+        String[] fuels={"Benzín","Nafta","LPG","CNG","Elektro"};
+        ArrayAdapter<String> ad=new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,fuels);sp.setAdapter(ad);
+        String old=getSharedPreferences("kj",0).getString("fuelType","Nafta");
+        for(int i=0;i<fuels.length;i++)if(fuels[i].equals(old))sp.setSelection(i);
+        p.addView(sp);gap(p,8);
+        p.addView(action("💾 ULOŽIT AUTO",TEAL,v->{
+            String name=car.getText().toString().trim();if(name.isEmpty())name="Moje auto";
+            getSharedPreferences("kj",0).edit().putString("car",name).putString("fuelType",sp.getSelectedItem().toString()).apply();
+            home();
+        }));
+        content.addView(p);
+    }
+
+    void addFuel(){
+        clear("TANKOVÁNÍ");
+        LinearLayout p=panel();heading(p,"NOVÉ TANKOVÁNÍ","Zadej stav tachometru, litry a cenu");
+        EditText odo=input("Tachometr • km");p.addView(odo);gap(p,8);
+        EditText liters=input("Natankováno • litry");p.addView(liters);gap(p,8);
+        EditText price=input("Cena za litr • Kč");p.addView(price);gap(p,8);
+        p.addView(action("⛽ ULOŽIT TANKOVÁNÍ",GREEN,v->{
+            try{
+                double o=Double.parseDouble(odo.getText().toString().replace(",",".")); 
+                double l=Double.parseDouble(liters.getText().toString().replace(",","."));
+                double pr=Double.parseDouble(price.getText().toString().replace(",","."));
+                if(o<=0||l<=0||pr<0)throw new Exception();
+                double prevO=getSharedPreferences("kj",0).getFloat("lastOdo",-1);
+                double cons=prevO>0&&o>prevO?l*100.0/(o-prevO):-1;
+                getSharedPreferences("kj",0).edit().putFloat("lastOdo",(float)o).putFloat("lastLiters",(float)l).putFloat("lastPrice",(float)pr).putFloat("lastConsumption",(float)cons).apply();
+                fuelStats();
+            }catch(Exception e){Toast.makeText(this,"Zadej platná čísla.",Toast.LENGTH_SHORT).show();}
+        }));
+        content.addView(p);
+    }
+
+    void fuelStats(){
+        clear("SPOTŘEBA");
+        LinearLayout p=panel();heading(p,"SPOTŘEBA & STATISTIKY","Výpočet podle skutečných tankování");
+        String car=getSharedPreferences("kj",0).getString("car","Moje auto");
+        String fuel=getSharedPreferences("kj",0).getString("fuelType","Nafta");
+        double odo=getSharedPreferences("kj",0).getFloat("lastOdo",-1);
+        double l=getSharedPreferences("kj",0).getFloat("lastLiters",-1);
+        double pr=getSharedPreferences("kj",0).getFloat("lastPrice",-1);
+        double cons=getSharedPreferences("kj",0).getFloat("lastConsumption",-1);
+        p.addView(tv("🚗 "+car+"  •  "+fuel,17,TEXT));
+        gap(p,8);
+        String s=cons>0?String.format(Locale.US,"%.2f l/100 km",cons):"Po dalším tankování doplníme spotřebu";
+        TextView big=tv("⛽  "+s,28,TEXT);big.setTypeface(null,1);p.addView(big);
+        if(odo>0){
+            gap(p,6);
+            p.addView(tv(String.format(Locale.US,"Tachometr: %.0f km   •   Poslední tankování: %.1f l",odo,l),14,MUTED));
+            p.addView(tv(String.format(Locale.US,"Cena za litr: %.2f Kč",pr),14,MUTED));
+        }
+        gap(p,10);
+        p.addView(action("⛽ PŘIDAT DALŠÍ TANKOVÁNÍ",GREEN,v->addFuel()));gap(p,7);
+        p.addView(action("🚗 ZMĚNIT AUTO",PURPLE,v->vehicleSetup()));
+        content.addView(p);
     }
 
     void journeyHome(){
