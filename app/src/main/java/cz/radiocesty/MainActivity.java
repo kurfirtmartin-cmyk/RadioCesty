@@ -28,7 +28,7 @@ public class MainActivity extends Activity {
     TextView title, clock, location, temp, condition, hourly, dateLabel;
     MediaPlayer player;
     SpectrumView spectrum;
-    WeatherVisual weatherVisual;
+    WeatherVisualView weatherVisual;
     boolean playing=false, webOpen=false;
     int station=0;
     double lat=49.8209, lon=18.2625;
@@ -102,7 +102,7 @@ public class MainActivity extends Activity {
         if(bottomNav==null)return;
         for(int i=0;i<bottomNav.getChildCount();i++){
             TextView t=(TextView)bottomNav.getChildAt(i);
-            t.setBackground(i==index(current)?bg(Color.rgb(34,43,57),18):Color.TRANSPARENT);
+            t.setBackground(i==index(current)?bg(Color.rgb(34,43,57),18):null);
         }
     }
     int index(String s){if("RÁDIO".equals(s))return 1;if("POČASÍ".equals(s))return 2;if("DOPRAVA".equals(s))return 3;if("VÍCE".equals(s))return 4;return 0;}
@@ -345,7 +345,7 @@ public class MainActivity extends Activity {
 
     class SpectrumView extends View{
         Paint paint=new Paint(3);Random rnd=new Random();float[] bars=new float[32];boolean active=false;
-        Runnable loop=()->{if(active){for(int i=0;i<bars.length;i++)bars[i]=18+rnd.nextFloat()*78;}invalidate();postDelayed(loop,90);};
+        Runnable loop=new Runnable(){public void run(){if(active){for(int i=0;i<bars.length;i++)bars[i]=18+rnd.nextFloat()*78;}invalidate();postDelayed(this,90);}};
         SpectrumView(Context c){super(c);for(int i=0;i<bars.length;i++)bars[i]=20;}
         void setActive(boolean a){active=a;if(a)post(loop);}
         protected void onDraw(Canvas c){
@@ -356,7 +356,7 @@ public class MainActivity extends Activity {
 
     class WeatherVisualView extends View{
         Paint p=new Paint(3);Random r=new Random();int code=0;float phase=0;
-        Runnable loop=()->{phase+=0.045f;invalidate();postDelayed(loop,45);};
+        Runnable loop=new Runnable(){public void run(){phase+=0.045f;invalidate();postDelayed(this,45);}};
         WeatherVisualView(Context c){super(c);post(loop);}
         void setCode(int c){code=c;}
         protected void onDraw(Canvas c){
