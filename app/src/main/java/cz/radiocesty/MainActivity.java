@@ -23,7 +23,7 @@ public class MainActivity extends Activity {
     final int BG=Color.rgb(8,11,18), CARD=Color.rgb(18,23,33), CARD2=Color.rgb(25,32,45);
     final int TEXT=Color.rgb(248,250,255), MUTED=Color.rgb(164,174,193);
     final int TEAL=Color.rgb(54,225,196), PURPLE=Color.rgb(150,105,255), ORANGE=Color.rgb(255,174,78);
-    final int BLUE=Color.rgb(76,166,255), PINK=Color.rgb(255,91,155), GREEN=Color.rgb(87,224,132);
+    final int BLUE=Color.rgb(76,166,255), PINK=Color.rgb(255,91,155), GREEN=Color.rgb(87,224,132);\n    final int ACC=TEAL, PANEL=CARD2;
     LinearLayout root, content, bottomNav, navGrid;
     TextView title, clock, location, temp, condition, hourly, dateLabel;
     MediaPlayer player;
