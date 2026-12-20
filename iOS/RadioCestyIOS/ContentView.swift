@@ -1,4 +1,6 @@
 import SwiftUI
+import UIKit
+import SafariServices
 import AVFoundation
 import CoreLocation
 import Combine
