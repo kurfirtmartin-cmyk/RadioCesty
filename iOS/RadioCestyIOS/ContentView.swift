@@ -102,6 +102,21 @@ struct ContentView: View {
         .sheet(item: Binding(get: { showWeb.map(WebURL.init) }, set: { showWeb = $0?.url })) { item in
             SafariView(url: item.url)
         }
+        .sheet(isPresented: $showFuelForm) {
+            FuelEntryView(carName: carName) { liters, price, odometer in
+                fuelLogs.append(FuelLog(liters: liters, price: price, odometer: odometer))
+                saveFuelLogs()
+            }
+        }
+        .sheet(isPresented: $showWeather) { WeatherDetailView() }
+        .sheet(isPresented: $showMore) {
+            MoreMenuView(open: open, search: search, appleMaps: openAppleMaps, showKJ: {
+                showMore = false
+                showKJ = true
+            })
+            .presentationDetents([.medium, .large])
+        }
+        .sheet(isPresented: $showKJ) { AboutKJView() }
     }
 
     var hero: some View {
