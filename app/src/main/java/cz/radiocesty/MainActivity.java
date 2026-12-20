@@ -75,35 +75,30 @@ public class MainActivity extends Activity {
 
     void shell(){
         root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);
-        LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);head.setPadding(20,16,20,10);
+        LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);head.setPadding(20,18,20,12);
         LinearLayout left=new LinearLayout(this);left.setOrientation(LinearLayout.VERTICAL);
-        title=tv("DOMŮ",30,TEXT);title.setTypeface(null,1);left.addView(title);
-        clock=tv("00:00",12,TEAL);clock.setTypeface(null,1);left.addView(clock);
+        title=tv("DOMŮ",29,TEXT);title.setTypeface(null,1);left.addView(title);
+        clock=tv("00:00",12,ACC);left.addView(clock);
         head.addView(left,new LinearLayout.LayoutParams(0,-2,1));
-        TextView brand=tv("KJ\nNA CESTÁCH",14,TEAL);brand.setGravity(Gravity.RIGHT);brand.setTypeface(null,1);head.addView(brand);
+        TextView kj=tv("KJ\nNA CESTÁCH",14,ACC);kj.setGravity(Gravity.RIGHT);kj.setTypeface(null,1);head.addView(kj);
         root.addView(head);
 
-        HorizontalScrollView navScroll=new HorizontalScrollView(this);
-        navScroll.setHorizontalScrollBarEnabled(false);
-        navScroll.setFillViewport(false);
-        navScroll.setClipToPadding(false);
-        navScroll.setPadding(10,2,10,6);
-        navScroll.addView(bottomNav,new HorizontalScrollView.LayoutParams(-2,72));
-        root.addView(navScroll,new LinearLayout.LayoutParams(-1,76));
-
-        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);
-        content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(16,4,16,20);
-        scroll.addView(content);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-
-        bottomNav=new LinearLayout(this);bottomNav.setOrientation(LinearLayout.HORIZONTAL);bottomNav.setPadding(10,8,10,10);bottomNav.setBackground(grad(Color.rgb(13,17,26),Color.rgb(18,22,32),22));
-        String[] n={"DOMŮ","RÁDIO","POČASÍ","DOPRAVA","VÍCE"};
-        int[] cols={TEAL,PURPLE,BLUE,ORANGE,PINK};
-        View.OnClickListener[] ls={v->home(),v->radio(),v->weather(),v->transport(),v->more()};
-        for(int i=0;i<n.length;i++){
-            final int k=i;TextView b=tv(n[i],12,cols[i]);b.setGravity(Gravity.CENTER);b.setTypeface(null,1);b.setMaxLines(1);b.setMinHeight(58);b.setOnClickListener(ls[i]);
-            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(128,62);bp.setMargins(i==0?0:6,0,0,0);bottomNav.addView(b,bp);
+        navGrid=new LinearLayout(this);navGrid.setOrientation(LinearLayout.VERTICAL);navGrid.setPadding(14,2,14,12);
+        String[][] q={{"⌂","DOMŮ"},{"◉","RÁDIO"},{"↔","DOPRAVA"},{"☁","POČASÍ"},{"⛽","PALIVO"},{"⋯","VÍCE"}};
+        View.OnClickListener[] ls={v->home(),v->radio(),v->transport(),v->weather(),v->fuel(),v->more()};
+        for(int row=0;row<3;row++){
+            LinearLayout r=new LinearLayout(this);r.setGravity(Gravity.CENTER);
+            for(int col=0;col<2;col++){int i=row*2+col;LinearLayout c=new LinearLayout(this);c.setOrientation(LinearLayout.VERTICAL);c.setGravity(Gravity.CENTER);
+                TextView ic=tv(q[i][0],23,ACC);ic.setGravity(Gravity.CENTER);c.addView(ic);
+                TextView tx=tv(q[i][1],13,TEXT);tx.setGravity(Gravity.CENTER);c.addView(tx);
+                c.setPadding(4,8,4,8);c.setBackground(box(PANEL,20));c.setOnClickListener(ls[i]);
+                LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,70,1);cp.setMargins(4,4,4,4);r.addView(c,cp);}
+            navGrid.addView(r,new LinearLayout.LayoutParams(-1,78));
         }
-        
+        root.addView(navGrid);
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);
+        content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(16,0,16,36);
+        scroll.addView(content);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         setContentView(root);webOpen=false;
     }
     void clear(String s){content.removeAllViews();title.setText(s);current=s;updateBottom();}
