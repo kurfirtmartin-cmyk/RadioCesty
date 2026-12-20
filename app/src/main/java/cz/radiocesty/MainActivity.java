@@ -54,13 +54,18 @@ public class MainActivity extends Activity {
     GradientDrawable bg(int color,float r){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(r);return g;}
     GradientDrawable grad(int a,int b,float r){GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{a,b});g.setCornerRadius(r);return g;}
     LinearLayout panel(){
-        LinearLayout x=new LinearLayout(this);x.setOrientation(LinearLayout.VERTICAL);int pp=themePanelPadding();x.setPadding(pp,pp,pp,pp);
-        x.setBackground(themePanelDrawable());LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,0,0,14);x.setLayoutParams(p);return x;
+        LinearLayout x=new LinearLayout(this);x.setOrientation(LinearLayout.VERTICAL);
+        int pp=themePanelPadding();x.setPadding(pp,pp,pp,pp);
+        x.setBackground(themePanelDrawable());
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,0,0,14);x.setLayoutParams(p);
+        return x;
     }
     TextView label(String s){TextView t=tv(s.toUpperCase(Locale.getDefault()),11,MUTED);t.setLetterSpacing(.10f);return t;}
-    TextView action(String s, int color, View.OnClickListener l){
-        TextView t=tv(s,16,TEXT);t.setGravity(Gravity.CENTER);t.setTypeface(null,1);t.setPadding(14,4,14,4);
-        t.setMinHeight(themeActionHeight());t.setMaxLines(2);t.setLineSpacing(1.05f,1.0f);t.setBackground(themeActionDrawable(color));t.setOnClickListener(l);
+    TextView action(String s,int color,View.OnClickListener l){
+        TextView t=tv(s,16,TEXT);t.setGravity(Gravity.CENTER);t.setTypeface(null,1);
+        t.setPadding(12,4,12,4);t.setMinHeight(themeActionHeight());t.setMaxLines(2);
+        t.setLineSpacing(1.0f,1.0f);t.setBackground(themeActionDrawable(color));t.setOnClickListener(l);
+        if(Build.VERSION.SDK_INT>=21)t.setStateListAnimator(null);
         return t;
     }
     int blend(int c,int b){return Color.rgb((Color.red(c)+Color.red(b))/2,(Color.green(c)+Color.green(b))/2,(Color.blue(c)+Color.blue(b))/2);}
@@ -76,11 +81,11 @@ public class MainActivity extends Activity {
         shell(); theme=getSharedPreferences("kj",0).getInt("theme",0); applyTheme(); home(); startLocation(); tick();
     }
 
-    int themeCard(){ if(theme==0)return Color.rgb(27,43,53); if(theme==1)return Color.rgb(24,16,50); if(theme==2)return Color.rgb(18,20,25); if(theme==3)return Color.rgb(31,27,22); return Color.rgb(8,9,12); }
-    int themeBg(){ if(theme==0)return Color.rgb(8,22,31); if(theme==1)return Color.rgb(28,12,48); if(theme==2)return Color.rgb(7,9,12); if(theme==3)return Color.rgb(25,21,17); return Color.rgb(2,3,5); }
-    int themeRadius(){ if(theme==0)return 30; if(theme==1)return 18; if(theme==2)return 8; if(theme==3)return 6; return 2; }
-    int themePanelPadding(){ if(theme==0)return 20; if(theme==1)return 18; if(theme==2)return 16; if(theme==3)return 14; return 12; }
-    int themeActionHeight(){ if(theme==0)return 64; if(theme==1)return 62; if(theme==2)return 56; if(theme==3)return 58; return 52; }
+    int themeCard(){ if(theme==0)return Color.rgb(20,36,47); if(theme==1)return Color.rgb(24,16,50); if(theme==2)return Color.rgb(18,20,25); if(theme==3)return Color.rgb(31,27,22); return Color.rgb(8,9,12); }
+    int themeBg(){ if(theme==0)return Color.rgb(5,15,22); if(theme==1)return Color.rgb(28,12,48); if(theme==2)return Color.rgb(7,9,12); if(theme==3)return Color.rgb(25,21,17); return Color.rgb(2,3,5); }
+    int themeRadius(){ if(theme==0)return 28; if(theme==1)return 18; if(theme==2)return 8; if(theme==3)return 6; return 2; }
+    int themePanelPadding(){ if(theme==0)return 18; if(theme==1)return 18; if(theme==2)return 16; if(theme==3)return 14; return 12; }
+    int themeActionHeight(){ if(theme==0)return 60; if(theme==1)return 62; if(theme==2)return 56; if(theme==3)return 58; return 52; }
     float themeHeadingSize(){ if(theme==0)return 27; if(theme==1)return 28; if(theme==2)return 25; if(theme==3)return 24; return 23; }
     float themeSubSize(){ if(theme==0)return 15; if(theme==1)return 14; if(theme==2)return 14; if(theme==3)return 14; return 13; }
     int themeActionRadius(){ if(theme==0)return 30; if(theme==1)return 18; if(theme==2)return 7; if(theme==3)return 5; return 1; }
@@ -88,8 +93,8 @@ public class MainActivity extends Activity {
     GradientDrawable themePanelDrawable(){
         GradientDrawable g;
         if(theme==0){
-            g=grad(Color.rgb(28,52,65),Color.rgb(11,30,40),30);
-            g.setStroke(2,Color.rgb(70,220,210));
+            g=grad(Color.rgb(22,45,58),Color.rgb(10,25,34),28);
+            g.setStroke(1,Color.rgb(52,164,159));
         }else if(theme==1){
             g=grad(Color.rgb(67,28,110),Color.rgb(23,12,53),18);
             g.setStroke(2,Color.rgb(184,92,255));
@@ -109,7 +114,7 @@ public class MainActivity extends Activity {
     GradientDrawable themeActionDrawable(int color){
         GradientDrawable g;
         if(theme==0){
-            g=grad(Color.argb(210,30,80,92),Color.argb(180,12,38,48),30);
+            g=grad(Color.argb(230,25,65,78),Color.argb(205,12,31,41),28);
             g.setStroke(1,Color.rgb(83,235,220));
         }else if(theme==1){
             g=grad(color,blend(color,Color.rgb(42,8,75)),18);
@@ -208,25 +213,53 @@ public class MainActivity extends Activity {
     void home(){
         if(content==null){shell();}
         clear("DOMŮ");
-        LinearLayout hero=panel();hero.setBackground(grad(Color.rgb(18,50,62),Color.rgb(36,24,58),26));
-        TextView cap=label("DNES NA CESTĚ");cap.setTextColor(Color.rgb(133,247,224));cap.setPadding(0,0,0,8);hero.addView(cap);
-        location=tv("●  Zjišťuji polohu…",15,TEXT);location.setTypeface(null,1);location.setPadding(0,8,0,12);hero.addView(location);
-        gap(hero,8);
-        LinearLayout weatherRow=new LinearLayout(this);weatherRow.setGravity(Gravity.CENTER_VERTICAL);
-        temp=tv("—°",52,TEXT);temp.setTypeface(null,1);weatherRow.addView(temp,new LinearLayout.LayoutParams(0,104,1));
-        condition=tv("Počasí se načítá…",15,Color.rgb(213,222,238));condition.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);condition.setMaxLines(3);condition.setEllipsize(null);weatherRow.addView(condition,new LinearLayout.LayoutParams(0,104,1));
-        hero.addView(weatherRow);
-        LinearLayout actions=new LinearLayout(this);
-        TextView nav=action("NAVIGOVAT",TEAL,v->routeDialog());actions.addView(nav,new LinearLayout.LayoutParams(0,60,1));
-        TextView map=action("MAPA",PURPLE,v->map());LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(0,60,1);mp.setMargins(8,0,0,0);actions.addView(map,mp);
-        hero.addView(actions);content.addView(hero);
 
-        radioHome();
-        fuelHome();
+        LinearLayout hero=panel();hero.setPadding(20,18,20,16);
+        hero.setBackground(grad(Color.rgb(13,31,43),Color.rgb(37,20,62),28));
+        TextView cap=label("DNEŠNÍ PALUBNÍ DESKA");cap.setTextColor(TEAL);hero.addView(cap);
+        TextView welcome=tv("NA CESTÁCH",30,TEXT);welcome.setTypeface(null,1);hero.addView(welcome);
+        TextView date=tv(new SimpleDateFormat("EEEE d. MMMM",new Locale("cs","CZ")).format(new Date()),14,MUTED);hero.addView(date);
+        gap(hero,8);
+        location=tv("●  Zjišťuji polohu…",14,TEXT);location.setTypeface(null,1);hero.addView(location);
+        gap(hero,5);
+        LinearLayout weatherRow=new LinearLayout(this);weatherRow.setGravity(Gravity.CENTER_VERTICAL);
+        temp=tv("—°",54,TEXT);temp.setTypeface(null,1);weatherRow.addView(temp,new LinearLayout.LayoutParams(0,86,1));
+        condition=tv("Počasí se načítá…",14,Color.rgb(220,228,240));condition.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);condition.setMaxLines(4);
+        weatherRow.addView(condition,new LinearLayout.LayoutParams(0,86,1));hero.addView(weatherRow);
+        LinearLayout rr=new LinearLayout(this);
+        TextView nav=action("🧭 NAVIGOVAT",TEAL,v->routeDialog());rr.addView(nav,new LinearLayout.LayoutParams(0,58,1));
+        TextView map=action("🗺 MAPA",PURPLE,v->map());LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(0,58,1);mp.setMargins(8,0,0,0);rr.addView(map,mp);
+        hero.addView(rr);content.addView(hero);
+
+        LinearLayout radio=panel();radio.setPadding(18,16,18,16);
+        LinearLayout rh=new LinearLayout(this);TextView rt=label("RÁDIO • ŽIVĚ");rt.setTextColor(PURPLE);rh.addView(rt,new LinearLayout.LayoutParams(0,-2,1));
+        rh.addView(tv(playing?"● HRAJE":"○ PŘIPRAVENO",12,playing?TEAL:MUTED));radio.addView(rh);
+        TextView rn=tv(names[station],30,TEXT);rn.setTypeface(null,1);radio.addView(rn);
+        radio.addView(tv(subs[station],14,MUTED));
+        spectrum=new SpectrumView(this);spectrum.setActive(playing);radio.addView(spectrum,new LinearLayout.LayoutParams(-1,150));
+        radio.addView(action(playing?"⏸ PAUZA":"▶ PŘEHRÁT",PURPLE,v->toggle()));
+        LinearLayout stations=new LinearLayout(this);stations.setPadding(0,8,0,0);
+        for(int i=0;i<names.length;i++){final int x=i;TextView b=action(names[i],i==station?PURPLE:CARD2,v->{station=x;home();});b.setTextSize(13);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,46,1);bp.setMargins(i==0?0:5,0,0,0);stations.addView(b,bp);}
+        radio.addView(stations);content.addView(radio);
+
+        LinearLayout quick=panel();heading(quick,"RYCHLÉ CENTRUM","Nejdůležitější věci pro řidiče na jednom místě");
+        String[] q={"🅿 PARKOVÁNÍ","📍 KOLEM MĚ","⛽ PALIVO","📹 KAMERY","🏔 VÝLETY","🚨 POMOC","🔧 AUTOSERVIS","☕ ODPOČÍVADLA"};
+        int[] qc={BLUE,TEAL,GREEN,PURPLE,ORANGE,PINK,BLUE,GREEN};
+        View.OnClickListener[] ql={
+            v->searchMap("parkoviště"),v->aroundMe(),v->fuel(),v->cameras(),
+            v->trips(),v->emergency(),v->searchMap("autoservis"),v->searchMap("odpočívadlo")
+        };
+        for(int row=0;row<q.length;row+=2){
+            LinearLayout r=new LinearLayout(this);
+            for(int col=0;col<2;col++){int k=row+col;TextView b=action(q[k],qc[k],ql[k]);b.setTextSize(14);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,58,1);if(col>0)bp.setMargins(8,0,0,0);r.addView(b,bp);}
+            if(row>0)r.setPadding(0,8,0,0);quick.addView(r);
+        }
+        content.addView(quick);
+
         weatherPreview();
         transportHome();
-        calendarHome();
         tankHome();
+        calendarHome();
         roadToolsHome();
     }
 
