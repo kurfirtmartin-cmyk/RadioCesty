@@ -54,19 +54,19 @@ public class MainActivity extends Activity {
     GradientDrawable bg(int color,float r){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(r);return g;}
     GradientDrawable grad(int a,int b,float r){GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{a,b});g.setCornerRadius(r);return g;}
     LinearLayout panel(){
-        LinearLayout x=new LinearLayout(this);x.setOrientation(LinearLayout.VERTICAL);x.setPadding(16,16,16,16);
-        x.setBackground(bg(themeCard(),26));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,0,0,14);x.setLayoutParams(p);return x;
+        LinearLayout x=new LinearLayout(this);x.setOrientation(LinearLayout.VERTICAL);int pp=themePanelPadding();x.setPadding(pp,pp,pp,pp);
+        x.setBackground(bg(themeCard(),themeRadius()));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,0,0,14);x.setLayoutParams(p);return x;
     }
     TextView label(String s){TextView t=tv(s.toUpperCase(Locale.getDefault()),11,MUTED);t.setLetterSpacing(.10f);return t;}
     TextView action(String s, int color, View.OnClickListener l){
         TextView t=tv(s,16,TEXT);t.setGravity(Gravity.CENTER);t.setTypeface(null,1);t.setPadding(14,4,14,4);
-        t.setMinHeight(58);t.setMaxLines(2);t.setLineSpacing(1.05f,1.0f);t.setBackground(grad(color,blend(color,BG),20));t.setOnClickListener(l);
+        t.setMinHeight(themeActionHeight());t.setMaxLines(2);t.setLineSpacing(1.05f,1.0f);t.setBackground(grad(color,blend(color,BG),themeActionRadius()));t.setOnClickListener(l);
         return t;
     }
     int blend(int c,int b){return Color.rgb((Color.red(c)+Color.red(b))/2,(Color.green(c)+Color.green(b))/2,(Color.blue(c)+Color.blue(b))/2);}
     void heading(LinearLayout p,String h,String sub){
-        TextView a=tv(h,25,TEXT);a.setTypeface(null,1);a.setMaxLines(2);a.setLineSpacing(1.05f,1.0f);p.addView(a);
-        TextView b=tv(sub,14,MUTED);b.setPadding(0,4,0,14);p.addView(b);
+        TextView a=tv(h,themeHeadingSize(),TEXT);a.setTypeface(null,1);a.setMaxLines(2);a.setLineSpacing(1.05f,1.0f);p.addView(a);
+        TextView b=tv(sub,themeSubSize(),MUTED);b.setPadding(0,4,0,14);p.addView(b);
     }
     void gap(LinearLayout p,int h){Space s=new Space(this);p.addView(s,new LinearLayout.LayoutParams(1,h));}
 
@@ -78,34 +78,17 @@ public class MainActivity extends Activity {
 
     int themeCard(){ if(theme==1)return Color.rgb(27,38,52); if(theme==2)return Color.rgb(35,30,48); if(theme==3)return Color.rgb(28,34,40); if(theme==4)return Color.rgb(8,9,12); return CARD; }
     int themeBg(){ if(theme==1)return Color.rgb(9,24,34); if(theme==2)return Color.rgb(25,17,35); if(theme==3)return Color.rgb(24,28,30); if(theme==4)return Color.rgb(3,4,6); return BG; }
-    void applyTheme(){ if(root!=null)root.setBackgroundColor(themeBg()); if(bottomNav!=null)bottomNav.setBackground(grad(theme==4?Color.rgb(5,6,8):Color.rgb(13,17,26),themeCard(),20)); }
+    int themeRadius(){ if(theme==1)return 34; if(theme==2)return 24; if(theme==3)return 12; if(theme==4)return 4; return 26; }
+    int themePanelPadding(){ if(theme==1)return 20; if(theme==2)return 18; if(theme==3)return 14; if(theme==4)return 12; return 16; }
+    int themeActionHeight(){ if(theme==1)return 64; if(theme==2)return 60; if(theme==3)return 56; if(theme==4)return 52; return 58; }
+    float themeHeadingSize(){ if(theme==1)return 27; if(theme==2)return 26; if(theme==3)return 24; if(theme==4)return 23; return 25; }
+    float themeSubSize(){ if(theme==1)return 15; if(theme==2)return 15; if(theme==3)return 14; if(theme==4)return 13; return 14; }
+    int themeActionRadius(){ if(theme==1)return 32; if(theme==2)return 22; if(theme==3)return 10; if(theme==4)return 2; return 20; }
+    void applyTheme(){ 
+        if(root!=null)root.setBackgroundColor(themeBg());
+        if(bottomNav!=null)bottomNav.setBackground(grad(theme==4?Color.rgb(5,6,8):Color.rgb(13,17,26),themeCard(),themeRadius()));
+    }
     void saveTheme(){getSharedPreferences("kj",0).edit().putInt("theme",theme).apply();applyTheme();}
-    void themeMenu(){
-        clear("VZHLED");
-        LinearLayout p=panel(); heading(p,"VZHLED APLIKACE","Vyber si vzhled KJ Na Cestách");
-        String[] n={"🧊 GLASS","🌈 COLOR","🌙 DARK","🚗 ROAD","⚫ BLACK EDITION"};
-        int[] co={TEAL,PURPLE,BLUE,ORANGE,PINK};
-        for(int i=0;i<n.length;i++){final int k=i;TextView b=action((theme==i?"✓  ":"")+n[i],co[i],v->{theme=k;saveTheme();themeMenu();});b.setMinHeight(66);p.addView(b);gap(p,7);}
-        TextView info=tv("Vzhled se uloží a zůstane nastavený i po restartu aplikace.",13,MUTED);info.setPadding(0,8,0,0);p.addView(info);content.addView(p);
-    }
-    void cameras(){
-        clear("KAMERY");
-        LinearLayout p=panel(); heading(p,"DOPRAVNÍ KAMERY","Ostrava a okolí");
-        p.addView(action("📹 OVANET • KŘIŽOVATKY",BLUE,v->web("http://mapy.ovanet.cz/krizovatky/"))); gap(p,8);
-        p.addView(action("🗺 OSTRAVA • DOPRAVNÍ MAPA",ORANGE,v->web("https://mapy.ostrava.cz/mapove-sluzby/doprava-v-ostrave/"))); gap(p,8);
-        p.addView(action("📍 KAMERY OSTRAVA • PŘEHLED",PURPLE,v->web("https://bezpecnejsi.ostrava.cz/situace/verejny-prostor/kamery-ostrava/")));
-        content.addView(p);
-        LinearLayout q=panel(); heading(q,"NÁHLEDY","Kamerový přehled se otevře přímo v aplikaci."); q.addView(action("🔎 OTEVŘÍT KAMERY",TEAL,v->web("http://mapy.ovanet.cz/krizovatky/"))); content.addView(q);
-    }
-    void aroundMe(){
-        clear("KOLEM MĚ");
-        LinearLayout p=panel(); heading(p,"CO JE KOLEM MĚ","Rychlé hledání podle aktuální polohy");
-        String[] n={"⛽ BENZÍNKA","🅿 PARKOVÁNÍ","🍔 RESTAURACE","☕ KÁVA","🚻 VEŘEJNÉ WC","🔧 AUTOSERVIS","🏨 UBYTOVÁNÍ","🏥 NEMOCNICE"};
-        String[] q={"čerpací stanice","parkoviště","restaurace","kavárna","veřejné WC","autoservis","hotel","nemocnice"};
-        int[] co={GREEN,BLUE,PINK,ORANGE,PURPLE,TEAL,ORANGE,PINK};
-        for(int i=0;i<n.length;i++){final String z=q[i];TextView b=action(n[i],co[i],v->searchMap(z));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,66,1);if(i%2==1)bp.setMargins(7,0,0,0);if(i%2==0){if(i>0)gap(p,7);LinearLayout row=new LinearLayout(this);row.addView(b,bp); if(i+1<n.length){final int j=i+1;TextView b2=action(n[j],co[j],v->searchMap(q[j]));LinearLayout.LayoutParams bp2=new LinearLayout.LayoutParams(0,66,1);bp2.setMargins(7,0,0,0);row.addView(b2,bp2);p.addView(row);}}}
-        content.addView(p);
-    }
     void shell(){
         root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);
         LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);head.setPadding(16,10,16,6);
@@ -573,6 +556,14 @@ public class MainActivity extends Activity {
         w.setWebChromeClient(new WebChromeClient(){@Override public void onGeolocationPermissionsShowPrompt(String origin,GeolocationPermissions.Callback cb){cb.invoke(origin,true,false);}});
         w.setWebViewClient(new WebViewClient());w.loadUrl(url);setContentView(w);
     }
+    void browser(String url){
+        try{
+            Intent i=new Intent(Intent.ACTION_VIEW,Uri.parse(url));
+            i.addCategory(Intent.CATEGORY_BROWSABLE);
+            startActivity(i);
+        }catch(Exception e){web(url);}
+    }
+
     void map(){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("geo:"+lat+","+lon+"?q="+lat+","+lon)));}catch(Exception ignored){}}
     void searchMap(String q){ nearby(q); }
 
