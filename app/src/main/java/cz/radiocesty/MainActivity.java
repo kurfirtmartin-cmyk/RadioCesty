@@ -26,7 +26,7 @@ public class MainActivity extends Activity {
     final int BLUE=Color.rgb(76,166,255), PINK=Color.rgb(255,91,155), GREEN=Color.rgb(87,224,132);
     LinearLayout root, content, bottomNav;
     TextView title, clock, location, temp, condition, hourly, dateLabel;
-    MediaPlayer player;
+    MediaPlayer player; android.media.audiofx.Visualizer visualizer;
     SpectrumView spectrum;
     WeatherVisualView weatherVisual;
     WeatherSceneFull weatherScene;
@@ -429,7 +429,7 @@ public class MainActivity extends Activity {
         TextView l=label("ŽIVÉ INTERNETOVÉ RÁDIO");l.setTextColor(PURPLE);p.addView(l);
         TextView n=tv(names[station],48,TEXT);n.setTypeface(null,1);n.setGravity(Gravity.CENTER);n.setMaxLines(1);p.addView(n);
         TextView s=tv(subs[station],16,MUTED);s.setGravity(Gravity.CENTER);p.addView(s);
-        spectrum=new SpectrumView(this);spectrum.setActive(playing);p.addView(spectrum,new LinearLayout.LayoutParams(-1,34));
+        spectrum=new SpectrumView(this);spectrum.setActive(playing);p.addView(spectrum,new LinearLayout.LayoutParams(-1,150));
         TextView state=tv(playing?"●  PRÁVĚ HRAJE":"○  PŘIPRAVENO",14,playing?TEAL:MUTED);state.setGravity(Gravity.CENTER);state.setTypeface(null,1);p.addView(state);
         TextView play=action(playing?"ZASTAVIT PŘEHRÁVÁNÍ":"PŘEHRÁT RÁDIO",PURPLE,v->toggle());play.setMinHeight(66);p.addView(play);content.addView(p);
         LinearLayout list=panel();heading(list,"STANICE","Vyber stanici");
@@ -543,7 +543,7 @@ public class MainActivity extends Activity {
             player.setDataSource(urls[station]);
             player.setOnPreparedListener(m->{
                 if(token!=playToken || requestedPlayer!=player){try{m.release();}catch(Exception e){}return;}
-                m.start();playing=true;refreshPage();
+                m.start(); startVisualizer(requestedPlayer); playing=true;refreshPage();
             });
             player.setOnErrorListener((m,w,e)->{
                 if(token==playToken){playing=false;if(m==player)player=null;Toast.makeText(this,"Stream se nepodařilo načíst.",Toast.LENGTH_LONG).show();refreshPage();}
@@ -552,9 +552,30 @@ public class MainActivity extends Activity {
             player.prepareAsync();
         }catch(Exception e){if(token==playToken){player=null;playing=false;}Toast.makeText(this,"Chyba rádia.",Toast.LENGTH_SHORT).show();}
     }
+    void startVisualizer(MediaPlayer mp){
+        stopVisualizer();
+        try{
+            int session=mp.getAudioSessionId();
+            if(session<=0)return;
+            visualizer=new android.media.audiofx.Visualizer(session);
+            visualizer.setCaptureSize(android.media.audiofx.Visualizer.getCaptureSizeRange()[1]);
+            visualizer.setDataCaptureListener(new android.media.audiofx.Visualizer.OnDataCaptureListener(){
+                public void onWaveFormDataCapture(android.media.audiofx.Visualizer v,byte[] w,int rate){}
+                public void onFftDataCapture(android.media.audiofx.Visualizer v,byte[] fft,int rate){
+                    if(spectrum!=null)spectrum.setFft(fft);
+                }
+            },android.media.audiofx.Visualizer.getMaxCaptureRate()/2,true,false);
+            visualizer.setEnabled(true);
+        }catch(Exception e){stopVisualizer();}
+    }
+    void stopVisualizer(){
+        if(visualizer!=null){try{visualizer.setEnabled(false);}catch(Exception e){}try{visualizer.release();}catch(Exception e){}visualizer=null;}
+        if(spectrum!=null)spectrum.clearFft();
+    }
+
     void stop(){
         playToken++;
-        MediaPlayer p=player;player=null;playing=false;
+        MediaPlayer p=player;player=null;playing=false; stopVisualizer();
         if(p!=null){try{p.setOnPreparedListener(null);p.setOnErrorListener(null);}catch(Exception e){}try{p.stop();}catch(Exception e){}try{p.release();}catch(Exception e){}}
         refreshPage();
     }
@@ -726,13 +747,38 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy(){try{if(lm!=null&&listener!=null)lm.removeUpdates(listener);}catch(Exception ignored){}stop();super.onDestroy();}
 
     class SpectrumView extends View{
-        Paint paint=new Paint(3);Random rnd=new Random();float[] bars=new float[32];boolean active=false;
-        Runnable loop=new Runnable(){public void run(){if(active){for(int i=0;i<bars.length;i++)bars[i]=18+rnd.nextFloat()*78;}invalidate();postDelayed(this,90);}};
-        SpectrumView(Context c){super(c);for(int i=0;i<bars.length;i++)bars[i]=20;}
-        void setActive(boolean a){active=a;if(a)post(loop);}
+        Paint paint=new Paint(3);float[] bars=new float[48],peaks=new float[48];byte[] fftData;boolean active=false;
+        Runnable idle=new Runnable(){public void run(){if(active){for(int i=0;i<bars.length;i++){bars[i]*=.94f;if(bars[i]<4)bars[i]=4;peaks[i]=Math.max(4,peaks[i]-.7f);}invalidate();postDelayed(this,35);}}};
+        SpectrumView(Context c){super(c);for(int i=0;i<bars.length;i++){bars[i]=8;peaks[i]=8;}}
+        void setActive(boolean a){active=a;if(a)post(idle);invalidate();}
+        void setFft(byte[] data){
+            if(!active||data==null)return;
+            fftData=data;
+            int n=bars.length;
+            for(int i=0;i<n;i++){
+                double pos=i/(double)n;
+                int bin=(int)(2+Math.pow(pos,2.25)*(data.length/2-3));
+                int idx=Math.min(data.length-2,bin*2);
+                int re=data[idx],im=data[idx+1];
+                double mag=Math.sqrt(re*re+im*im);
+                float v=(float)Math.min(112,Math.max(5,Math.log1p(mag)*18));
+                bars[i]=bars[i]*.35f+v*.65f;
+                peaks[i]=Math.max(peaks[i],bars[i]);
+            }
+            postInvalidate();
+        }
+        void clearFft(){fftData=null;for(int i=0;i<bars.length;i++){bars[i]=5;peaks[i]=5;}invalidate();}
         protected void onDraw(Canvas c){
-            super.onDraw(c);int w=getWidth(),h=getHeight();paint.setStrokeCap(Paint.Cap.ROUND);
-            for(int i=0;i<bars.length;i++){float x=(i+.5f)*w/bars.length;float v=active?bars[i]:12;paint.setColor(Color.rgb(70+(i*4)%100,90+(i*5)%100,230));paint.setStrokeWidth(Math.max(4,w/70f));c.drawLine(x,h-12,x,h-12-v,paint);}
+            super.onDraw(c);int w=getWidth(),h=getHeight();if(w<2||h<2)return;
+            paint.setStyle(Paint.Style.FILL);
+            float gap=Math.max(2,w/190f),bw=Math.max(4,(w-gap*(bars.length+1))/bars.length);
+            for(int i=0;i<bars.length;i++){
+                float x=gap+i*(bw+gap),v=Math.min(h-28,bars[i]),ph=Math.min(h-28,peaks[i]);
+                LinearGradient g=new LinearGradient(0,h-14-v,0,h-14,Color.rgb(105,185,255),Color.rgb(168,72,255),Shader.TileMode.CLAMP);
+                paint.setShader(g);c.drawRoundRect(x,h-14-v,x+bw,h-14,8,8,paint);paint.setShader(null);
+                paint.setColor(Color.argb(230,235,220,255));c.drawRoundRect(x,h-17-ph,x+bw,h-14-ph,4,4,paint);
+            }
+            paint.setColor(Color.argb(35,255,255,255));c.drawRect(0,h-14,w,h-12,paint);
         }
     }
 
