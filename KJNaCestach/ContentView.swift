@@ -86,7 +86,7 @@ struct WeatherCard: View {
             VStack(alignment: .leading) {
                 Text("Počasí").font(.caption).foregroundStyle(.secondary)
                 if let w = weather.current {
-                    Text("\(w.temperature, specifier: "%.0f") °C").font(.title.bold())
+                    Text(String(format: "%.0f °C", w.temperature)).font(.title.bold())
                     Text(WeatherService.text(w.code))
                 } else if weather.isLoading {
                     Text("Načítám…").font(.headline)
@@ -128,9 +128,9 @@ struct WeatherDetailView: View {
                         Text(WeatherService.text(w.code)).font(.title2)
                         Text(location.city).foregroundStyle(.secondary)
                         HStack {
-                            Metric(title: "Pocitově", value: "\(w.feelsLike, specifier: "%.0f") °C", icon: "thermometer")
-                            Metric(title: "Vítr", value: "\(w.wind, specifier: "%.0f") km/h", icon: "wind")
-                            Metric(title: "Vlhkost", value: "\(w.humidity, specifier: "%.0f") %", icon: "humidity")
+                            Metric(title: "Pocitově", value: String(format: "%.0f °C", w.feelsLike), icon: "thermometer")
+                            Metric(title: "Vítr", value: String(format: "%.0f km/h", w.wind), icon: "wind")
+                            Metric(title: "Vlhkost", value: String(format: "%.0f %%", w.humidity), icon: "humidity")
                         }
                         Spacer()
                     }.padding()
@@ -247,7 +247,7 @@ struct AddFuelView: View {
                     TextField("Čerpací stanice",text:$station)
                     TextField("Poznámka",text:$note)
                 }
-                if num(liters)>0 && num(price)>0 { Section("Souhrn") { HStack{Text("Celkem");Spacer();Text(String(format:"%.2f Kč",num(liters)*num(price))).bold()} } }
+                Section("Souhrn") { if num(liters)>0 && num(price)>0 { HStack { Text("Celkem"); Spacer(); Text(String(format: "%.2f Kč", num(liters)*num(price))).bold() } } }
             }
             .navigationTitle("Přidat tankování")
             .toolbar {
