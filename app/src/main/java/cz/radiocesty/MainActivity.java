@@ -56,27 +56,56 @@ public class MainActivity extends Activity {
     LinearLayout panel(){
         LinearLayout x=new LinearLayout(this);
         x.setOrientation(LinearLayout.VERTICAL);
-        int pp=themePanelPadding();
-        x.setPadding(pp,pp,pp,pp);
-        x.setBackground(themePanelDrawable());
-        if(Build.VERSION.SDK_INT>=21){x.setElevation(theme==0?4:2);}
+        x.setPadding(dp(18),dp(18),dp(18),dp(18));
+        GradientDrawable g=new GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            new int[]{Color.argb(238,24,30,40),Color.argb(220,12,17,26)}
+        );
+        g.setCornerRadius(dp(24));
+        g.setStroke(dp(1),Color.argb(30,255,255,255));
+        x.setBackground(g);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
-        lp.setMargins(0,0,0,12);
+        lp.setMargins(0,0,0,dp(14));
         x.setLayoutParams(lp);
         return x;
     }
+    int dp(int v){return Math.round(v*getResources().getDisplayMetrics().density);}
     TextView label(String s){TextView t=tv(s.toUpperCase(Locale.getDefault()),11,MUTED);t.setLetterSpacing(.10f);return t;}
     TextView action(String s,int color,View.OnClickListener l){
-        TextView t=tv(s,15,TEXT);
-        t.setGravity(Gravity.CENTER);
-        t.setTypeface(null,1);
-        t.setPadding(14,3,14,3);
-        t.setMinHeight(themeActionHeight());
+        String clean=s.replace("🅿 ","").replace("📍 ","").replace("⛽ ","").replace("📹 ","")
+            .replace("🏔 ","").replace("🚨 ","").replace("🔧 ","").replace("☕ ","")
+            .replace("🧭 ","").replace("🗺 ","").replace("⏸ ","").replace("▶ ","")
+            .replace("📅 ","").replace("🚗 ","").replace("🏥 ","").replace("🏨 ","").trim();
+        TextView t=tv(clean,14,TEXT);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));
+        t.setPadding(dp(16),0,dp(14),0);
+        t.setMinHeight(dp(58));
         t.setMaxLines(2);
-        t.setLineSpacing(.95f,1.0f);
-        t.setBackground(themeActionDrawable(color));
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setCompoundDrawablePadding(dp(12));
+        int icon=android.R.drawable.ic_menu_info_details;
+        String u=clean.toUpperCase(Locale.getDefault());
+        if(u.contains("PARK"))icon=android.R.drawable.ic_menu_mylocation;
+        else if(u.contains("KOLEM")||u.contains("NAVIG"))icon=android.R.drawable.ic_menu_compass;
+        else if(u.contains("PALIVO")||u.contains("BENZ"))icon=android.R.drawable.ic_menu_manage;
+        else if(u.contains("KAMERA"))icon=android.R.drawable.ic_menu_camera;
+        else if(u.contains("VÝLET"))icon=android.R.drawable.ic_menu_mapmode;
+        else if(u.contains("POMOC")||u.contains("112"))icon=android.R.drawable.ic_menu_call;
+        else if(u.contains("SERVIS"))icon=android.R.drawable.ic_menu_manage;
+        else if(u.contains("ODPOČ")||u.contains("KÁVA"))icon=android.R.drawable.ic_menu_agenda;
+        else if(u.contains("RÁDIO")||u.contains("PŘEHR")||u.contains("PAUZA"))icon=android.R.drawable.ic_media_play;
+        else if(u.contains("MAPA"))icon=android.R.drawable.ic_menu_mapmode;
+        else if(u.contains("KALEND"))icon=android.R.drawable.ic_menu_my_calendar;
+        t.setCompoundDrawablesWithIntrinsicBounds(icon,0,0,0);
+        GradientDrawable g=new GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            new int[]{Color.argb(42,255,255,255),Color.argb(18,255,255,255)}
+        );
+        g.setCornerRadius(dp(17));
+        g.setStroke(dp(1),Color.argb(85,color));
+        t.setBackground(g);
         t.setOnClickListener(l);
-        if(Build.VERSION.SDK_INT>=21)t.setElevation(theme==0?2:1);
         return t;
     }
     int blend(int c,int b){return Color.rgb((Color.red(c)+Color.red(b))/2,(Color.green(c)+Color.green(b))/2,(Color.blue(c)+Color.blue(b))/2);}
@@ -175,45 +204,60 @@ public class MainActivity extends Activity {
     void shell(){
         root=new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(themeBg());
+        root.setBackgroundColor(Color.rgb(5,8,13));
 
         LinearLayout head=new LinearLayout(this);
         head.setOrientation(LinearLayout.VERTICAL);
-        head.setPadding(16,12,16,8);
+        head.setPadding(dp(18),dp(10),dp(18),dp(6));
 
         LinearLayout top=new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
 
         LinearLayout left=new LinearLayout(this);
         left.setOrientation(LinearLayout.VERTICAL);
-        title=tv("DOMŮ",27,TEXT);title.setTypeface(null,1);
-        clock=tv("00:00",11,TEAL);clock.setTypeface(null,1);
-        left.addView(title);left.addView(clock);
+        title=tv("DOMŮ",28,TEXT);
+        title.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));
+        clock=tv("00:00",12,TEAL);
+        left.addView(title);
+        left.addView(clock);
         top.addView(left,new LinearLayout.LayoutParams(0,-2,1));
 
-        TextView brand=tv("KJ  /  NA CESTÁCH",11,TEAL);
-        brand.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
-        brand.setTypeface(null,1);
+        TextView brand=tv("KJ  •  NA CESTÁCH",12,Color.WHITE);
+        brand.setGravity(Gravity.CENTER);
+        brand.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));
         brand.setLetterSpacing(.08f);
-        top.addView(brand);
+        brand.setPadding(dp(14),0,dp(14),0);
+        GradientDrawable brandBg=new GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            new int[]{Color.argb(55,54,225,196),Color.argb(35,124,92,255)}
+        );
+        brandBg.setCornerRadius(dp(16));
+        brandBg.setStroke(dp(1),Color.argb(55,255,255,255));
+        brand.setBackground(brandBg);
+        top.addView(brand,new LinearLayout.LayoutParams(-2,dp(42)));
         head.addView(top);
 
-        Space hs=new Space(this);head.addView(hs,new LinearLayout.LayoutParams(1,8));
+        HorizontalScrollView navScroll=new HorizontalScrollView(this);
+        navScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout nav=new LinearLayout(this);
-        nav.setPadding(3,3,3,3);
-        nav.setBackground(bg(Color.rgb(21,27,34),18));
-        String[] n={"⌂ DOMŮ","♫ RÁDIO","☁ POČASÍ","↗ DOPRAVA","••• VÍCE"};
-        int[] cols={TEAL,Color.rgb(177,130,255),Color.rgb(93,177,255),ORANGE,PINK};
+        nav.setPadding(0,dp(8),0,dp(4));
+        String[] n={"DOMŮ","RÁDIO","POČASÍ","DOPRAVA","VÍCE"};
+        int[] cols={TEAL,PURPLE,BLUE,ORANGE,PINK};
         View.OnClickListener[] ls={v->home(),v->radio(),v->weather(),v->transport(),v->more()};
         for(int i=0;i<n.length;i++){
-            final int k=i;
-            TextView b=tv(n[i],10,cols[i]);b.setGravity(Gravity.CENTER);b.setTypeface(null,1);b.setMaxLines(1);
-            b.setPadding(3,0,3,0);b.setOnClickListener(ls[i]);
-            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,38,1);
-            if(i>0)bp.setMargins(3,0,0,0);
+            TextView b=tv(n[i],12,cols[i]);
+            b.setGravity(Gravity.CENTER);
+            b.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));
+            b.setPadding(dp(17),0,dp(17),0);
+            b.setMinHeight(dp(40));
+            b.setBackground(bg(Color.argb(28,255,255,255),99));
+            b.setOnClickListener(ls[i]);
+            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,dp(40));
+            if(i>0)bp.setMargins(dp(8),0,0,0);
             nav.addView(b,bp);
         }
-        head.addView(nav);
+        navScroll.addView(nav);
+        head.addView(navScroll);
         root.addView(head);
 
         ScrollView scroll=new ScrollView(this);
@@ -221,40 +265,22 @@ public class MainActivity extends Activity {
         scroll.setClipToPadding(false);
         content=new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(12,4,12,16);
+        content.setPadding(dp(14),dp(2),dp(14),dp(28));
         scroll.addView(content);
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
 
-        bottomNav=new LinearLayout(this);
-        bottomNav.setOrientation(LinearLayout.HORIZONTAL);
-        bottomNav.setPadding(12,5,12,6);
-        bottomNav.setBackground(bg(Color.rgb(10,14,19),0));
-        // Keep a small bottom dock for thumb access; the primary navigation is now the top bar.
-        String[] bn={"DOMŮ","RÁDIO","POČASÍ","DOPRAVA","VÍCE"};
-        int[] bc={TEAL,PURPLE,BLUE,ORANGE,PINK};
-        View.OnClickListener[] bl={v->home(),v->radio(),v->weather(),v->transport(),v->more()};
-        for(int i=0;i<bn.length;i++){
-            final int k=i;
-            TextView b=tv(bn[i],10,bc[i]);b.setGravity(Gravity.CENTER);b.setTypeface(null,1);b.setMaxLines(1);
-            b.setMinHeight(34);b.setOnClickListener(bl[i]);
-            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,36,1);
-            if(i>0)bp.setMargins(5,0,0,0);
-            bottomNav.addView(b,bp);
-        }
-        root.addView(bottomNav,1);
-
+        bottomNav=null;
         root.setOnApplyWindowInsetsListener((v,insets)->{
-            int insetTop,insetBottom;
             if(Build.VERSION.SDK_INT>=30){
                 android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars());
-                insetTop=bars.top;insetBottom=bars.bottom;
-            }else{
-                insetTop=insets.getSystemWindowInsetTop();insetBottom=insets.getSystemWindowInsetBottom();
+                head.setPadding(dp(18),bars.top+dp(8),dp(18),dp(6));
+                content.setPadding(dp(14),dp(2),dp(14),bars.bottom+dp(28));
             }
-            v.setPadding(0,insetTop,0,insetBottom);
             return insets;
         });
-        setContentView(root);root.requestApplyInsets();webOpen=false;
+        setContentView(root);
+        root.requestApplyInsets();
+        webOpen=false;
     }
     void clear(String s){content.removeAllViews();title.setText(s);current=s;updateBottom();}
 
@@ -274,45 +300,61 @@ public class MainActivity extends Activity {
         if(content==null){shell();}
         clear("DOMŮ");
 
-        LinearLayout hero=panel();hero.setPadding(20,18,20,16);
-        hero.setBackground(grad(Color.rgb(13,31,43),Color.rgb(37,20,62),28));
-        TextView cap=label("DNEŠNÍ PALUBNÍ DESKA");cap.setTextColor(TEAL);hero.addView(cap);
-        TextView welcome=tv("NA CESTÁCH",30,TEXT);welcome.setTypeface(null,1);hero.addView(welcome);
-        TextView date=tv(new SimpleDateFormat("EEEE d. MMMM",new Locale("cs","CZ")).format(new Date()),14,MUTED);hero.addView(date);
-        gap(hero,8);
-        location=tv("●  Zjišťuji polohu…",14,TEXT);location.setTypeface(null,1);hero.addView(location);
-        gap(hero,5);
-        LinearLayout weatherRow=new LinearLayout(this);weatherRow.setGravity(Gravity.CENTER_VERTICAL);
-        temp=tv("—°",54,TEXT);temp.setTypeface(null,1);weatherRow.addView(temp,new LinearLayout.LayoutParams(0,86,1));
-        condition=tv("Počasí se načítá…",14,Color.rgb(220,228,240));condition.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);condition.setMaxLines(4);
-        weatherRow.addView(condition,new LinearLayout.LayoutParams(0,86,1));hero.addView(weatherRow);
-        LinearLayout rr=new LinearLayout(this);
-        TextView nav=action("🧭 NAVIGOVAT",TEAL,v->routeDialog());rr.addView(nav,new LinearLayout.LayoutParams(0,58,1));
-        TextView map=action("🗺 MAPA",PURPLE,v->map());LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(0,58,1);mp.setMargins(8,0,0,0);rr.addView(map,mp);
-        hero.addView(rr);content.addView(hero);
+        LinearLayout hero=new LinearLayout(this);
+        hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setPadding(0,0,0,dp(18));
+        GradientDrawable hb=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            new int[]{Color.rgb(12,26,38),Color.rgb(32,18,48)});
+        hb.setCornerRadius(dp(28));
+        hero.setBackground(hb);
 
-        LinearLayout radio=panel();radio.setPadding(18,16,18,16);
-        LinearLayout rh=new LinearLayout(this);TextView rt=label("RÁDIO • ŽIVĚ");rt.setTextColor(PURPLE);rh.addView(rt,new LinearLayout.LayoutParams(0,-2,1));
-        rh.addView(tv(playing?"● HRAJE":"○ PŘIPRAVENO",12,playing?TEAL:MUTED));radio.addView(rh);
-        TextView rn=tv(names[station],30,TEXT);rn.setTypeface(null,1);radio.addView(rn);
-        radio.addView(tv(subs[station],14,MUTED));
-        spectrum=new SpectrumView(this);spectrum.setActive(playing);radio.addView(spectrum,new LinearLayout.LayoutParams(-1,150));
+        weatherScene=new WeatherSceneFull(this);
+        hero.addView(weatherScene,new LinearLayout.LayoutParams(-1,dp(275)));
+
+        LinearLayout hi=new LinearLayout(this);
+        hi.setOrientation(LinearLayout.VERTICAL);
+        hi.setPadding(dp(20),dp(16),dp(20),0);
+        TextView cap=label("DNEŠNÍ PALUBNÍ DESKA");cap.setTextColor(TEAL);hi.addView(cap);
+        TextView welcome=tv("NA CESTÁCH",31,TEXT);
+        welcome.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));
+        hi.addView(welcome);
+        hi.addView(tv(new SimpleDateFormat("EEEE d. MMMM",new Locale("cs","CZ")).format(new Date()),14,MUTED));
+        gap(hi,dp(10));
+        location=tv("●  Zjišťuji polohu…",14,TEXT);
+        location.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));
+        hi.addView(location);
+        LinearLayout wr=new LinearLayout(this);wr.setGravity(Gravity.CENTER_VERTICAL);
+        temp=tv("— °C",44,TEXT);temp.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));
+        wr.addView(temp,new LinearLayout.LayoutParams(0,dp(62),1));
+        condition=tv("Počasí se načítá…",13,MUTED);condition.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);condition.setMaxLines(4);
+        wr.addView(condition,new LinearLayout.LayoutParams(0,dp(62),1));
+        hi.addView(wr);
+        hero.addView(hi);
+        content.addView(hero);
+
+        LinearLayout radio=panel();
+        radio.setBackground(grad(Color.rgb(29,23,48),Color.rgb(10,31,43),24));
+        LinearLayout rh=new LinearLayout(this);rh.setGravity(Gravity.CENTER_VERTICAL);
+        TextView rt=label("RÁDIO • ŽIVĚ");rt.setTextColor(PURPLE);rh.addView(rt,new LinearLayout.LayoutParams(0,-2,1));
+        rh.addView(tv(playing?"● HRAJE":"○ PŘIPRAVENO",11,playing?TEAL:MUTED));
+        radio.addView(rh);
+        TextView rn=tv(names[station],30,TEXT);rn.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));radio.addView(rn);
+        radio.addView(tv(subs[station],13,MUTED));
+        spectrum=new SpectrumView(this);spectrum.setActive(playing);radio.addView(spectrum,new LinearLayout.LayoutParams(-1,dp(150)));
         radio.addView(action(playing?"⏸ PAUZA":"▶ PŘEHRÁT",PURPLE,v->toggle()));
-        LinearLayout stations=new LinearLayout(this);stations.setPadding(0,8,0,0);
-        for(int i=0;i<names.length;i++){final int x=i;TextView b=action(names[i],i==station?PURPLE:CARD2,v->{station=x;home();});b.setTextSize(13);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,46,1);bp.setMargins(i==0?0:5,0,0,0);stations.addView(b,bp);}
+        LinearLayout stations=new LinearLayout(this);stations.setPadding(0,dp(9),0,0);
+        for(int i=0;i<names.length;i++){final int x=i;TextView b=action(names[i],i==station?PURPLE:CARD2,v->{station=x;home();});b.setTextSize(12);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,dp(44),1);bp.setMargins(i==0?0:dp(6),0,0,0);stations.addView(b,bp);}
         radio.addView(stations);content.addView(radio);
 
-        LinearLayout quick=panel();heading(quick,"RYCHLÉ CENTRUM","Nejdůležitější věci pro řidiče na jednom místě");
+        LinearLayout quick=panel();
+        heading(quick,"RYCHLÉ CENTRUM","Nejdůležitější věci pro řidiče");
         String[] q={"🅿 PARKOVÁNÍ","📍 KOLEM MĚ","⛽ PALIVO","📹 KAMERY","🏔 VÝLETY","🚨 POMOC","🔧 AUTOSERVIS","☕ ODPOČÍVADLA"};
         int[] qc={BLUE,TEAL,GREEN,PURPLE,ORANGE,PINK,BLUE,GREEN};
-        View.OnClickListener[] ql={
-            v->searchMap("parkoviště"),v->aroundMe(),v->fuel(),v->cameras(),
-            v->trips(),v->emergency(),v->searchMap("autoservis"),v->searchMap("odpočívadlo")
-        };
+        View.OnClickListener[] ql={v->searchMap("parkoviště"),v->aroundMe(),v->fuel(),v->cameras(),v->trips(),v->emergency(),v->searchMap("autoservis"),v->searchMap("odpočívadlo")};
         for(int row=0;row<q.length;row+=2){
-            LinearLayout r=new LinearLayout(this);
-            for(int col=0;col<2;col++){int k=row+col;TextView b=action(q[k],qc[k],ql[k]);b.setTextSize(14);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,58,1);if(col>0)bp.setMargins(8,0,0,0);r.addView(b,bp);}
-            if(row>0)r.setPadding(0,8,0,0);quick.addView(r);
+            LinearLayout rr=new LinearLayout(this);
+            for(int col=0;col<2;col++){int k=row+col;TextView b=action(q[k],qc[k],ql[k]);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,dp(68),1);if(col>0)bp.setMargins(dp(8),0,0,0);rr.addView(b,bp);}
+            if(row>0)rr.setPadding(0,dp(8),0,0);quick.addView(rr);
         }
         content.addView(quick);
 
