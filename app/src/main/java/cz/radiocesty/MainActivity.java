@@ -30,7 +30,7 @@ public class MainActivity extends Activity {
     SpectrumView spectrum;
     WeatherVisualView weatherVisual;
     WeatherSceneFull weatherScene;
-    boolean playing=false, webOpen=false;
+    boolean playing=false, webOpen=false, locationStarted=false;
     int station=0;
     double lat=49.8209, lon=18.2625;
     String current="DOMŮ";
@@ -115,8 +115,9 @@ public class MainActivity extends Activity {
         if(content==null){shell();}
         clear("DOMŮ");
         LinearLayout hero=panel();hero.setBackground(grad(Color.rgb(18,50,62),Color.rgb(36,24,58),26));
-        TextView cap=label("DNES NA CESTĚ");cap.setTextColor(Color.rgb(133,247,224));hero.addView(cap);
-        location=tv("●  Zjišťuji polohu…",16,TEXT);location.setTypeface(null,1);location.setPadding(0,8,0,2);hero.addView(location);
+        TextView cap=label("DNES NA CESTĚ");cap.setTextColor(Color.rgb(133,247,224));cap.setPadding(0,0,0,8);hero.addView(cap);
+        location=tv("●  Zjišťuji polohu…",16,TEXT);location.setTypeface(null,1);location.setPadding(0,8,0,10);hero.addView(location);
+        gap(hero,8);
         LinearLayout weatherRow=new LinearLayout(this);weatherRow.setGravity(Gravity.CENTER_VERTICAL);
         temp=tv("—°",54,TEXT);temp.setTypeface(null,1);weatherRow.addView(temp,new LinearLayout.LayoutParams(0,74,1));
         condition=tv("Počasí se načítá…",15,Color.rgb(213,222,238));condition.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);weatherRow.addView(condition,new LinearLayout.LayoutParams(0,74,1));
@@ -298,14 +299,21 @@ public class MainActivity extends Activity {
     void refreshPage(){if("RÁDIO".equals(current))radio();else if("DOMŮ".equals(current))home();}
 
     void startLocation(){
-        if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){
+        if(locationStarted)return;
+        if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED &&
+           checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)!=PackageManager.PERMISSION_GRANTED){
             requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},55);return;
         }
+        locationStarted=true;
         lm=(LocationManager)getSystemService(LOCATION_SERVICE);
         try{
-            Location x=lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);if(x==null)x=lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);if(x!=null)applyLocation(x);
-            listener=new LocationListener(){public void onLocationChanged(Location l){applyLocation(l);}};
-            lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER,10000,100,listener);lm.requestLocationUpdates(LocationManager.GPS_PROVIDER,10000,50,listener);
+            Location x=lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);if(x==null)x=lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+            if(x!=null)applyLocation(x);
+            else{
+                listener=new LocationListener(){public void onLocationChanged(Location l){applyLocation(l);try{lm.removeUpdates(this);}catch(Exception ignored){}}};
+                if(lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER))lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER,0,0,listener);
+                else if(lm.isProviderEnabled(LocationManager.GPS_PROVIDER))lm.requestLocationUpdates(LocationManager.GPS_PROVIDER,0,0,listener);
+            }
         }catch(Exception ignored){}
     }
     void applyLocation(Location x){
@@ -358,7 +366,7 @@ public class MainActivity extends Activity {
     void tick(){new Handler().post(new Runnable(){public void run(){if(clock!=null)clock.setText(new SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date()));new Handler().postDelayed(this,30000);}});}
 
     @Override public void onBackPressed(){if(webOpen){shell();home();return;}if(!"DOMŮ".equals(current)){home();return;}super.onBackPressed();}
-    @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==55)startLocation();}
+    @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==55 && g!=null && g.length>0 && g[0]==PackageManager.PERMISSION_GRANTED)startLocation();}
     @Override protected void onDestroy(){try{if(lm!=null&&listener!=null)lm.removeUpdates(listener);}catch(Exception ignored){}if(player!=null){try{player.stop();}catch(Exception ignored){}player.release();}super.onDestroy();}
 
     class SpectrumView extends View{
@@ -373,31 +381,29 @@ public class MainActivity extends Activity {
     }
 
     class WeatherSceneFull extends View{
-        Paint p=new Paint(1); Random rnd=new Random(); ArrayList<Float> parts=new ArrayList<>(); int code=0; Handler h=new Handler();
-        WeatherSceneFull(Context c){super(c);for(int i=0;i<70;i++)parts.add((float)rnd.nextInt(420));h.post(anim);}
-        Runnable anim=new Runnable(){public void run(){for(int i=0;i<parts.size();i++){float y=parts.get(i)+(code>=51?7:2);if(y>getHeight()+20)y=-20;parts.set(i,y);}invalidate();h.postDelayed(this,55);}};
-        protected void onDraw(android.graphics.Canvas c){
-            int w=getWidth(),hh=getHeight();
-            p.setStyle(Paint.Style.FILL);
-            if(code<=3){
-                p.setColor(Color.rgb(38,88,125));c.drawRect(0,0,w,hh,p);
-                p.setColor(Color.rgb(255,199,76));c.drawCircle(w-85,85,42,p);
-                p.setColor(Color.rgb(245,245,245));for(int i=0;i<3;i++){float x=70+i*145;c.drawCircle(x,135,34,p);c.drawCircle(x+35,130,45,p);c.drawCircle(x+75,140,30,p);}
-            }else if(code<=48){
-                p.setColor(Color.rgb(64,78,91));c.drawRect(0,0,w,hh,p);
-                p.setColor(Color.rgb(205,211,216));for(int i=0;i<3;i++){float x=60+i*145;c.drawCircle(x,130,35,p);c.drawCircle(x+38,125,47,p);c.drawCircle(x+82,138,31,p);}
-            }else if(code>=95){
-                p.setColor(Color.rgb(25,31,43));c.drawRect(0,0,w,hh,p);
-                p.setColor(Color.rgb(110,120,135));for(int i=0;i<3;i++){float x=45+i*155;c.drawCircle(x,135,42,p);c.drawCircle(x+45,128,50,p);c.drawCircle(x+95,140,36,p);}
-                p.setColor(Color.rgb(255,221,92));p.setStrokeWidth(7);Path z=new Path();z.moveTo(w*.55f,170);z.lineTo(w*.49f,245);z.lineTo(w*.57f,235);z.lineTo(w*.51f,320);c.drawPath(z,p);
-            }else if(code>=71){
-                p.setColor(Color.rgb(120,145,165));c.drawRect(0,0,w,hh,p);
-                p.setColor(Color.WHITE);for(float y:parts){float x=(y*17)%Math.max(1,w);c.drawCircle(x,y,5,p);}
-            }else{
-                p.setColor(Color.rgb(38,62,73));c.drawRect(0,0,w,hh,p);
-                p.setColor(Color.rgb(120,190,215));p.setStrokeWidth(3);for(float y:parts){float x=(y*13)%Math.max(1,w);c.drawLine(x,y,x-5,y+22,p);}
-            }
+        Paint p=new Paint(3); Random rnd=new Random(); ArrayList<Float> parts=new ArrayList<>(); int code=0; Handler h=new Handler(); float phase=0;
+        WeatherSceneFull(Context c){super(c);for(int i=0;i<110;i++)parts.add(rnd.nextFloat());h.post(anim);}
+        Runnable anim=new Runnable(){public void run(){phase+=0.018f;for(int i=0;i<parts.size();i++){float y=parts.get(i)+(code>=51?0.010f:0.003f);if(y>1.08f)y=-.08f;parts.set(i,y);}invalidate();h.postDelayed(this,35);}};
+        protected void onDraw(Canvas c){
+            int w=getWidth(),hh=getHeight(); if(w<=0||hh<=0)return;
+            int top,mid,bot;
+            if(code>=95){top=Color.rgb(17,22,35);mid=Color.rgb(48,55,72);bot=Color.rgb(82,55,48);}
+            else if(code>=71){top=Color.rgb(55,79,103);mid=Color.rgb(103,131,153);bot=Color.rgb(185,198,205);}
+            else if(code>=51){top=Color.rgb(42,72,91);mid=Color.rgb(76,111,125);bot=Color.rgb(120,147,150);}
+            else {top=Color.rgb(27,88,124);mid=Color.rgb(74,145,176);bot=Color.rgb(116,177,154);}
+            p.setShader(new LinearGradient(0,0,0,hh,top,mid,Shader.TileMode.CLAMP));c.drawRect(0,0,w,hh,p);p.setShader(new LinearGradient(0,hh*.42f,0,hh,mid,bot,Shader.TileMode.CLAMP));c.drawRect(0,hh*.42f,w,hh,p);p.setShader(null);
+            if(code<=3){float sx=w*.78f,sy=hh*.22f;p.setShader(new RadialGradient(sx,sy,110,Color.argb(95,255,225,120),Color.TRANSPARENT,Shader.TileMode.CLAMP));c.drawCircle(sx,sy,110,p);p.setShader(null);p.setColor(Color.rgb(255,215,95));c.drawCircle(sx,sy,38,p);}
+            cloud3D(c,w*.18f,hh*.23f,1.05f,Color.argb(code>=45?205:150,226,233,245));
+            cloud3D(c,w*.58f,hh*.30f,.92f,Color.argb(code>=45?180:115,198,211,224));
+            Path far=new Path();far.moveTo(0,hh*.60f);far.lineTo(w*.18f,hh*.43f);far.lineTo(w*.34f,hh*.58f);far.lineTo(w*.52f,hh*.39f);far.lineTo(w*.72f,hh*.57f);far.lineTo(w*.88f,hh*.45f);far.lineTo(w,hh*.57f);far.lineTo(w,hh);far.lineTo(0,hh);far.close();p.setColor(code>=95?Color.rgb(35,42,52):Color.rgb(49,87,82));c.drawPath(far,p);
+            Path near=new Path();near.moveTo(0,hh*.72f);near.lineTo(w*.23f,hh*.55f);near.lineTo(w*.43f,hh*.70f);near.lineTo(w*.62f,hh*.52f);near.lineTo(w*.80f,hh*.69f);near.lineTo(w,hh*.57f);near.lineTo(w,hh);near.lineTo(0,hh);near.close();p.setColor(code>=71?Color.rgb(95,111,117):(code>=51?Color.rgb(39,77,68):Color.rgb(27,77,55));c.drawPath(near,p);
+            Path road=new Path();road.moveTo(w*.47f,hh*.58f);road.lineTo(w*.53f,hh*.58f);road.lineTo(w*.94f,hh);road.lineTo(w*.06f,hh);road.close();p.setColor(Color.rgb(43,48,54));c.drawPath(road,p);
+            p.setColor(Color.argb(180,245,219,110));p.setStrokeWidth(5);for(int i=0;i<7;i++){float t=(i+1)/8f,y=hh*(.59f+t*.39f),half=2+t*18;c.drawRoundRect(w*.5f-half,y,w*.5f+half,y+6,3,3,p);}
+            if(code>=51)for(int i=0;i<parts.size();i++){float q=parts.get(i),x=((i*83)%w+(float)Math.sin(phase*3+i)*18),y=hh*(.28f+q*.72f);if(code>=71){p.setColor(Color.argb((int)(70+q*140),255,255,255));c.drawCircle(x,y,2+q*4,p);}else{p.setColor(Color.argb((int)(70+q*150),150,220,245));p.setStrokeWidth(1.5f+q*2);c.drawLine(x,y,x-5,y+18+q*12,p);}}
+            if(code>=95&&((int)(phase*18)%9<2)){p.setColor(Color.argb(230,255,244,170));p.setStrokeWidth(5);Path z=new Path();z.moveTo(w*.68f,hh*.34f);z.lineTo(w*.62f,hh*.52f);z.lineTo(w*.69f,hh*.49f);z.lineTo(w*.64f,hh*.70f);c.drawPath(z,p);p.setColor(Color.argb(70,255,255,230));c.drawRect(0,0,w,hh,p);}
+            p.setColor(Color.argb(45,255,255,255));c.drawRect(0,0,w,hh*.06f,p);p.setColor(Color.argb(175,255,255,255));p.setTextSize(13);p.setTypeface(Typeface.DEFAULT_BOLD);c.drawText(code>=95?"⚡ BOUŘKA":code>=71?"❄ SNĚŽENÍ":code>=51?"🌧 DÉŠŤ A PŘEHÁŇKY":"☀ ŽIVÁ OBLOHA",18,hh-18,p);
         }
+        void cloud3D(Canvas c,float x,float y,float s,int col){p.setColor(col);c.drawOval(x,y+18*s,x+95*s,y+58*s,p);p.setColor(Color.argb(Math.min(255,Color.alpha(col)+20),Color.red(col),Color.green(col),Color.blue(col)));c.drawCircle(x+28*s,y+22*s,30*s,p);c.drawCircle(x+63*s,y+10*s,42*s,p);c.drawCircle(x+98*s,y+28*s,29*s,p);p.setColor(Color.argb(70,20,30,40));c.drawOval(x+10*s,y+45*s,x+103*s,y+66*s,p);}
         void setCode(int x){code=x;invalidate();}
         protected void onDetachedFromWindow(){h.removeCallbacks(anim);super.onDetachedFromWindow();}
     }
