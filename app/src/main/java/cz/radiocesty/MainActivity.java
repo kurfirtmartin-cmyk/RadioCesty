@@ -103,7 +103,7 @@ public class MainActivity extends Activity {
             new int[]{Color.argb(42,255,255,255),Color.argb(18,255,255,255)}
         );
         g.setCornerRadius(dp(17));
-        g.setStroke(dp(1),Color.argb(85,color));
+        g.setStroke(dp(1),Color.argb(85,Color.red(color),Color.green(color),Color.blue(color)));
         t.setBackground(g);
         t.setOnClickListener(l);
         return t;
