@@ -1,0 +1,37 @@
+name: Build KJ Na Cestách iOS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'KJNaCestach/**'
+      - 'project.yml'
+      - '.github/workflows/build-ios.yml'
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Build unsigned iOS app
+        run: |
+          xcodebuild -project KJNaCestach.xcodeproj -scheme KJNaCestach -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Package IPA
+        run: |
+          rm -rf Payload KJ-Na-Cestach-unsigned.ipa
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/KJNaCestach.app Payload/KJNaCestach.app
+          /usr/bin/zip -qry KJ-Na-Cestach-unsigned.ipa Payload
+          /usr/bin/file KJ-Na-Cestach-unsigned.ipa
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: KJ-Na-Cestach-iOS
+          path: KJ-Na-Cestach-unsigned.ipa
+          if-no-files-found: error
