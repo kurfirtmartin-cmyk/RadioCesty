@@ -169,7 +169,7 @@ struct LocationView: View {
                     Button { location.requestLocation(); dismiss() } label: { Label("Použít moji aktuální polohu", systemImage: "location.fill") }
                 }
                 Section("Vyber lokalitu") {
-                    ForEach(filtered, id: .0) { city, lat, lon in
+                    ForEach(filtered, id: { $0.0 }) { city, lat, lon in
                         Button {
                             location.useCity(city, latitude: lat, longitude: lon)
                             Task { await weather.load(latitude: lat, longitude: lon) }
