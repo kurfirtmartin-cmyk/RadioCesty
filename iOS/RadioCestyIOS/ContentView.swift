@@ -14,25 +14,58 @@ struct RadioStation: Identifiable {
 
 final class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
+    private let geocoder = CLGeocoder()
     @Published var locationText = "Zjišťuji polohu…"
+    @Published var coordinatesText = ""
+    @Published var authorized = false
     override init() {
         super.init()
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+        manager.distanceFilter = 100
     }
     func start() {
-        if CLLocationManager.authorizationStatus() == .notDetermined { manager.requestWhenInUseAuthorization() }
+        let status = manager.authorizationStatus
+        if status == .notDetermined {
+            manager.requestWhenInUseAuthorization()
+            return
+        }
+        authorized = (status == .authorizedWhenInUse || status == .authorizedAlways)
+        guard authorized else {
+            locationText = "Poloha není povolena"
+            return
+        }
+        locationText = "Zjišťuji polohu…"
         manager.requestLocation()
     }
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        if manager.authorizationStatus == .authorizedWhenInUse || manager.authorizationStatus == .authorizedAlways { manager.requestLocation() }
+        let status = manager.authorizationStatus
+        authorized = (status == .authorizedWhenInUse || status == .authorizedAlways)
+        if authorized { manager.requestLocation() }
+        else if status == .denied || status == .restricted { locationText = "Poloha není povolena" }
     }
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let p = locations.last else { return }
-        locationText = String(format: "📍 %.4f, %.4f", p.coordinate.latitude, p.coordinate.longitude)
+        coordinatesText = String(format: "%.4f, %.4f", p.coordinate.latitude, p.coordinate.longitude)
+        geocoder.reverseGeocodeLocation(p) { [weak self] placemarks, _ in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if let pm = placemarks?.first {
+                    let city = pm.locality ?? pm.subAdministrativeArea ?? pm.administrativeArea ?? "Neznámé místo"
+                    let country = pm.country ?? ""
+                    self.locationText = "📍 " + city + (country.isEmpty ? "" : ", " + country)
+                } else {
+                    self.locationText = "📍 GPS • " + self.coordinatesText
+                }
+            }
+        }
     }
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        locationText = "📍 Poloha není dostupná"
+        if (error as NSError).code == CLError.locationUnknown.rawValue {
+            locationText = "Získávám GPS…"
+        } else {
+            locationText = "Poloha není dostupná"
+        }
     }
 }
 
