@@ -30,7 +30,7 @@ public class MainActivity extends Activity {
     SpectrumView spectrum;
     WeatherVisualView weatherVisual;
     WeatherSceneFull weatherScene;
-    boolean playing=false, webOpen=false, locationStarted=false;
+    boolean playing=false, webOpen=false, locationStarted=false;\n    int playToken=0;
     int station=0;
     double lat=49.8209, lon=18.2625;
     String current="DOMŮ";
@@ -304,16 +304,30 @@ public class MainActivity extends Activity {
 
     void toggle(){
         if(playing){stop();return;}
+        final int token=++playToken;
         try{
             player=new MediaPlayer();
+            final MediaPlayer requestedPlayer=player;
             player.setAudioAttributes(new AudioAttributes.Builder().setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).setUsage(AudioAttributes.USAGE_MEDIA).build());
             player.setDataSource(urls[station]);
-            player.setOnPreparedListener(m->{m.start();playing=true;refreshPage();});
-            player.setOnErrorListener((m,w,e)->{playing=false;Toast.makeText(this,"Stream se nepodařilo načíst.",Toast.LENGTH_LONG).show();refreshPage();return true;});
+            player.setOnPreparedListener(m->{
+                if(token!=playToken || requestedPlayer!=player){try{m.release();}catch(Exception e){}return;}
+                m.start();playing=true;refreshPage();
+            });
+            player.setOnErrorListener((m,w,e)->{
+                if(token==playToken){playing=false;if(m==player)player=null;Toast.makeText(this,"Stream se nepodařilo načíst.",Toast.LENGTH_LONG).show();refreshPage();}
+                try{m.release();}catch(Exception ex){}return true;
+            });
             player.prepareAsync();
-        }catch(Exception e){Toast.makeText(this,"Chyba rádia.",Toast.LENGTH_LONG).show();}
+        }catch(Exception e){if(token==playToken){player=null;playing=false;}Toast.makeText(this,"Chyba rádia.",Toast.LENGTH_SHORT).show();}
     }
-    void stop(){try{if(player!=null){player.stop();player.release();}}catch(Exception e){}player=null;playing=false;refreshPage();}
+    void stop(){
+        playToken++;
+        MediaPlayer p=player;player=null;playing=false;
+        if(p!=null){try{p.setOnPreparedListener(null);p.setOnErrorListener(null);}catch(Exception e){}try{p.stop();}catch(Exception e){}try{p.release();}catch(Exception e){}}
+        refreshPage();
+    }
+    @Override protected void onDestroy(){stop();super.onDestroy();}
     void refreshPage(){if("RÁDIO".equals(current))radio();else if("DOMŮ".equals(current))home();}
 
     void startLocation(){
