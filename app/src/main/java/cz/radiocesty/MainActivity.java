@@ -400,33 +400,37 @@ public class MainActivity extends Activity {
     }
 
     class WeatherSceneFull extends View{
-        Paint p=new Paint(3);Random rnd=new Random();ArrayList<Float> parts=new ArrayList<>();int code=0;Handler h=new Handler();float phase=0;
-        WeatherSceneFull(Context c){super(c);for(int i=0;i<180;i++)parts.add(rnd.nextFloat());h.post(anim);}
-        Runnable anim=new Runnable(){public void run(){phase+=.012f;for(int i=0;i<parts.size();i++){float y=parts.get(i)+(code>=51?.006f:.0015f);if(y>1.08f)y=-.08f;parts.set(i,y);}invalidate();h.postDelayed(this,35);}};
+        Paint p=new Paint(3); Bitmap hero; ArrayList<Float> parts=new ArrayList<>(); Random rnd=new Random(); Handler h=new Handler(); float phase=0; int code=0;
+        WeatherSceneFull(Context c){super(c); hero=BitmapFactory.decodeResource(getResources(),R.drawable.weather_hero); for(int i=0;i<180;i++)parts.add(rnd.nextFloat()); h.post(anim);}
+        Runnable anim=new Runnable(){public void run(){phase+=.012f;for(int i=0;i<parts.size();i++){float y=parts.get(i)+(code>=51?.008f:.001f);if(y>1.08f)y=-.08f;parts.set(i,y);}invalidate();h.postDelayed(this,35);}};
         void setDemo(int k){code=new int[]{0,2,45,61,95,71,45}[k];invalidate();}
         void setCode(int x){code=x;invalidate();}
         protected void onDraw(Canvas c){
-            int w=getWidth(),h=getHeight();if(w<2||h<2)return;int a,b,d;
-            if(code>=95){a=Color.rgb(9,18,32);b=Color.rgb(38,50,73);d=Color.rgb(102,57,44);}
-            else if(code>=71){a=Color.rgb(50,72,92);b=Color.rgb(108,129,143);d=Color.rgb(177,190,195);}
-            else if(code>=51){a=Color.rgb(20,48,67);b=Color.rgb(68,104,121);d=Color.rgb(120,146,147);}
-            else{a=Color.rgb(8,45,76);b=Color.rgb(42,103,143);d=Color.rgb(241,147,72);}
-            p.setShader(new LinearGradient(0,0,0,h*.66f,a,b,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h*.66f,p);p.setShader(new LinearGradient(0,h*.45f,0,h,b,d,Shader.TileMode.CLAMP));c.drawRect(0,h*.45f,w,h,p);p.setShader(null);
-            if(code<=3){float sx=w*.70f,sy=h*.25f;p.setShader(new RadialGradient(sx,sy,180,Color.argb(120,255,190,80),Color.TRANSPARENT,Shader.TileMode.CLAMP));c.drawCircle(sx,sy,180,p);p.setShader(null);p.setColor(Color.rgb(255,201,72));c.drawCircle(sx,sy,48,p);}
-            for(int i=0;i<7;i++){float x=(i*190+w*.1f-(phase*18*(i+1))%220)-120,y=h*(.12f+(i%3)*.10f);cloud(c,x,y,1.15f+(i%2)*.22f,code>=51?Color.argb(145,215,225,235):Color.argb(115,245,248,255));}
-            Path m1=new Path();m1.moveTo(0,h*.62f);for(int i=0;i<=10;i++){float x=i*w/10f,y=h*(.49f+.09f*(float)Math.sin(i*1.7));m1.lineTo(x,y);}m1.lineTo(w,h);m1.lineTo(0,h);m1.close();p.setColor(code>=95?Color.rgb(31,40,52):Color.rgb(48,82,82));c.drawPath(m1,p);
-            Path m2=new Path();m2.moveTo(0,h*.70f);for(int i=0;i<=12;i++){float x=i*w/12f,y=h*(.58f+.08f*(float)Math.sin(i*1.25+.8));m2.lineTo(x,y);}m2.lineTo(w,h);m2.lineTo(0,h);m2.close();p.setColor(code>=71?Color.rgb(91,105,110):Color.rgb(26,69,55));c.drawPath(m2,p);
-            for(int i=0;i<20;i++){float x=i*w/19f,base=h*(.73f+(i%3)*.035f);tree(c,x,base,14+(i%4)*4,Color.rgb(18,43,38));}
-            Path road=new Path();road.moveTo(w*.47f,h*.58f);road.cubicTo(w*.50f,h*.68f,w*.72f,h*.76f,w*.98f,h);road.lineTo(w*.02f,h);road.cubicTo(w*.28f,h*.76f,w*.47f,h*.68f,w*.47f,h*.58f);road.close();p.setColor(Color.rgb(38,42,45));c.drawPath(road,p);
-            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5);p.setColor(Color.argb(170,225,226,214));Path edge=new Path();edge.moveTo(w*.46f,h*.60f);edge.cubicTo(w*.48f,h*.69f,w*.70f,h*.78f,w*.97f,h);c.drawPath(edge,p);p.setStyle(Paint.Style.FILL);
-            p.setColor(Color.rgb(244,215,112));for(int i=0;i<8;i++){float t=(i+1)/9f,y=h*(.60f+t*.39f),ww=2+t*19;c.drawRoundRect(w*.5f-ww,y,w*.5f+ww,y+5,3,3,p);}
-            if(code>=51)for(int i=0;i<parts.size();i++){float q=parts.get(i),x=((i*73)%w+(float)Math.sin(phase*4+i)*12),y=h*(.24f+q*.76f);if(code>=71){p.setColor(Color.argb((int)(55+q*150),255,255,255));c.drawCircle(x,y,1.5f+q*3.5f,p);}else{p.setColor(Color.argb((int)(50+q*160),160,220,246));p.setStrokeWidth(1+q*1.8f);c.drawLine(x,y,x-5,y+18+q*14,p);}}
-            if(code>=95&&((int)(phase*24)%13<2)){p.setColor(Color.argb(235,255,246,190));p.setStrokeWidth(6);Path z=new Path();z.moveTo(w*.67f,h*.22f);z.lineTo(w*.61f,h*.42f);z.lineTo(w*.68f,h*.39f);z.lineTo(w*.62f,h*.62f);c.drawPath(z,p);p.setColor(Color.argb(45,255,255,240));c.drawRect(0,0,w,h,p);}
-            p.setShader(new LinearGradient(0,h*.55f,0,h,Color.TRANSPARENT,Color.argb(190,3,12,22),Shader.TileMode.CLAMP));c.drawRect(0,h*.55f,w,h,p);p.setShader(null);p.setColor(Color.argb(205,255,255,255));p.setTextSize(15);p.setTypeface(Typeface.DEFAULT_BOLD);c.drawText(code>=95?"⚡ BOUŘKA":code>=71?"❄ SNÍH":code>=51?"🌧 DÉŠŤ":"☀ ŽIVÁ OBLOHA",18,h-20,p);
+            int w=getWidth(),h=getHeight(); if(w<2||h<2)return;
+            if(hero!=null){
+                float scale=Math.max((float)w/hero.getWidth(),(float)h/hero.getHeight());
+                float bw=hero.getWidth()*scale,bh=hero.getHeight()*scale;
+                float drift=(float)Math.sin(phase*.35f)*8;
+                RectF dst=new RectF((w-bw)/2+drift,(h-bh)/2,bw+(w-bw)/2+drift,bh+(h-bh)/2);
+                p.setAlpha(255);p.setColor(Color.WHITE);c.drawBitmap(hero,null,dst,p);
+            }else{p.setColor(Color.rgb(12,40,58));c.drawRect(0,0,w,h,p);}
+            // Realistic cinematic color grade for each condition.
+            if(code>=95){p.setColor(Color.argb(95,18,24,48));c.drawRect(0,0,w,h,p);}
+            else if(code>=71){p.setColor(Color.argb(70,205,220,230));c.drawRect(0,0,w,h,p);}
+            else if(code>=51){p.setColor(Color.argb(48,20,55,72));c.drawRect(0,0,w,h,p);}
+            else if(code>3){p.setColor(Color.argb(22,20,40,70));c.drawRect(0,0,w,h,p);}
+            if(code>=51){
+                for(int i=0;i<parts.size();i++){float q=parts.get(i),x=((i*73)%w+(float)Math.sin(phase*3+i)*12),y=h*(.12f+q*.88f);
+                    if(code>=71){p.setColor(Color.argb((int)(55+q*140),255,255,255));c.drawCircle(x,y,1.5f+q*3.5f,p);}
+                    else{p.setColor(Color.argb((int)(45+q*150),180,225,250));p.setStrokeWidth(1+q*2);c.drawLine(x,y,x-5,y+18+q*14,p);}
+                }
+            }
+            if(code>=95 && ((int)(phase*24)%16<2)){p.setColor(Color.argb(210,255,255,220));p.setStrokeWidth(5);Path z=new Path();z.moveTo(w*.68f,h*.12f);z.lineTo(w*.62f,h*.36f);z.lineTo(w*.69f,h*.32f);z.lineTo(w*.62f,h*.58f);c.drawPath(z,p);p.setColor(Color.argb(38,255,255,245));c.drawRect(0,0,w,h,p);}
+            p.setShader(new LinearGradient(0,h*.45f,0,h,Color.TRANSPARENT,Color.argb(180,0,8,18),Shader.TileMode.CLAMP));c.drawRect(0,h*.45f,w,h,p);p.setShader(null);
+            p.setColor(Color.argb(215,255,255,255));p.setTextSize(15);p.setTypeface(Typeface.DEFAULT_BOLD);
+            c.drawText(code>=95?"⚡ BOUŘKA":code>=71?"❄ SNÍH":code>=51?"🌧 DÉŠŤ":"☀ ŽIVÁ OBLOHA",18,h-20,p);
         }
-        void cloud(Canvas c,float x,float y,float s,int col){p.setColor(col);p.setShadowLayer(18,0,8,Color.argb(75,0,0,0));setLayerType(View.LAYER_TYPE_SOFTWARE,p);c.drawOval(x,y+18*s,x+150*s,y+62*s,p);c.drawCircle(x+40*s,y+26*s,42*s,p);c.drawCircle(x+91*s,y+8*s,55*s,p);c.drawCircle(x+142*s,y+30*s,39*s,p);p.clearShadowLayer();}
-        void tree(Canvas c,float x,float y,float r,int col){p.setColor(Color.rgb(50,39,28));c.drawRect(x-2,y-r*.8f,x+2,y,p);p.setColor(col);c.drawCircle(x,y-r*.95f,r,p);c.drawCircle(x-r*.55f,y-r*.7f,r*.7f,p);c.drawCircle(x+r*.55f,y-r*.7f,r*.7f,p);}
-        protected void onDetachedFromWindow(){h.removeCallbacks(anim);super.onDetachedFromWindow();}
+        protected void onDetachedFromWindow(){h.removeCallbacks(anim);if(hero!=null){hero.recycle();hero=null;}super.onDetachedFromWindow();}
     }
 
     class WeatherVisualView extends View{
