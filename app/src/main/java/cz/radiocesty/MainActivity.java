@@ -86,6 +86,32 @@ public class MainActivity extends Activity {
     int themeActionRadius(){ if(theme==1)return 32; if(theme==2)return 22; if(theme==3)return 10; if(theme==4)return 2; return 20; }
     void applyTheme(){if(root!=null)root.setBackgroundColor(themeBg());if(bottomNav!=null)bottomNav.setBackground(grad(theme==4?Color.rgb(5,6,8):Color.rgb(13,17,26),themeCard(),themeRadius()));}
     void saveTheme(){getSharedPreferences("kj",0).edit().putInt("theme",theme).apply();applyTheme();}
+    void themeMenu(){
+        clear("VZHLED");
+        LinearLayout p=panel(); heading(p,"VZHLED APLIKACE","Vyber si vzhled KJ Na Cestách");
+        String[] n={"🧊 GLASS","🌈 COLOR","🌙 DARK","🚗 ROAD","⚫ BLACK EDITION"};
+        int[] co={TEAL,PURPLE,BLUE,ORANGE,PINK};
+        for(int i=0;i<n.length;i++){final int k=i;TextView b=action((theme==i?"✓  ":"")+n[i],co[i],v->{theme=k;saveTheme();themeMenu();});b.setMinHeight(66);p.addView(b);gap(p,7);}
+        TextView info=tv("Vzhled se uloží a zůstane nastavený i po restartu aplikace.",13,MUTED);info.setPadding(0,8,0,0);p.addView(info);content.addView(p);
+    }
+    void cameras(){
+        clear("KAMERY");
+        LinearLayout p=panel(); heading(p,"DOPRAVNÍ KAMERY","Ostrava a okolí");
+        p.addView(action("📹 OVANET • KŘIŽOVATKY",BLUE,v->browser("http://mapy.ovanet.cz/krizovatky/"))); gap(p,8);
+        p.addView(action("🗺 OSTRAVA • DOPRAVNÍ MAPA",ORANGE,v->browser("https://mapy.ostrava.cz/mapove-sluzby/doprava-v-ostrave/"))); gap(p,8);
+        p.addView(action("📍 KAMERY OSTRAVA • PŘEHLED",PURPLE,v->browser("https://bezpecnejsi.ostrava.cz/situace/verejny-prostor/kamery-ostrava/")));
+        content.addView(p);
+        LinearLayout q=panel(); heading(q,"NÁHLEDY","Kamerový přehled se otevře přímo v aplikaci."); q.addView(action("🔎 OTEVŘÍT KAMERY",TEAL,v->browser("http://mapy.ovanet.cz/krizovatky/"))); content.addView(q);
+    }
+    void aroundMe(){
+        clear("KOLEM MĚ");
+        LinearLayout p=panel(); heading(p,"CO JE KOLEM MĚ","Rychlé hledání podle aktuální polohy");
+        String[] n={"⛽ BENZÍNKA","🅿 PARKOVÁNÍ","🍔 RESTAURACE","☕ KÁVA","🚻 VEŘEJNÉ WC","🔧 AUTOSERVIS","🏨 UBYTOVÁNÍ","🏥 NEMOCNICE"};
+        String[] q={"čerpací stanice","parkoviště","restaurace","kavárna","veřejné WC","autoservis","hotel","nemocnice"};
+        int[] co={GREEN,BLUE,PINK,ORANGE,PURPLE,TEAL,ORANGE,PINK};
+        for(int i=0;i<n.length;i++){final String z=q[i];TextView b=action(n[i],co[i],v->searchMap(z));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,66,1);if(i%2==1)bp.setMargins(7,0,0,0);if(i%2==0){if(i>0)gap(p,7);LinearLayout row=new LinearLayout(this);row.addView(b,bp); if(i+1<n.length){final int j=i+1;TextView b2=action(n[j],co[j],v->searchMap(q[j]));LinearLayout.LayoutParams bp2=new LinearLayout.LayoutParams(0,66,1);bp2.setMargins(7,0,0,0);row.addView(b2,bp2);p.addView(row);}}}
+        content.addView(p);
+    }
     void shell(){
         root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);
         LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);head.setPadding(16,10,16,6);
