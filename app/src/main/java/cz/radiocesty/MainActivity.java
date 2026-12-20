@@ -83,6 +83,14 @@ public class MainActivity extends Activity {
         TextView brand=tv("KJ\nNA CESTÁCH",14,TEAL);brand.setGravity(Gravity.RIGHT);brand.setTypeface(null,1);head.addView(brand);
         root.addView(head);
 
+        HorizontalScrollView navScroll=new HorizontalScrollView(this);
+        navScroll.setHorizontalScrollBarEnabled(false);
+        navScroll.setFillViewport(false);
+        navScroll.setClipToPadding(false);
+        navScroll.setPadding(10,2,10,6);
+        navScroll.addView(bottomNav,new HorizontalScrollView.LayoutParams(-2,72));
+        root.addView(navScroll,new LinearLayout.LayoutParams(-1,76));
+
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);
         content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(16,4,16,20);
         scroll.addView(content);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
@@ -95,7 +103,7 @@ public class MainActivity extends Activity {
             final int k=i;TextView b=tv(n[i],12,cols[i]);b.setGravity(Gravity.CENTER);b.setTypeface(null,1);b.setMaxLines(1);b.setMinHeight(58);b.setOnClickListener(ls[i]);
             LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,62,1);bp.setMargins(i==0?0:4,0,0,0);bottomNav.addView(b,bp);
         }
-        HorizontalScrollView navScroll=new HorizontalScrollView(this); navScroll.setHorizontalScrollBarEnabled(false); navScroll.setFillViewport(true); navScroll.setClipToPadding(false); navScroll.setPadding(4,0,4,0); navScroll.addView(bottomNav,new HorizontalScrollView.LayoutParams(-1,76)); root.addView(navScroll,new LinearLayout.LayoutParams(-1,76));
+        
         setContentView(root);webOpen=false;
     }
     void clear(String s){content.removeAllViews();title.setText(s);current=s;updateBottom();}
