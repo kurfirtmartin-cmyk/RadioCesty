@@ -296,7 +296,7 @@ public class MainActivity extends Activity {
 
     void addFuel(){
         clear("TANKOVÁNÍ");
-        LinearLayout p=panel();heading(p,"NOVÉ TANKOVÁNÍ","Zadej stav tachometru, litry a cenu");
+        LinearLayout p=panel();heading(p,"NOVÉ TANKOVÁNÍ","Zapiš tankování a aplikace spočítá skutečnou spotřebu");
         EditText odo=input("Tachometr • km");p.addView(odo);gap(p,8);
         EditText liters=input("Natankováno • litry");p.addView(liters);gap(p,8);
         EditText price=input("Cena za litr • Kč");p.addView(price);gap(p,8);
@@ -305,38 +305,80 @@ public class MainActivity extends Activity {
                 double o=Double.parseDouble(odo.getText().toString().replace(",",".")); 
                 double l=Double.parseDouble(liters.getText().toString().replace(",","."));
                 double pr=Double.parseDouble(price.getText().toString().replace(",","."));
-                if(o<=0||l<=0||pr<0)throw new Exception();
-                double prevO=getSharedPreferences("kj",0).getFloat("lastOdo",-1);
-                double cons=prevO>0&&o>prevO?l*100.0/(o-prevO):-1;
-                getSharedPreferences("kj",0).edit().putFloat("lastOdo",(float)o).putFloat("lastLiters",(float)l).putFloat("lastPrice",(float)pr).putFloat("lastConsumption",(float)cons).apply();
+                if(o<=0||l<=0||pr<=0)throw new Exception();
+                android.content.SharedPreferences sp=getSharedPreferences("kj",0);
+                String old=sp.getString("fuel_history","");
+                String entry=String.format(Locale.US,"%.0f|%.2f|%.2f|%d",o,l,pr,System.currentTimeMillis());
+                String hist=old.isEmpty()?entry:old+";"+entry;
+                double cons=-1;
+                String[] rows=hist.split(";");
+                if(rows.length>=2){
+                    String[] prev=rows[rows.length-2].split("\\|");
+                    double po=Double.parseDouble(prev[0]);
+                    if(o>po)cons=l*100.0/(o-po);
+                }
+                sp.edit().putString("fuel_history",hist)
+                  .putFloat("lastOdo",(float)o).putFloat("lastLiters",(float)l)
+                  .putFloat("lastPrice",(float)pr).putFloat("lastConsumption",(float)cons).apply();
                 fuelStats();
-            }catch(Exception e){Toast.makeText(this,"Zadej platná čísla.",Toast.LENGTH_SHORT).show();}
+            }catch(Exception e){
+                Toast.makeText(this,"Zadej platný tachometr, litry a cenu.",Toast.LENGTH_SHORT).show();
+            }
         }));
+        gap(p,8);
+        p.addView(action("📊 OTEVŘÍT STATISTIKY",BLUE,v->fuelStats()));
         content.addView(p);
     }
 
     void fuelStats(){
         clear("SPOTŘEBA");
-        LinearLayout p=panel();heading(p,"SPOTŘEBA & STATISTIKY","Výpočet podle skutečných tankování");
-        String car=getSharedPreferences("kj",0).getString("car","Moje auto");
-        String fuel=getSharedPreferences("kj",0).getString("fuelType","Nafta");
-        double odo=getSharedPreferences("kj",0).getFloat("lastOdo",-1);
-        double l=getSharedPreferences("kj",0).getFloat("lastLiters",-1);
-        double pr=getSharedPreferences("kj",0).getFloat("lastPrice",-1);
-        double cons=getSharedPreferences("kj",0).getFloat("lastConsumption",-1);
+        LinearLayout p=panel();heading(p,"SPOTŘEBA & STATISTIKY","Přehled podle všech uložených tankování");
+        android.content.SharedPreferences sp=getSharedPreferences("kj",0);
+        String car=sp.getString("car","Moje auto"), fuel=sp.getString("fuelType","Nafta");
         p.addView(tv("🚗 "+car+"  •  "+fuel,17,TEXT));
-        gap(p,8);
-        String s=cons>0?String.format(Locale.US,"%.2f l/100 km",cons):"Po dalším tankování doplníme spotřebu";
-        TextView big=tv("⛽  "+s,28,TEXT);big.setTypeface(null,1);p.addView(big);
-        if(odo>0){
-            gap(p,6);
-            p.addView(tv(String.format(Locale.US,"Tachometr: %.0f km   •   Poslední tankování: %.1f l",odo,l),14,MUTED));
-            p.addView(tv(String.format(Locale.US,"Cena za litr: %.2f Kč",pr),14,MUTED));
+        String hist=sp.getString("fuel_history","");
+        String[] rows=hist.isEmpty()?new String[0]:hist.split(";");
+        double totalL=0,totalCost=0,km=0,avg=-1,firstOdo=-1,lastOdo=-1;
+        if(rows.length>0){
+            try{
+                for(String row:rows){
+                    String[] z=row.split("\\|");
+                    double o=Double.parseDouble(z[0]), l=Double.parseDouble(z[1]), pr=Double.parseDouble(z[2]);
+                    totalL+=l;totalCost+=l*pr;
+                    if(firstOdo<0)firstOdo=o;lastOdo=o;
+                }
+                if(rows.length>=2 && lastOdo>firstOdo)km=lastOdo-firstOdo;
+                if(km>0)avg=totalL*100/km;
+            }catch(Exception ignored){}
         }
+        gap(p,12);
+        LinearLayout cards=new LinearLayout(this);
+        TextView c1=statCard(avg>0?String.format(Locale.US,"%.2f",avg):"—","l / 100 km",TEAL);cards.addView(c1,new LinearLayout.LayoutParams(0,92,1));
+        TextView c2=statCard(String.format(Locale.US,"%.0f",km),"km",BLUE);LinearLayout.LayoutParams c2p=new LinearLayout.LayoutParams(0,92,1);c2p.setMargins(7,0,0,0);cards.addView(c2,c2p);
+        TextView c3=statCard(String.format(Locale.US,"%.0f Kč",totalCost),"celkem",ORANGE);LinearLayout.LayoutParams c3p=new LinearLayout.LayoutParams(0,92,1);c3p.setMargins(7,0,0,0);cards.addView(c3,c3p);
+        p.addView(cards);gap(p,10);
+        if(km>0){
+            double perKm=totalCost/km;
+            p.addView(tv(String.format(Locale.US,"Průměrná cena: %.2f Kč/km  •  %.2f Kč/100 km",perKm,perKm*100),15,MUTED));
+        }else p.addView(tv("Přidej alespoň dvě tankování a spočítáme skutečnou spotřebu.",14,MUTED));
         gap(p,10);
-        p.addView(action("⛽ PŘIDAT DALŠÍ TANKOVÁNÍ",GREEN,v->addFuel()));gap(p,7);
+        p.addView(action("⛽ PŘIDAT TANKOVÁNÍ",GREEN,v->addFuel()));gap(p,7);
         p.addView(action("🚗 ZMĚNIT AUTO",PURPLE,v->vehicleSetup()));
+        if(rows.length>0){
+            gap(p,12);
+            TextView h=tv("POSLEDNÍ TANKOVÁNÍ",14,MUTED);h.setTypeface(null,1);p.addView(h);
+            for(int i=Math.max(0,rows.length-3);i<rows.length;i++){
+                try{
+                    String[] z=rows[i].split("\\|");
+                    p.addView(tv(String.format(Locale.US,"⛽  %.0f km   •   %.1f l   •   %.2f Kč/l",Double.parseDouble(z[0]),Double.parseDouble(z[1]),Double.parseDouble(z[2])),15,TEXT));
+                }catch(Exception ignored){}
+            }
+        }
         content.addView(p);
+    }
+
+    TextView statCard(String value,String label,int color){
+        TextView t=tv(value+"\\n"+label,17,TEXT);t.setGravity(Gravity.CENTER);t.setTypeface(null,1);t.setBackground(themeActionDrawable(color));return t;
     }
 
     void journeyHome(){
