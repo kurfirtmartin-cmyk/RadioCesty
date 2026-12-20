@@ -55,12 +55,12 @@ public class MainActivity extends Activity {
     GradientDrawable grad(int a,int b,float r){GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{a,b});g.setCornerRadius(r);return g;}
     LinearLayout panel(){
         LinearLayout x=new LinearLayout(this);x.setOrientation(LinearLayout.VERTICAL);int pp=themePanelPadding();x.setPadding(pp,pp,pp,pp);
-        x.setBackground(bg(themeCard(),themeRadius()));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,0,0,14);x.setLayoutParams(p);return x;
+        x.setBackground(themePanelDrawable());LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,0,0,14);x.setLayoutParams(p);return x;
     }
     TextView label(String s){TextView t=tv(s.toUpperCase(Locale.getDefault()),11,MUTED);t.setLetterSpacing(.10f);return t;}
     TextView action(String s, int color, View.OnClickListener l){
         TextView t=tv(s,16,TEXT);t.setGravity(Gravity.CENTER);t.setTypeface(null,1);t.setPadding(14,4,14,4);
-        t.setMinHeight(themeActionHeight());t.setMaxLines(2);t.setLineSpacing(1.05f,1.0f);t.setBackground(grad(color,blend(color,BG),themeActionRadius()));t.setOnClickListener(l);
+        t.setMinHeight(themeActionHeight());t.setMaxLines(2);t.setLineSpacing(1.05f,1.0f);t.setBackground(themeActionDrawable(color));t.setOnClickListener(l);
         return t;
     }
     int blend(int c,int b){return Color.rgb((Color.red(c)+Color.red(b))/2,(Color.green(c)+Color.green(b))/2,(Color.blue(c)+Color.blue(b))/2);}
@@ -76,30 +76,76 @@ public class MainActivity extends Activity {
         shell(); theme=getSharedPreferences("kj",0).getInt("theme",0); applyTheme(); home(); startLocation(); tick();
     }
 
-    int themeCard(){ if(theme==1)return Color.rgb(27,38,52); if(theme==2)return Color.rgb(35,30,48); if(theme==3)return Color.rgb(28,34,40); if(theme==4)return Color.rgb(8,9,12); return CARD; }
-    int themeBg(){ if(theme==1)return Color.rgb(9,24,34); if(theme==2)return Color.rgb(25,17,35); if(theme==3)return Color.rgb(24,28,30); if(theme==4)return Color.rgb(3,4,6); return BG; }
-    int themeRadius(){ if(theme==1)return 34; if(theme==2)return 24; if(theme==3)return 12; if(theme==4)return 4; return 26; }
-    int themePanelPadding(){ if(theme==1)return 20; if(theme==2)return 18; if(theme==3)return 14; if(theme==4)return 12; return 16; }
-    int themeActionHeight(){ if(theme==1)return 64; if(theme==2)return 60; if(theme==3)return 56; if(theme==4)return 52; return 58; }
-    float themeHeadingSize(){ if(theme==1)return 27; if(theme==2)return 26; if(theme==3)return 24; if(theme==4)return 23; return 25; }
-    float themeSubSize(){ if(theme==1)return 15; if(theme==2)return 15; if(theme==3)return 14; if(theme==4)return 13; return 14; }
-    int themeActionRadius(){ if(theme==1)return 32; if(theme==2)return 22; if(theme==3)return 10; if(theme==4)return 2; return 20; }
-    void applyTheme(){if(root!=null)root.setBackgroundColor(themeBg());if(bottomNav!=null)bottomNav.setBackground(grad(theme==4?Color.rgb(5,6,8):Color.rgb(13,17,26),themeCard(),themeRadius()));}
+    int themeCard(){ if(theme==0)return Color.rgb(27,43,53); if(theme==1)return Color.rgb(24,16,50); if(theme==2)return Color.rgb(18,20,25); if(theme==3)return Color.rgb(31,27,22); return Color.rgb(8,9,12); }
+    int themeBg(){ if(theme==0)return Color.rgb(8,22,31); if(theme==1)return Color.rgb(28,12,48); if(theme==2)return Color.rgb(7,9,12); if(theme==3)return Color.rgb(25,21,17); return Color.rgb(2,3,5); }
+    int themeRadius(){ if(theme==0)return 30; if(theme==1)return 18; if(theme==2)return 8; if(theme==3)return 6; return 2; }
+    int themePanelPadding(){ if(theme==0)return 20; if(theme==1)return 18; if(theme==2)return 16; if(theme==3)return 14; return 12; }
+    int themeActionHeight(){ if(theme==0)return 64; if(theme==1)return 62; if(theme==2)return 56; if(theme==3)return 58; return 52; }
+    float themeHeadingSize(){ if(theme==0)return 27; if(theme==1)return 28; if(theme==2)return 25; if(theme==3)return 24; return 23; }
+    float themeSubSize(){ if(theme==0)return 15; if(theme==1)return 14; if(theme==2)return 14; if(theme==3)return 14; return 13; }
+    int themeActionRadius(){ if(theme==0)return 30; if(theme==1)return 18; if(theme==2)return 7; if(theme==3)return 5; return 1; }
+
+    GradientDrawable themePanelDrawable(){
+        GradientDrawable g;
+        if(theme==0){
+            g=grad(Color.rgb(28,52,65),Color.rgb(11,30,40),30);
+            g.setStroke(2,Color.rgb(70,220,210));
+        }else if(theme==1){
+            g=grad(Color.rgb(67,28,110),Color.rgb(23,12,53),18);
+            g.setStroke(2,Color.rgb(184,92,255));
+        }else if(theme==2){
+            g=bg(Color.rgb(18,20,25),8);
+            g.setStroke(1,Color.rgb(58,63,72));
+        }else if(theme==3){
+            g=grad(Color.rgb(55,43,31),Color.rgb(23,20,17),6);
+            g.setStroke(2,Color.rgb(220,135,45));
+        }else{
+            g=bg(Color.rgb(7,8,10),2);
+            g.setStroke(1,Color.rgb(120,120,125));
+        }
+        return g;
+    }
+
+    GradientDrawable themeActionDrawable(int color){
+        GradientDrawable g;
+        if(theme==0){
+            g=grad(Color.argb(210,30,80,92),Color.argb(180,12,38,48),30);
+            g.setStroke(1,Color.rgb(83,235,220));
+        }else if(theme==1){
+            g=grad(color,blend(color,Color.rgb(42,8,75)),18);
+            g.setStroke(1,Color.rgb(220,140,255));
+        }else if(theme==2){
+            g=bg(Color.rgb(27,30,36),7);
+            g.setStroke(1,Color.rgb(70,75,85));
+        }else if(theme==3){
+            g=grad(color,Color.rgb(55,38,22),5);
+            g.setStroke(1,Color.rgb(230,150,55));
+        }else{
+            g=bg(Color.rgb(10,11,13),1);
+            g.setStroke(1,Color.rgb(100,102,108));
+        }
+        return g;
+    }
+
+    void applyTheme(){
+        if(root!=null)root.setBackgroundColor(themeBg());
+        getWindow().setStatusBarColor(themeBg());
+        getWindow().setNavigationBarColor(themeBg());
+        if(bottomNav!=null)bottomNav.setBackground(themePanelDrawable());
+    }
     void saveTheme(){getSharedPreferences("kj",0).edit().putInt("theme",theme).apply();applyTheme();}
     void themeMenu(){
         clear("VZHLED");
-        LinearLayout p=panel(); heading(p,"VZHLED APLIKACE","Vyber si vzhled KJ Na Cestách");
-        String[] n={"🧊 GLASS","🌈 COLOR","🌙 DARK","🚗 ROAD","⚫ BLACK EDITION"};
-        int[] co={TEAL,PURPLE,BLUE,ORANGE,PINK};
-        for(int i=0;i<n.length;i++){final int k=i;TextView b=action((theme==i?"✓  ":"")+n[i],co[i],v->{theme=k;saveTheme();themeMenu();});b.setMinHeight(66);p.addView(b);gap(p,7);}
-        TextView info=tv("Vzhled se uloží a zůstane nastavený i po restartu aplikace.",13,MUTED);info.setPadding(0,8,0,0);p.addView(info);content.addView(p);
+        LinearLayout p=panel(); heading(p,"VZHLED APLIKACE","Každý režim má vlastní design, tvary i atmosféru");
+        String[] n={"🧊 GLASS","🌈 NEON COLOR","🌙 STEALTH DARK","🚗 ROAD TRIP","⚫ BLACK EDITION"};
+        for(int i=0;i<n.length;i++){final int k=i;TextView b=action((theme==i?"✓  ":"")+n[i],new int[]{TEAL,PURPLE,BLUE,ORANGE,PINK}[i],v->{theme=k;saveTheme();themeMenu();});b.setMinHeight(66);p.addView(b);gap(p,9);}
+        TextView info=tv("GLASS = sklo a rámečky • NEON = výrazné barvy • STEALTH = strohý tmavý styl • ROAD = cestovní vzhled • BLACK = minimalistický černý design.",13,MUTED);info.setPadding(0,8,0,0);p.addView(info);content.addView(p);
     }
     void cameras(){
         clear("KAMERY");
-        LinearLayout p=panel(); heading(p,"DOPRAVNÍ KAMERY","Mapy.com • doprava a webkamery");
-        p.addView(action("📹 KAMERY • MAPY.COM",BLUE,v->browser("https://mapy.com/cs/dopravni?cat=1"))); gap(p,8);
-        p.addView(action("🗺 OSTRAVA • DOPRAVNÍ MAPA",ORANGE,v->browser("https://mapy.ostrava.cz/mapove-sluzby/doprava-v-ostrave/"))); gap(p,8);
-        p.addView(action("📍 KAMERY OSTRAVA • PŘEHLED",PURPLE,v->browser("https://bezpecnejsi.ostrava.cz/situace/verejny-prostor/kamery-ostrava/")));
+        LinearLayout p=panel(); heading(p,"DOPRAVNÍ KAMERY","OVANET • živé kamery a dopravní situace");
+        p.addView(action("📹  OTEVŘÍT KAMERY OVANET",BLUE,v->browser("https://kamery.ovanet.cz/")));
+        TextView info=tv("Otevře oficiální kamerový portál OVANET.",13,MUTED);info.setPadding(0,10,0,0);p.addView(info);
         content.addView(p);
     }
     void aroundMe(){
