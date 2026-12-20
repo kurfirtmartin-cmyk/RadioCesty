@@ -223,9 +223,9 @@ public class MainActivity extends Activity {
         location=tv("●  Zjišťuji polohu…",14,TEXT);location.setTypeface(null,1);hero.addView(location);
         gap(hero,5);
         LinearLayout weatherRow=new LinearLayout(this);weatherRow.setGravity(Gravity.CENTER_VERTICAL);
-        temp=tv("—°",54,TEXT);temp.setTypeface(null,1);weatherRow.addView(temp,new LinearLayout.LayoutParams(0,86,1));
+        temp=tv("— °C",44,TEXT);temp.setTypeface(null,1);temp.setSingleLine(true);temp.setIncludeFontPadding(false);temp.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);weatherRow.addView(temp,new LinearLayout.LayoutParams(0,86,1.05f));
         condition=tv("Počasí se načítá…",14,Color.rgb(220,228,240));condition.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);condition.setMaxLines(4);
-        weatherRow.addView(condition,new LinearLayout.LayoutParams(0,86,1));hero.addView(weatherRow);
+        weatherRow.addView(condition,new LinearLayout.LayoutParams(0,86,1.15f));hero.addView(weatherRow);
         LinearLayout rr=new LinearLayout(this);
         TextView nav=action("🧭 NAVIGOVAT",TEAL,v->routeDialog());rr.addView(nav,new LinearLayout.LayoutParams(0,58,1));
         TextView map=action("🗺 MAPA",PURPLE,v->map());LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(0,58,1);mp.setMargins(8,0,0,0);rr.addView(map,mp);
@@ -717,7 +717,7 @@ public class MainActivity extends Activity {
                 for(int i=0;i<times.length()&&count<10;i++){String tm=times.getString(i);if(tm.length()>15){h.append(tm.substring(11,16)).append("   ").append(String.format(Locale.US,"%.0f°",temps.getDouble(i))).append("   déšť ").append(rain.getInt(i)).append("%\n");count++;}}
                 String d=desc(code)+"  •  pocit "+String.format(Locale.US,"%.1f °C\nVítr %.0f km/h  •  vlhkost %d %%",ap,wind,hu);
                 runOnUiThread(()->{
-                    if(temp!=null)temp.setText(String.format(Locale.US,"%.1f°",t));
+                    if(temp!=null)temp.setText(String.format(Locale.US,"%.1f °C",t));
                     if(condition!=null)condition.setText(d);
                     if(hourly!=null)hourly.setText(h.toString());
                     if(weatherVisual!=null){weatherVisual.setCode(code);weatherVisual.invalidate();}
