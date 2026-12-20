@@ -110,52 +110,6 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,44,1);bp.setMargins(i==0?0:3,0,0,0);bottomNav.addView(b,bp);
         }
         root.addView(bottomNav,1);
-        setContentView(root);webOpen=false;
-    }
-    void clear(String s){content.removeAllViews();title.setText(s);current=s;updateBottom();}
-
-    void updateBottom(){
-        if(bottomNav==null)return;
-        for(int i=0;i<bottomNav.getChildCount();i++){
-            TextView t=(TextView)bottomNav.getChildAt(i);
-            t.setBackground(i==index(current)?bg(Color.rgb(34,43,57),18):null);
-        }
-    }
-    int index(String s){if("RÁDIO".equals(s))return 1;if("POČASÍ".equals(s))return 2;if("DOPRAVA".equals(s))return 3;if("VÍCE".equals(s))return 4;return 0;}
-
-    void cameras(){
-        clear("KAMERY");
-        LinearLayout p=panel(); heading(p,"DOPRAVNÍ KAMERY","Ostrava a okolí");
-        p.addView(action("📹 OVANET • KŘIŽOVATKY",BLUE,v->web("http://mapy.ovanet.cz/krizovatky/"))); gap(p,8);
-        p.addView(action("🗺 OSTRAVA • DOPRAVNÍ MAPA",ORANGE,v->web("https://mapy.ostrava.cz/mapove-sluzby/doprava-v-ostrave/"))); gap(p,8);
-        p.addView(action("📍 KAMERY OSTRAVA • PŘEHLED",PURPLE,v->web("https://bezpecnejsi.ostrava.cz/situace/verejny-prostor/kamery-ostrava/")));
-        content.addView(p);
-        LinearLayout q=panel(); heading(q,"NÁHLEDY","Kamerový přehled se otevře přímo v aplikaci."); q.addView(action("🔎 OTEVŘÍT KAMERY",TEAL,v->web("http://mapy.ovanet.cz/krizovatky/"))); content.addView(q);
-    }
-    void shell(){
-        root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);
-        LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);head.setPadding(16,10,16,6);
-        LinearLayout left=new LinearLayout(this);left.setOrientation(LinearLayout.VERTICAL);
-        title=tv("DOMŮ",26,TEXT);title.setTypeface(null,1);left.addView(title);
-        clock=tv("00:00",12,TEAL);clock.setTypeface(null,1);left.addView(clock);
-        head.addView(left,new LinearLayout.LayoutParams(0,-2,1));
-        TextView brand=tv("KJ\nNA CESTÁCH",14,TEAL);brand.setGravity(Gravity.RIGHT);brand.setTypeface(null,1);head.addView(brand);
-        root.addView(head);
-
-        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);
-        content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(12,2,12,12);
-        scroll.addView(content);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-
-        bottomNav=new LinearLayout(this);bottomNav.setOrientation(LinearLayout.HORIZONTAL);bottomNav.setPadding(6,3,6,4);
-        bottomNav.setBackground(grad(Color.rgb(13,17,26),Color.rgb(18,22,32),20));
-        String[] n={"DOMŮ","RÁDIO","POČASÍ","DOPRAVA","VÍCE"};
-        int[] cols={TEAL,PURPLE,BLUE,ORANGE,PINK};
-        View.OnClickListener[] ls={v->home(),v->radio(),v->weather(),v->transport(),v->more()};
-        for(int i=0;i<n.length;i++){
-            final int k=i;TextView b=tv(n[i],11,cols[i]);b.setGravity(Gravity.CENTER);b.setTypeface(null,1);b.setMaxLines(1);b.setMinHeight(42);b.setPadding(2,0,2,0);b.setOnClickListener(ls[i]);
-            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,44,1);bp.setMargins(i==0?0:3,0,0,0);bottomNav.addView(b,bp);
-        }
-        root.addView(bottomNav,1);
         root.setOnApplyWindowInsetsListener((v,insets)->{
             int top,bottom;
             if(Build.VERSION.SDK_INT>=30){
