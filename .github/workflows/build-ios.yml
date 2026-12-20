@@ -1,4 +1,4 @@
-name: Build KJ Na Cestách iOS
+name: Build KJ Na Cestách iOS v2
 
 on:
   push:
