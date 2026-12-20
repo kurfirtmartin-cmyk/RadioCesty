@@ -101,7 +101,7 @@ public class MainActivity extends Activity {
         View.OnClickListener[] ls={v->home(),v->radio(),v->weather(),v->transport(),v->more()};
         for(int i=0;i<n.length;i++){
             final int k=i;TextView b=tv(n[i],12,cols[i]);b.setGravity(Gravity.CENTER);b.setTypeface(null,1);b.setMaxLines(1);b.setMinHeight(58);b.setOnClickListener(ls[i]);
-            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,62,1);bp.setMargins(i==0?0:4,0,0,0);bottomNav.addView(b,bp);
+            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(128,62);bp.setMargins(i==0?0:6,0,0,0);bottomNav.addView(b,bp);
         }
         
         setContentView(root);webOpen=false;
