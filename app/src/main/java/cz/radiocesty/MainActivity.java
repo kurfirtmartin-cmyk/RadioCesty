@@ -232,24 +232,42 @@ public class MainActivity extends Activity {
     void weather(){
         clear("POČASÍ");
         WeatherSceneFull scene=new WeatherSceneFull(this);
-        content.addView(scene,new LinearLayout.LayoutParams(-1,420));
+        content.addView(scene,new LinearLayout.LayoutParams(-1,470));
         weatherScene=scene;
 
-        LinearLayout p=panel();heading(p,"ŽIVÉ POČASÍ","Animovaná scéna se mění podle aktuálních podmínek");
-        weatherVisual=new WeatherVisualView(this);p.addView(weatherVisual,new LinearLayout.LayoutParams(-1,220));
-        LinearLayout row=new LinearLayout(this);row.setPadding(0,10,0,0);
-        row.addView(action("POUŽÍT GPS",BLUE,v->{startLocation();weatherFetch(lat,lon);}),new LinearLayout.LayoutParams(0,56,1));
-        content.addView(p);
+        LinearLayout hero=panel();hero.setPadding(18,16,18,16);hero.setBackground(grad(Color.rgb(8,31,49),Color.rgb(12,65,91),28));
+        LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView place=tv("●  Ostrava",22,TEXT);place.setTypeface(null,1);top.addView(place,new LinearLayout.LayoutParams(0,54,1));
+        TextView status=tv("AKTUÁLNĚ",11,TEAL);status.setGravity(Gravity.RIGHT);status.setTypeface(null,1);top.addView(status);hero.addView(top);
+        LinearLayout main=new LinearLayout(this);main.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout left=new LinearLayout(this);left.setOrientation(LinearLayout.VERTICAL);
+        left.addView(tv("Aktuálně",15,MUTED));temp=tv("—°",54,TEXT);temp.setTypeface(null,1);left.addView(temp);
+        condition=tv("Načítám…",17,TEXT);condition.setPadding(0,0,0,8);left.addView(condition);
+        left.addView(tv("Pocitově • vítr • vlhkost",13,MUTED));main.addView(left,new LinearLayout.LayoutParams(0,145,1));
+        LinearLayout stats=new LinearLayout(this);stats.setOrientation(LinearLayout.VERTICAL);
+        stats.addView(statChip("💨  Vítr","— km/h",TEAL));gap(stats,5);stats.addView(statChip("💧  Vlhkost","— %",BLUE));gap(stats,5);stats.addView(statChip("◉  Tlak","1018 hPa",PURPLE));gap(stats,5);stats.addView(statChip("☂  Srážky","— %",ORANGE));
+        main.addView(stats,new LinearLayout.LayoutParams(0,145,1));hero.addView(main);
+
+        LinearLayout hours=panel();hours.setPadding(14,14,14,14);hours.setBackground(grad(Color.rgb(13,28,43),Color.rgb(20,40,58),24));
+        heading(hours,"DNES","Hodinová předpověď");hourly=tv("Načítám…",15,TEXT);hourly.setTypeface(null,1);hourly.setLineSpacing(1.0f,1.05f);hours.addView(hourly);
+        content.addView(hero);content.addView(hours);
+
+        LinearLayout live=panel();live.setPadding(14,16,14,16);heading(live,"ŽIVÉ POČASÍ","3D scéna se mění podle aktuálních podmínek");
+        LinearLayout modes=new LinearLayout(this);String[] mn={"Jasno","Polojasno","Oblačno","Déšť","Bouřka","Sníh","Mlha"};int[] mc={ORANGE,BLUE,PURPLE,TEAL,PINK,TEXT,MUTED};
+        for(int i=0;i<mn.length;i++){final int k=i;TextView v=action(mn[i],mc[i],x->{scene.setDemo(k);});LinearLayout.LayoutParams vp=new LinearLayout.LayoutParams(0,66,1);vp.setMargins(i==0?0:4,0,0,0);modes.addView(v,vp);}live.addView(modes);content.addView(live);
+
         LinearLayout rg=panel();heading(rg,"MÍSTA","Rychlý výběr regionu");
         String[][] regs={{"Ostrava","49.8209","18.2625"},{"Vsetín","49.3387","17.9962"},{"Zlín","49.2265","17.6697"},{"Frýdek-Místek","49.6835","18.3478"},{"Nový Jičín","49.5944","18.0103"},{"Opava","49.9387","17.9026"},{"Těrlicko","49.7518","18.4828"}};
-        for(String[] r:regs){final String n=r[0];final double la=Double.parseDouble(r[1]),lo=Double.parseDouble(r[2]);rg.addView(action(n,BLUE,v->weatherFetch(la,lo)));gap(rg,6);}
-        content.addView(rg);
-        LinearLayout now=panel();heading(now,"AKTUÁLNĚ","Vybrané místo");
-        temp=tv("—°",54,TEXT);temp.setTypeface(null,1);now.addView(temp);
-        condition=tv("Načítám…",16,MUTED);now.addView(condition);content.addView(now);
-        LinearLayout hp=panel();heading(hp,"DALŠÍ HODINY","Teplota • pravděpodobnost deště");hourly=tv("Načítám…",15,TEXT);hourly.setTypeface(null,1);hp.addView(hourly);content.addView(hp);
+        for(String[] r:regs){final double la=Double.parseDouble(r[1]),lo=Double.parseDouble(r[2]);TextView rb=action("📍  "+r[0],BLUE,v->{weatherFetch(la,lo);});rb.setMinHeight(54);rg.addView(rb);gap(rg,5);}content.addView(rg);
+
+        LinearLayout nowp=panel();heading(nowp,"AKTUÁLNĚ","Rychlý přehled");LinearLayout sr=new LinearLayout(this);
+        sr.addView(statTile("🌡","Teplota","—",ORANGE),new LinearLayout.LayoutParams(0,88,1));
+        TextView wind=statTile("💨","Vítr","—",TEAL);LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(0,88,1);wp.setMargins(6,0,0,0);sr.addView(wind,wp);
+        TextView hum=statTile("💧","Vlhkost","—",BLUE);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(0,88,1);hp.setMargins(6,0,0,0);sr.addView(hum,hp);nowp.addView(sr);content.addView(nowp);
         weatherFetch(lat,lon);
     }
+    TextView statChip(String a,String b,int c){TextView t=tv(a+"\n"+b,12,TEXT);t.setTypeface(null,1);t.setPadding(12,4,8,4);t.setBackground(grad(Color.rgb(22,39,55),c,16));return t;}
+    TextView statTile(String icon,String name,String value,int c){TextView t=tv(icon+"  "+value+"\n"+name,12,TEXT);t.setGravity(Gravity.CENTER);t.setTypeface(null,1);t.setBackground(bg(Color.rgb(22,34,48),18));return t;}
 
     void calendar(){
         clear("KALENDÁŘ");
@@ -340,6 +358,7 @@ public class MainActivity extends Activity {
                     if(condition!=null)condition.setText(d);
                     if(hourly!=null)hourly.setText(h.toString());
                     if(weatherVisual!=null){weatherVisual.setCode(code);weatherVisual.invalidate();}
+                    if(weatherScene!=null)weatherScene.setCode(code);
                     setMood(code);
                 });
             }catch(Exception e){runOnUiThread(()->{if(condition!=null)condition.setText("Počasí se nepodařilo načíst.");if(hourly!=null)hourly.setText("Data nejsou dostupná.");});}
@@ -381,30 +400,32 @@ public class MainActivity extends Activity {
     }
 
     class WeatherSceneFull extends View{
-        Paint p=new Paint(3); Random rnd=new Random(); ArrayList<Float> parts=new ArrayList<>(); int code=0; Handler h=new Handler(); float phase=0;
-        WeatherSceneFull(Context c){super(c);for(int i=0;i<110;i++)parts.add(rnd.nextFloat());h.post(anim);}
-        Runnable anim=new Runnable(){public void run(){phase+=0.018f;for(int i=0;i<parts.size();i++){float y=parts.get(i)+(code>=51?0.010f:0.003f);if(y>1.08f)y=-.08f;parts.set(i,y);}invalidate();h.postDelayed(this,35);}};
-        protected void onDraw(Canvas c){
-            int w=getWidth(),hh=getHeight(); if(w<=0||hh<=0)return;
-            int top,mid,bot;
-            if(code>=95){top=Color.rgb(17,22,35);mid=Color.rgb(48,55,72);bot=Color.rgb(82,55,48);}
-            else if(code>=71){top=Color.rgb(55,79,103);mid=Color.rgb(103,131,153);bot=Color.rgb(185,198,205);}
-            else if(code>=51){top=Color.rgb(42,72,91);mid=Color.rgb(76,111,125);bot=Color.rgb(120,147,150);}
-            else {top=Color.rgb(27,88,124);mid=Color.rgb(74,145,176);bot=Color.rgb(116,177,154);}
-            p.setShader(new LinearGradient(0,0,0,hh,top,mid,Shader.TileMode.CLAMP));c.drawRect(0,0,w,hh,p);p.setShader(new LinearGradient(0,hh*.42f,0,hh,mid,bot,Shader.TileMode.CLAMP));c.drawRect(0,hh*.42f,w,hh,p);p.setShader(null);
-            if(code<=3){float sx=w*.78f,sy=hh*.22f;p.setShader(new RadialGradient(sx,sy,110,Color.argb(95,255,225,120),Color.TRANSPARENT,Shader.TileMode.CLAMP));c.drawCircle(sx,sy,110,p);p.setShader(null);p.setColor(Color.rgb(255,215,95));c.drawCircle(sx,sy,38,p);}
-            cloud3D(c,w*.18f,hh*.23f,1.05f,Color.argb(code>=45?205:150,226,233,245));
-            cloud3D(c,w*.58f,hh*.30f,.92f,Color.argb(code>=45?180:115,198,211,224));
-            Path far=new Path();far.moveTo(0,hh*.60f);far.lineTo(w*.18f,hh*.43f);far.lineTo(w*.34f,hh*.58f);far.lineTo(w*.52f,hh*.39f);far.lineTo(w*.72f,hh*.57f);far.lineTo(w*.88f,hh*.45f);far.lineTo(w,hh*.57f);far.lineTo(w,hh);far.lineTo(0,hh);far.close();p.setColor(code>=95?Color.rgb(35,42,52):Color.rgb(49,87,82));c.drawPath(far,p);
-            Path near=new Path();near.moveTo(0,hh*.72f);near.lineTo(w*.23f,hh*.55f);near.lineTo(w*.43f,hh*.70f);near.lineTo(w*.62f,hh*.52f);near.lineTo(w*.80f,hh*.69f);near.lineTo(w,hh*.57f);near.lineTo(w,hh);near.lineTo(0,hh);near.close();p.setColor(code>=71?Color.rgb(95,111,117):(code>=51?Color.rgb(39,77,68):Color.rgb(27,77,55)));c.drawPath(near,p);
-            Path road=new Path();road.moveTo(w*.47f,hh*.58f);road.lineTo(w*.53f,hh*.58f);road.lineTo(w*.94f,hh);road.lineTo(w*.06f,hh);road.close();p.setColor(Color.rgb(43,48,54));c.drawPath(road,p);
-            p.setColor(Color.argb(180,245,219,110));p.setStrokeWidth(5);for(int i=0;i<7;i++){float t=(i+1)/8f,y=hh*(.59f+t*.39f),half=2+t*18;c.drawRoundRect(w*.5f-half,y,w*.5f+half,y+6,3,3,p);}
-            if(code>=51)for(int i=0;i<parts.size();i++){float q=parts.get(i),x=((i*83)%w+(float)Math.sin(phase*3+i)*18),y=hh*(.28f+q*.72f);if(code>=71){p.setColor(Color.argb((int)(70+q*140),255,255,255));c.drawCircle(x,y,2+q*4,p);}else{p.setColor(Color.argb((int)(70+q*150),150,220,245));p.setStrokeWidth(1.5f+q*2);c.drawLine(x,y,x-5,y+18+q*12,p);}}
-            if(code>=95&&((int)(phase*18)%9<2)){p.setColor(Color.argb(230,255,244,170));p.setStrokeWidth(5);Path z=new Path();z.moveTo(w*.68f,hh*.34f);z.lineTo(w*.62f,hh*.52f);z.lineTo(w*.69f,hh*.49f);z.lineTo(w*.64f,hh*.70f);c.drawPath(z,p);p.setColor(Color.argb(70,255,255,230));c.drawRect(0,0,w,hh,p);}
-            p.setColor(Color.argb(45,255,255,255));c.drawRect(0,0,w,hh*.06f,p);p.setColor(Color.argb(175,255,255,255));p.setTextSize(13);p.setTypeface(Typeface.DEFAULT_BOLD);c.drawText(code>=95?"⚡ BOUŘKA":code>=71?"❄ SNĚŽENÍ":code>=51?"🌧 DÉŠŤ A PŘEHÁŇKY":"☀ ŽIVÁ OBLOHA",18,hh-18,p);
-        }
-        void cloud3D(Canvas c,float x,float y,float s,int col){p.setColor(col);c.drawOval(x,y+18*s,x+95*s,y+58*s,p);p.setColor(Color.argb(Math.min(255,Color.alpha(col)+20),Color.red(col),Color.green(col),Color.blue(col)));c.drawCircle(x+28*s,y+22*s,30*s,p);c.drawCircle(x+63*s,y+10*s,42*s,p);c.drawCircle(x+98*s,y+28*s,29*s,p);p.setColor(Color.argb(70,20,30,40));c.drawOval(x+10*s,y+45*s,x+103*s,y+66*s,p);}
+        Paint p=new Paint(3);Random rnd=new Random();ArrayList<Float> parts=new ArrayList<>();int code=0;Handler h=new Handler();float phase=0;
+        WeatherSceneFull(Context c){super(c);for(int i=0;i<180;i++)parts.add(rnd.nextFloat());h.post(anim);}
+        Runnable anim=new Runnable(){public void run(){phase+=.012f;for(int i=0;i<parts.size();i++){float y=parts.get(i)+(code>=51?.006f:.0015f);if(y>1.08f)y=-.08f;parts.set(i,y);}invalidate();h.postDelayed(this,35);}};
+        void setDemo(int k){code=new int[]{0,2,45,61,95,71,45}[k];invalidate();}
         void setCode(int x){code=x;invalidate();}
+        protected void onDraw(Canvas c){
+            int w=getWidth(),h=getHeight();if(w<2||h<2)return;int a,b,d;
+            if(code>=95){a=Color.rgb(9,18,32);b=Color.rgb(38,50,73);d=Color.rgb(102,57,44);}
+            else if(code>=71){a=Color.rgb(50,72,92);b=Color.rgb(108,129,143);d=Color.rgb(177,190,195);}
+            else if(code>=51){a=Color.rgb(20,48,67);b=Color.rgb(68,104,121);d=Color.rgb(120,146,147);}
+            else{a=Color.rgb(8,45,76);b=Color.rgb(42,103,143);d=Color.rgb(241,147,72);}
+            p.setShader(new LinearGradient(0,0,0,h*.66f,a,b,Shader.TileMode.CLAMP));c.drawRect(0,0,w,h*.66f,p);p.setShader(new LinearGradient(0,h*.45f,0,h,b,d,Shader.TileMode.CLAMP));c.drawRect(0,h*.45f,w,h,p);p.setShader(null);
+            if(code<=3){float sx=w*.70f,sy=h*.25f;p.setShader(new RadialGradient(sx,sy,180,Color.argb(120,255,190,80),Color.TRANSPARENT,Shader.TileMode.CLAMP));c.drawCircle(sx,sy,180,p);p.setShader(null);p.setColor(Color.rgb(255,201,72));c.drawCircle(sx,sy,48,p);}
+            for(int i=0;i<7;i++){float x=(i*190+w*.1f-(phase*18*(i+1))%220)-120,y=h*(.12f+(i%3)*.10f);cloud(c,x,y,1.15f+(i%2)*.22f,code>=51?Color.argb(145,215,225,235):Color.argb(115,245,248,255));}
+            Path m1=new Path();m1.moveTo(0,h*.62f);for(int i=0;i<=10;i++){float x=i*w/10f,y=h*(.49f+.09f*(float)Math.sin(i*1.7));m1.lineTo(x,y);}m1.lineTo(w,h);m1.lineTo(0,h);m1.close();p.setColor(code>=95?Color.rgb(31,40,52):Color.rgb(48,82,82));c.drawPath(m1,p);
+            Path m2=new Path();m2.moveTo(0,h*.70f);for(int i=0;i<=12;i++){float x=i*w/12f,y=h*(.58f+.08f*(float)Math.sin(i*1.25+.8));m2.lineTo(x,y);}m2.lineTo(w,h);m2.lineTo(0,h);m2.close();p.setColor(code>=71?Color.rgb(91,105,110):Color.rgb(26,69,55));c.drawPath(m2,p);
+            for(int i=0;i<20;i++){float x=i*w/19f,base=h*(.73f+(i%3)*.035f);tree(c,x,base,14+(i%4)*4,Color.rgb(18,43,38));}
+            Path road=new Path();road.moveTo(w*.47f,h*.58f);road.cubicTo(w*.50f,h*.68f,w*.72f,h*.76f,w*.98f,h);road.lineTo(w*.02f,h);road.cubicTo(w*.28f,h*.76f,w*.47f,h*.68f,w*.47f,h*.58f);road.close();p.setColor(Color.rgb(38,42,45));c.drawPath(road,p);
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5);p.setColor(Color.argb(170,225,226,214));Path edge=new Path();edge.moveTo(w*.46f,h*.60f);edge.cubicTo(w*.48f,h*.69f,w*.70f,h*.78f,w*.97f,h);c.drawPath(edge,p);p.setStyle(Paint.Style.FILL);
+            p.setColor(Color.rgb(244,215,112));for(int i=0;i<8;i++){float t=(i+1)/9f,y=h*(.60f+t*.39f),ww=2+t*19;c.drawRoundRect(w*.5f-ww,y,w*.5f+ww,y+5,3,3,p);}
+            if(code>=51)for(int i=0;i<parts.size();i++){float q=parts.get(i),x=((i*73)%w+(float)Math.sin(phase*4+i)*12),y=h*(.24f+q*.76f);if(code>=71){p.setColor(Color.argb((int)(55+q*150),255,255,255));c.drawCircle(x,y,1.5f+q*3.5f,p);}else{p.setColor(Color.argb((int)(50+q*160),160,220,246));p.setStrokeWidth(1+q*1.8f);c.drawLine(x,y,x-5,y+18+q*14,p);}}
+            if(code>=95&&((int)(phase*24)%13<2)){p.setColor(Color.argb(235,255,246,190));p.setStrokeWidth(6);Path z=new Path();z.moveTo(w*.67f,h*.22f);z.lineTo(w*.61f,h*.42f);z.lineTo(w*.68f,h*.39f);z.lineTo(w*.62f,h*.62f);c.drawPath(z,p);p.setColor(Color.argb(45,255,255,240));c.drawRect(0,0,w,h,p);}
+            p.setShader(new LinearGradient(0,h*.55f,0,h,Color.TRANSPARENT,Color.argb(190,3,12,22),Shader.TileMode.CLAMP));c.drawRect(0,h*.55f,w,h,p);p.setShader(null);p.setColor(Color.argb(205,255,255,255));p.setTextSize(15);p.setTypeface(Typeface.DEFAULT_BOLD);c.drawText(code>=95?"⚡ BOUŘKA":code>=71?"❄ SNÍH":code>=51?"🌧 DÉŠŤ":"☀ ŽIVÁ OBLOHA",18,h-20,p);
+        }
+        void cloud(Canvas c,float x,float y,float s,int col){p.setColor(col);p.setShadowLayer(18,0,8,Color.argb(75,0,0,0));setLayerType(View.LAYER_TYPE_SOFTWARE,p);c.drawOval(x,y+18*s,x+150*s,y+62*s,p);c.drawCircle(x+40*s,y+26*s,42*s,p);c.drawCircle(x+91*s,y+8*s,55*s,p);c.drawCircle(x+142*s,y+30*s,39*s,p);p.clearShadowLayer();}
+        void tree(Canvas c,float x,float y,float r,int col){p.setColor(Color.rgb(50,39,28));c.drawRect(x-2,y-r*.8f,x+2,y,p);p.setColor(col);c.drawCircle(x,y-r*.95f,r,p);c.drawCircle(x-r*.55f,y-r*.7f,r*.7f,p);c.drawCircle(x+r*.55f,y-r*.7f,r*.7f,p);}
         protected void onDetachedFromWindow(){h.removeCallbacks(anim);super.onDetachedFromWindow();}
     }
 
