@@ -73,10 +73,17 @@ final class WeatherService: ObservableObject {
             URLQueryItem(name: "timezone", value: "auto")
         ]
 
-        Task {
+        URLSession.shared.dataTask(with: components.url!) { data, _, _ in
+            guard let data else {
+                DispatchQueue.main.async {
+                    self.error = true
+                    self.loading = false
+                }
+                return
+            }
+
             do {
-                let (bytes, _) = try await URLSession.shared.data(from: components.url!)
-                let response = try JSONDecoder().decode(OpenMeteoResponse.self, from: bytes)
+                let response = try JSONDecoder().decode(OpenMeteoResponse.self, from: data)
                 let current = response.current
                 let result = WeatherData(
                     temperature: current.temperature_2m,
@@ -85,17 +92,17 @@ final class WeatherService: ObservableObject {
                     description: Self.description(for: current.weather_code),
                     symbol: Self.symbol(for: current.weather_code)
                 )
-                await MainActor.run {
+                DispatchQueue.main.async {
                     self.data = result
                     self.loading = false
                 }
             } catch {
-                await MainActor.run {
+                DispatchQueue.main.async {
                     self.error = true
                     self.loading = false
                 }
             }
-        }
+        }.resume()
     }
 
     static func description(for code: Int) -> String {
@@ -125,7 +132,6 @@ final class WeatherService: ObservableObject {
         }
     }
 }
-
 struct OpenMeteoResponse: Decodable {
     let current: Current
     struct Current: Decodable {
