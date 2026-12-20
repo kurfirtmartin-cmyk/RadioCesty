@@ -131,7 +131,7 @@ public class MainActivity extends Activity {
         radioHome();
         fuelHome();
         weatherPreview();
-        journeyHome();
+        roadToolsHome();
         transportHome();
         calendarHome();
     }
@@ -177,6 +177,43 @@ public class MainActivity extends Activity {
     }
     EditText input(String hint){
         EditText e=new EditText(this);e.setHint(hint);e.setTextColor(TEXT);e.setHintTextColor(MUTED);e.setSingleLine(true);e.setTextSize(16);e.setPadding(14,0,14,0);e.setBackground(bg(CARD2,18));return e;
+    }
+
+    void roadToolsHome(){
+        LinearLayout p=panel();heading(p,"NA CESTÁCH","Praktické věci, které se hodí během jízdy");
+        LinearLayout r1=new LinearLayout(this);
+        TextView park=action("🅿 PARKOVÁNÍ",BLUE,v->searchMap("parkoviště"));r1.addView(park,new LinearLayout.LayoutParams(0,76,1));
+        TextView rest=action("☕ ODPOČÍVADLA",GREEN,v->searchMap("odpočívadlo"));LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,76,1);rp.setMargins(8,0,0,0);r1.addView(rest,rp);p.addView(r1);
+        gap(p,8);
+        LinearLayout r2=new LinearLayout(this);
+        TextView help=action("🚨 POMOC",PINK,v->emergency());r2.addView(help,new LinearLayout.LayoutParams(0,76,1));
+        TextView trips=action("🏔 VÝLETY",ORANGE,v->trips());LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,76,1);tp.setMargins(8,0,0,0);r2.addView(trips,tp);p.addView(r2);
+        content.addView(p);
+    }
+
+    void emergency(){
+        clear("POMOC");
+        LinearLayout p=panel();heading(p,"POMOC NA CESTĚ","Rychlý přístup k důležitým službám");
+        p.addView(action("🚨 112 • TÍSŇOVÁ LINKA",PINK,v->call("112")));gap(p,8);
+        p.addView(action("🚑 155 • ZÁCHRANNÁ SLUŽBA",PINK,v->call("155")));gap(p,8);
+        p.addView(action("🚓 158 • POLICIE",BLUE,v->call("158")));gap(p,8);
+        p.addView(action("🚒 150 • HASIČI",ORANGE,v->call("150")));gap(p,8);
+        p.addView(action("📍 NAJÍT AUTOSERVIS",GREEN,v->searchMap("autoservis")));content.addView(p);
+    }
+
+    void call(String number){
+        try{startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+number)));}catch(Exception ignored){}
+    }
+
+    void trips(){
+        clear("VÝLETY");
+        LinearLayout p=panel();heading(p,"KAM NA VÝLET","Místa, která můžeš otevřít rovnou v mapě");
+        p.addView(action("🏔 ROZHLEDNY V OKOLÍ",ORANGE,v->searchMap("rozhledna")));gap(p,8);
+        p.addView(action("🏰 HRADY A ZÁMKY",PURPLE,v->searchMap("hrad zámek")));gap(p,8);
+        p.addView(action("🌲 PŘÍRODA A VÝLETY",GREEN,v->searchMap("přírodní zajímavost")));gap(p,8);
+        p.addView(action("🌊 PŘEHRADY A VODNÍ PLOCHY",BLUE,v->searchMap("přehrada")));gap(p,8);
+        p.addView(action("🍴 RESTAURACE",PINK,v->searchMap("restaurace")));content.addView(p);
+        LinearLayout q=panel();heading(q,"TIP","Rychlý výlet z Ostravy");q.addView(action("BESKYDY",TEAL,v->searchMap("Beskydy výlet")));content.addView(q);
     }
 
     void transportHome(){
@@ -287,14 +324,17 @@ public class MainActivity extends Activity {
 
     void more(){
         clear("VÍCE");
-        LinearLayout p=panel();heading(p,"NÁSTROJE","Všechno důležité na cestu");
-        p.addView(action("KALENDÁŘ",ORANGE,v->calendar()));gap(p,8);
-        p.addView(action("PALIVO",GREEN,v->fuel()));gap(p,8);
-        p.addView(action("MAPA",PURPLE,v->map()));gap(p,8);
-        p.addView(action("PARKOVÁNÍ",BLUE,v->searchMap("parkování")));gap(p,8);
-        p.addView(action("AUTOSERVIS",PINK,v->searchMap("autoservis")));content.addView(p);
-        LinearLayout a=panel();heading(a,"KJ NA CESTÁCH","V9 • nový barevný design");
-        a.addView(tv("Přehlednější karty, větší čitelné ovládání, barevné sekce, živý radio vizualizér, animované počasí a kalendář.",15,MUTED));content.addView(a);
+        LinearLayout p=panel();heading(p,"NA CESTÁCH","Praktické nástroje na jednom místě");
+        p.addView(action("🅿 PARKOVÁNÍ V OKOLÍ",BLUE,v->searchMap("parkoviště")));gap(p,8);
+        p.addView(action("☕ ODPOČÍVADLA V OKOLÍ",GREEN,v->searchMap("odpočívadlo")));gap(p,8);
+        p.addView(action("🚨 POMOC NA CESTĚ",PINK,v->emergency()));gap(p,8);
+        p.addView(action("🏔 VÝLETY",ORANGE,v->trips()));gap(p,8);
+        p.addView(action("🔧 AUTOSERVIS",PURPLE,v->searchMap("autoservis")));gap(p,8);
+        p.addView(action("⛽ PALIVO",GREEN,v->fuel()));gap(p,8);
+        p.addView(action("📅 KALENDÁŘ",ORANGE,v->calendar()));gap(p,8);
+        p.addView(action("🗺 MAPA",PURPLE,v->map()));content.addView(p);
+        LinearLayout q=panel();heading(q,"DÁLNIČNÍ ZNÁMKA","Rychlý přístup k oficiálním informacím");
+        q.addView(action("🇨🇿 DÁLNIČNÍ ZNÁMKA",TEAL,v->web("https://edalnice.cz/")));content.addView(q);
     }
 
     void routeDialog(){
