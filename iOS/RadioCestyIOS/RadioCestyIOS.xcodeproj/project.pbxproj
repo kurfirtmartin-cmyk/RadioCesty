@@ -9,9 +9,9 @@
   666666666666666666666666 = { isa = PBXGroup; children = (999999999999999999999999,AAAAAAAAAAAAAAAAAAAAAAAA,BBBBBBBBBBBBBBBBBBBBBBBB); path = RadioCestyIOS; sourceTree = "<group>"; };
   777777777777777777777777 = { isa = PBXGroup; children = (); name = Products; sourceTree = "<group>"; };
   888888888888888888888888 = { isa = PBXGroup; children = (); name = Frameworks; sourceTree = "<group>"; };
-  999999999999999999999999 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadioCestyIOSApp.swift; sourceTree = "<group>"; };
-  AAAAAAAAAAAAAAAAAAAAAAAA = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
-  BBBBBBBBBBBBBBBBBBBBBBBB = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UIExtensions.swift; sourceTree = "<group>"; };
+  999999999999999999999999 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../RadioCestyIOSApp.swift"; sourceTree = "<group>"; };
+  AAAAAAAAAAAAAAAAAAAAAAAA = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../ContentView.swift"; sourceTree = "<group>"; };
+  BBBBBBBBBBBBBBBBBBBBBBBB = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../UIExtensions.swift"; sourceTree = "<group>"; };
   CCCCCCCCCCCCCCCCCCCCCCCC = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
   DDDDDDDDDDDDDDDDDDDDDDDD = { isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "KJ Na Cestách.app"; sourceTree = BUILT_PRODUCTS_DIR; };
   EEEEEEEEEEEEEEEEEEEEEEEE = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (FFFFFFFFFFFFFFFFFFFFFFFF,121212121212121212121212,131313131313131313131313); runOnlyForDeploymentPostprocessing = 0; };
