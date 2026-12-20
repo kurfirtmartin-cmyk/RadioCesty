@@ -212,11 +212,11 @@ public class MainActivity extends Activity {
         clear("KALENDÁŘ");
         LinearLayout p=panel();heading(p,"KALENDÁŘ","Plánování cesty přímo v aplikaci");
         CalendarView cv=new CalendarView(this);p.addView(cv,new LinearLayout.LayoutParams(-1,300));
-        p.addView(btn("📱  OTEVŘÍT KALENDÁŘ TELEFONU",v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("content://com.android.calendar/time")));}catch(Exception e){startActivity(new Intent(Intent.ACTION_CALENDAR));}}));
+        p.addView(btn("📱  OTEVŘÍT KALENDÁŘ TELEFONU",v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("content://com.android.calendar/time")));}catch(Exception e){startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR));}}));
         content.addView(p);
     }
 
-    static class SpectrumView extends View{
+    class SpectrumView extends View{
         Paint p=new Paint(1); Random rnd=new Random(); float[] bars=new float[28]; Handler h=new Handler();
         SpectrumView(Context c){super(c);setMinimumHeight(72);for(int i=0;i<bars.length;i++)bars[i]=12+rnd.nextInt(45);h.post(anim);}
         Runnable anim=new Runnable(){public void run(){for(int i=0;i<bars.length;i++)bars[i]=10+rnd.nextInt(55);invalidate();h.postDelayed(this,140);}};
