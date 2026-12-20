@@ -222,14 +222,37 @@ public class MainActivity extends Activity {
     }
 
     void roadToolsHome(){
-        LinearLayout p=panel();heading(p,"NA CESTÁCH","Praktické věci, které se hodí během jízdy");
-        LinearLayout r1=new LinearLayout(this);
-        TextView park=action("🅿 PARKOVÁNÍ",BLUE,v->searchMap("parkoviště"));r1.addView(park,new LinearLayout.LayoutParams(0,76,1));
-        TextView rest=action("☕ ODPOČÍVADLA",GREEN,v->searchMap("odpočívadlo"));LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,76,1);rp.setMargins(8,0,0,0);r1.addView(rest,rp);p.addView(r1);
-        gap(p,8);
-        LinearLayout r2=new LinearLayout(this);
-        TextView help=action("🚨 POMOC",PINK,v->emergency());r2.addView(help,new LinearLayout.LayoutParams(0,76,1));
-        TextView trips=action("🏔 VÝLETY",ORANGE,v->trips());LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,76,1);tp.setMargins(8,0,0,0);r2.addView(trips,tp);p.addView(r2);
+        LinearLayout p=panel();heading(p,"NA CESTÁCH","Všechny důležité nástroje rovnou na hlavní obrazovce");
+        String[] n={
+            "🅿 PARKOVÁNÍ","☕ ODPOČÍVADLA","🚨 POMOC","🏔 VÝLETY",
+            "📹 KAMERY","📍 KOLEM MĚ","🔧 AUTOSERVIS","⛽ PALIVO",
+            "📅 KALENDÁŘ","🗺 MAPA","🎨 VZHLED","🇨🇿 ZNÁMKA"
+        };
+        int[] co={BLUE,GREEN,PINK,ORANGE,BLUE,TEAL,PURPLE,GREEN,ORANGE,PURPLE,TEAL,PINK};
+        View.OnClickListener[] ls={
+            v->searchMap("parkoviště"),
+            v->searchMap("odpočívadlo"),
+            v->emergency(),
+            v->trips(),
+            v->cameras(),
+            v->aroundMe(),
+            v->searchMap("autoservis"),
+            v->fuel(),
+            v->calendar(),
+            v->map(),
+            v->themeMenu(),
+            v->web("https://edalnice.cz/")
+        };
+        for(int i=0;i<n.length;i+=2){
+            LinearLayout row=new LinearLayout(this);
+            TextView a=action(n[i],co[i],ls[i]);
+            row.addView(a,new LinearLayout.LayoutParams(0,58,1));
+            TextView b=action(n[i+1],co[i+1],ls[i+1]);
+            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,58,1);
+            bp.setMargins(7,0,0,0);row.addView(b,bp);
+            if(i>0)gap(p,7);
+            p.addView(row);
+        }
         content.addView(p);
     }
 
