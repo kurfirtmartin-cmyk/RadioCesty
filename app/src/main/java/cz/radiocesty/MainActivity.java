@@ -26,6 +26,7 @@ public class MainActivity extends Activity {
     LinearLayout root, content, navGrid;
     TextView title, clock, location, temp, condition, hourly;
     MediaPlayer player;
+    WeatherVisualView weatherVisual;
     boolean playing=false, webOpen=false;
     int station=0;
     double lat=49.8209, lon=18.2625;
@@ -181,7 +182,7 @@ public class MainActivity extends Activity {
         LinearLayout rg=panel();heading(rg,"REGIONY","Moravskoslezsko a okolí");
         String[][] regs={{"Ostrava","49.8209","18.2625"},{"Vsetín","49.3387","17.9962"},{"Zlín","49.2265","17.6697"},{"Frýdek-Místek","49.6835","18.3478"},{"Nový Jičín","49.5944","18.0103"},{"Opava","49.9387","17.9026"},{"Těrlicko","49.7518","18.4828"}};
         for(String[] r:regs){final String n=r[0];final double la=Double.parseDouble(r[1]),lo=Double.parseDouble(r[2]);rg.addView(btn(n,v->weatherFetch(la,lo)));}content.addView(rg);
-        LinearLayout now=panel();heading(now,"AKTUÁLNĚ","Vybrané místo");
+        LinearLayout now=panel();heading(now,"AKTUÁLNĚ","Vybrané místo");weatherVisual=new WeatherVisualView(this);now.addView(weatherVisual,new LinearLayout.LayoutParams(-1,150));
         temp=tv("—°",52,TEXT);temp.setTypeface(null,1);now.addView(temp);
         condition=tv("Načítám…",16,MUTED);now.addView(condition);content.addView(now);
         LinearLayout hp=panel();heading(hp,"DALŠÍ HODINY","Teplota • déšť");hourly=tv("Načítám hodinová data…",15,TEXT);hourly.setTypeface(null,1);hp.addView(hourly);content.addView(hp);
@@ -223,6 +224,21 @@ public class MainActivity extends Activity {
         protected void onDetachedFromWindow(){h.removeCallbacks(anim);super.onDetachedFromWindow();}
     }
 
+
+    class WeatherVisualView extends View{
+        Paint p=new Paint(1); Random rnd=new Random(); ArrayList<Float> drops=new ArrayList<>(); int code=0; Handler h=new Handler();
+        WeatherVisualView(Context c){super(c);for(int i=0;i<35;i++)drops.add((float)rnd.nextInt(160));h.post(anim);}
+        void setCode(int x){code=x;invalidate();}
+        Runnable anim=new Runnable(){public void run(){for(int i=0;i<drops.size();i++){float y=drops.get(i)+6;if(y>getHeight())y=0;drops.set(i,y);}invalidate();h.postDelayed(this,70);}};
+        protected void onDraw(android.graphics.Canvas c){super.onDraw(c);int w=getWidth(),hh=getHeight();p.setStyle(Paint.Style.FILL);
+            if(code>=95){p.setColor(Color.rgb(45,38,28));c.drawRect(0,0,w,hh,p);p.setColor(ORANGE);c.drawCircle(w/2,45,22,p);}
+            else if(code>=51){p.setColor(Color.rgb(20,43,48));c.drawRect(0,0,w,hh,p);p.setColor(Color.rgb(110,185,210));p.setStrokeWidth(3);for(float y:drops)c.drawLine(20+(int)(y*7)%Math.max(1,w-20),y,20+(int)(y*7)%Math.max(1,w-20),y+13,p);}
+            else if(code<=3){p.setColor(Color.rgb(26,52,55));c.drawRect(0,0,w,hh,p);p.setColor(Color.rgb(255,191,74));c.drawCircle(w-65,48,25,p);}
+            else {p.setColor(Color.rgb(31,37,43));c.drawRect(0,0,w,hh,p);p.setColor(Color.rgb(180,190,198));c.drawCircle(w/2,55,28,p);p.setColor(Color.rgb(135,145,155));c.drawCircle(w/2-28,62,20,p);c.drawCircle(w/2+28,62,20,p);}
+        }
+        protected void onDetachedFromWindow(){h.removeCallbacks(anim);super.onDetachedFromWindow();}
+    }
+
     void toggle(){
         if(playing){stop();return;}
         try{
@@ -259,7 +275,7 @@ public class MainActivity extends Activity {
                 JSONArray times=hr.getJSONArray("time"),temps=hr.getJSONArray("temperature_2m"),rain=hr.getJSONArray("precipitation_probability");
                 StringBuilder h=new StringBuilder();int count=0;for(int i=0;i<times.length()&&count<12;i++){String tm=times.getString(i);if(tm.length()>15){h.append(tm.substring(11,16)).append("   ").append(String.format(Locale.US,"%.0f°",temps.getDouble(i))).append("   déšť ").append(rain.getInt(i)).append("%\n");count++;}}
                 String d=desc(code)+"  •  pocit "+String.format(Locale.US,"%.1f °C\nVítr %.0f km/h  •  vlhkost %d %%",ap,wind,hu);
-                runOnUiThread(()->{if(temp!=null)temp.setText(String.format(Locale.US,"%.1f°",t));if(condition!=null)condition.setText(d);if(hourly!=null)hourly.setText(h.toString());setMood(code);});
+                runOnUiThread(()->{if(temp!=null)temp.setText(String.format(Locale.US,"%.1f°",t));if(condition!=null)condition.setText(d);if(hourly!=null)hourly.setText(h.toString());if(weatherVisual!=null)weatherVisual.setCode(code);setMood(code);});
             }catch(Exception e){runOnUiThread(()->{if(condition!=null)condition.setText("Počasí se nepodařilo načíst.");if(hourly!=null)hourly.setText("Data nejsou dostupná.");});}
         }).start();
     }
