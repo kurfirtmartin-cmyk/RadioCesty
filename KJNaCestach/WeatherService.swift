@@ -27,7 +27,7 @@ final class WeatherService: ObservableObject {
             current = WeatherData(temperature: r.current.temperature_2m, feelsLike: r.current.apparent_temperature,
                                   wind: r.current.wind_speed_10m, humidity: r.current.relative_humidity_2m,
                                   code: r.current.weather_code)
-        } catch { error = "Počasí se nepodařilo načíst." }
+        } catch { self.error = "Počasí se nepodařilo načíst." }
     }
 
     static func symbol(_ c: Int) -> String {
