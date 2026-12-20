@@ -222,7 +222,7 @@ public class MainActivity extends Activity {
     }
 
     void roadToolsHome(){
-        LinearLayout p=panel();heading(p,"NA CESTÁCH","Všechny důležité nástroje rovnou na hlavní obrazovce");
+        LinearLayout p=panel();heading(p,"NA CESTÁCH","Všechny důležité nástroje přehledně pod sebou");
         String[] n={
             "🅿 PARKOVÁNÍ","☕ ODPOČÍVADLA","🚨 POMOC","🏔 VÝLETY",
             "📹 KAMERY","📍 KOLEM MĚ","🔧 AUTOSERVIS","⛽ PALIVO",
@@ -243,15 +243,11 @@ public class MainActivity extends Activity {
             v->themeMenu(),
             v->web("https://edalnice.cz/")
         };
-        for(int i=0;i<n.length;i+=2){
-            LinearLayout row=new LinearLayout(this);
-            TextView a=action(n[i],co[i],ls[i]);
-            row.addView(a,new LinearLayout.LayoutParams(0,58,1));
-            TextView b=action(n[i+1],co[i+1],ls[i+1]);
-            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,58,1);
-            bp.setMargins(7,0,0,0);row.addView(b,bp);
-            if(i>0)gap(p,7);
-            p.addView(row);
+        for(int i=0;i<n.length;i++){
+            TextView b=action(n[i],co[i],ls[i]);
+            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,58);
+            if(i>0) bp.setMargins(0,7,0,0);
+            p.addView(b,bp);
         }
         content.addView(p);
     }
