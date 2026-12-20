@@ -30,7 +30,8 @@ public class MainActivity extends Activity {
     SpectrumView spectrum;
     WeatherVisualView weatherVisual;
     WeatherSceneFull weatherScene;
-    boolean playing=false, webOpen=false, locationStarted=false;\n    int theme=0;
+    boolean playing=false, webOpen=false, locationStarted=false;
+    int theme=0;
     int playToken=0;
     int station=0;
     double lat=49.8209, lon=18.2625;
