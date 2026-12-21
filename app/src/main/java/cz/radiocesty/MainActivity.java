@@ -346,6 +346,18 @@ public class MainActivity extends Activity {
         for(int i=0;i<names.length;i++){final int x=i;TextView b=action(names[i],i==station?PURPLE:CARD2,v->{station=x;home();});b.setTextSize(12);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,dp(44),1);bp.setMargins(i==0?0:dp(6),0,0,0);stations.addView(b,bp);}
         radio.addView(stations);content.addView(radio);
 
+        LinearLayout fmCard=panel();
+        fmCard.setBackground(grad(Color.rgb(20,48,42),Color.rgb(18,30,45),24));
+        heading(fmCard,"FM RÁDIO","Vestavěný tuner autorádia • ovládání přes systémové FM rádio");
+        TextView fmInfo=tv("📻 Pozemní FM • 87,5–108 MHz",18,TEXT);
+        fmInfo.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));
+        fmCard.addView(fmInfo);
+        gap(fmCard,8);
+        TextView fmOpen=action("📻 OTEVŘÍT FM RÁDIO",TEAL,v->openFmRadio());
+        fmOpen.setMinHeight(dp(76));
+        fmCard.addView(fmOpen);
+        content.addView(fmCard);
+
         LinearLayout quick=panel();
         heading(quick,"RYCHLÉ CENTRUM","Nejdůležitější věci pro řidiče");
         String[] q={"🅿 PARKOVÁNÍ","📍 KOLEM MĚ","⛽ PALIVO","📹 KAMERY","🏔 VÝLETY","🚨 POMOC","🔧 AUTOSERVIS","☕ ODPOČÍVADLA"};
@@ -602,6 +614,18 @@ public class MainActivity extends Activity {
 
     void radio(){
         clear("RÁDIO");
+
+        LinearLayout fm=panel();
+        fm.setBackground(grad(Color.rgb(20,48,42),Color.rgb(18,30,45),28));
+        heading(fm,"FM RÁDIO","Vestavěný FM tuner autorádia");
+        TextView fi=tv("Pozemní FM • 87,5–108 MHz • RDS podle jednotky",17,TEXT);
+        fi.setTypeface(null,1); fm.addView(fi); gap(fm,8);
+        TextView fo=action("📻 OTEVŘÍT FM RÁDIO",TEAL,v->openFmRadio());
+        fo.setMinHeight(76); fm.addView(fo);
+        TextView fh=tv("KJ Na Cestách otevře systémové FM rádio v autorádiu. Tím zůstane zachované skutečné ovládání vestavěného tuneru.",13,MUTED);
+        fh.setPadding(0,10,0,0); fm.addView(fh);
+        content.addView(fm);
+
         LinearLayout p=panel();p.setBackground(grad(Color.rgb(41,25,61),Color.rgb(18,35,52),28));
         TextView l=label("ŽIVÉ INTERNETOVÉ RÁDIO");l.setTextColor(PURPLE);p.addView(l);
         TextView n=tv(names[station],48,TEXT);n.setTypeface(null,1);n.setGravity(Gravity.CENTER);n.setMaxLines(1);p.addView(n);
@@ -845,6 +869,51 @@ public class MainActivity extends Activity {
         w.setWebChromeClient(new WebChromeClient(){@Override public void onGeolocationPermissionsShowPrompt(String origin,GeolocationPermissions.Callback cb){cb.invoke(origin,true,false);}});
         w.setWebViewClient(new WebViewClient());w.loadUrl(url);setContentView(w);
     }
+    void openFmRadio(){
+        String[] packages={
+            "com.android.fmradio",
+            "com.sprd.fmradio",
+            "com.ts.car.fm",
+            "com.android.car.radio",
+            "com.android.car.radio.fm",
+            "com.syu.ms.radio",
+            "com.syu.ms"
+        };
+        for(String pkg:packages){
+            try{
+                Intent i=getPackageManager().getLaunchIntentForPackage(pkg);
+                if(i!=null){
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                    return;
+                }
+            }catch(Exception ignored){}
+        }
+
+        String[] actions={
+            "android.intent.action.FM_RADIO",
+            "com.android.fmradio.action.MAIN",
+            "com.android.intent.action.FM_RADIO",
+            "android.intent.action.RADIO"
+        };
+        for(String action:actions){
+            try{
+                Intent i=new Intent(action);
+                i.addCategory(Intent.CATEGORY_DEFAULT);
+                if(getPackageManager().resolveActivity(i,PackageManager.MATCH_DEFAULT_ONLY)!=null){
+                    startActivity(i);
+                    return;
+                }
+            }catch(Exception ignored){}
+        }
+
+        new AlertDialog.Builder(this)
+            .setTitle("FM rádio")
+            .setMessage("Vestavěný FM tuner je součástí systému autorádia, ale jednotka neposkytla známý spouštěč FM aplikace.")
+            .setPositiveButton("OK",null)
+            .show();
+    }
+
     void browser(String url){try{Intent i=new Intent(Intent.ACTION_VIEW,Uri.parse(url));i.addCategory(Intent.CATEGORY_BROWSABLE);startActivity(i);}catch(Exception e){web(url);}}
     void map(){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("geo:"+lat+","+lon+"?q="+lat+","+lon)));}catch(Exception ignored){}}
     void searchMap(String q){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://mapy.com/cs/hledani?query="+Uri.encode(q))));}catch(Exception ignored){}}
