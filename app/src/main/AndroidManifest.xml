@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <package android:name="com.android.fmradio"/>
+        <package android:name="com.sprd.fmradio"/>
+        <package android:name="com.ts.car.fm"/>
+        <package android:name="com.android.car.radio"/>
+        <package android:name="com.android.car.radio.fm"/>
+        <package android:name="com.syu.ms.radio"/>
+        <package android:name="com.syu.ms"/>
+    </queries>
+
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
