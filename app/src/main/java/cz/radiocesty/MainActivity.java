@@ -871,13 +871,17 @@ public class MainActivity extends Activity {
     }
     void openFmRadio(){
         String[] packages={
+            // TopWay / FYT TS18 (UIS8581A) — common built-in FM radio package
+            "com.syu.radio",
+            "com.syu.radio.fm",
+            "com.syu.ms.radio",
+            "com.syu.ms",
+            // Other common head-unit FM packages
             "com.android.fmradio",
             "com.sprd.fmradio",
             "com.ts.car.fm",
             "com.android.car.radio",
-            "com.android.car.radio.fm",
-            "com.syu.ms.radio",
-            "com.syu.ms"
+            "com.android.car.radio.fm"
         };
         for(String pkg:packages){
             try{
@@ -891,6 +895,9 @@ public class MainActivity extends Activity {
         }
 
         String[] actions={
+            // Common intents used by factory FM applications
+            "com.syu.radio.action.MAIN",
+            "com.syu.radio.action.RADIO",
             "android.intent.action.FM_RADIO",
             "com.android.fmradio.action.MAIN",
             "com.android.intent.action.FM_RADIO",
