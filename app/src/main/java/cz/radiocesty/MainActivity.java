@@ -37,6 +37,16 @@ public class MainActivity extends Activity {
     double lat=49.8209, lon=18.2625;
     String current="DOMŮ";
     LocationManager lm; LocationListener listener;
+    LocationListener driveListener;
+    boolean driveActive=false;
+    long driveStartMs=0;
+    double driveDistanceM=0;
+    float driveMaxKmh=0;
+    float driveLastKmh=0;
+    double driveAltitude=0;
+    float driveAccuracy=0;
+    float driveBearing=0;
+    Location driveLastLocation;
     final String[] names={"KISS","BLANÍK","HEY rádio","FRESH","EVROPA 2"};
     final String[] subs={"Nejlepší hity","Česká muzika","The Power Of Rock!","POP • DANCE • ELECTRO","Hudba • Zábava • Hity"};
     final String[] urls={
@@ -357,6 +367,17 @@ public class MainActivity extends Activity {
         fmOpen.setMinHeight(dp(76));
         fmCard.addView(fmOpen);
         content.addView(fmCard);
+
+        LinearLayout driveCard=panel();
+        driveCard.setBackground(grad(Color.rgb(17,35,48),Color.rgb(28,18,42),24));
+        heading(driveCard,"JÍZDA • SMART ROADSTER","Palubní displej z GPS • bez OBD a bez propojení s autem");
+        TextView driveOpen=action("🚗  OTEVŘÍT PALUBNÍ DISPLEJ",ORANGE,v->driveDashboard());
+        driveOpen.setMinHeight(dp(78));
+        driveCard.addView(driveOpen);
+        TextView driveInfo=tv("Rychlost • trasa • výška • směr • přesnost GPS • průměr • maximum",13,MUTED);
+        driveInfo.setPadding(0,8,0,0);
+        driveCard.addView(driveInfo);
+        content.addView(driveCard);
 
         LinearLayout quick=panel();
         heading(quick,"RYCHLÉ CENTRUM","Nejdůležitější věci pro řidiče");
@@ -869,11 +890,189 @@ public class MainActivity extends Activity {
         w.setWebChromeClient(new WebChromeClient(){@Override public void onGeolocationPermissionsShowPrompt(String origin,GeolocationPermissions.Callback cb){cb.invoke(origin,true,false);}});
         w.setWebViewClient(new WebViewClient());w.loadUrl(url);setContentView(w);
     }
+    void driveDashboard(){
+        clear("JÍZDA");
+        driveActive=true;
+        driveStartMs=System.currentTimeMillis();
+        driveDistanceM=0;
+        driveMaxKmh=0;
+        driveLastKmh=0;
+        driveLastLocation=null;
+
+        LinearLayout hero=panel();
+        hero.setBackground(grad(Color.rgb(10,20,29),Color.rgb(26,15,37),26));
+        heading(hero,"SMART ROADSTER 2005","GPS PALUBNÍ DISPLEJ • data pouze z GPS antény");
+
+        DriveCarView car=new DriveCarView(this);
+        hero.addView(car,new LinearLayout.LayoutParams(-1,dp(230)));
+
+        TextView speed=tv("0",72,TEXT);
+        speed.setGravity(Gravity.CENTER);
+        speed.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
+        hero.addView(speed,new LinearLayout.LayoutParams(-1,dp(92)));
+        TextView unit=tv("km/h",18,TEAL);
+        unit.setGravity(Gravity.CENTER);
+        hero.addView(unit,new LinearLayout.LayoutParams(-1,dp(32)));
+
+        LinearLayout grid=new LinearLayout(this);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        String[][] labels={{"TRASA","0,00 km"},{"PRŮMĚR","0 km/h"},{"MAXIMUM","0 km/h"},{"NADMOŘSKÁ VÝŠKA","— m"},{"SMĚR","—"},{"GPS PŘESNOST","— m"}};
+        TextView[] vals=new TextView[labels.length];
+        for(int row=0;row<3;row++){
+            LinearLayout rr=new LinearLayout(this);
+            for(int col=0;col<2;col++){
+                int idx=row*2+col;
+                LinearLayout cell=new LinearLayout(this);
+                cell.setOrientation(LinearLayout.VERTICAL);
+                cell.setPadding(dp(13),dp(10),dp(13),dp(10));
+                cell.setBackground(bg(themeCard(),18));
+                TextView l=tv(labels[idx][0],10,MUTED);l.setLetterSpacing(.08f);cell.addView(l);
+                vals[idx]=tv(labels[idx][1],20,TEXT);vals[idx].setTypeface(Typeface.create("sans-serif",Typeface.BOLD));cell.addView(vals[idx]);
+                LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(70),1);
+                if(col>0)cp.setMargins(dp(7),0,0,0);
+                rr.addView(cell,cp);
+            }
+            grid.addView(rr);
+            if(row<2)gap(grid,7);
+        }
+        hero.addView(grid);
+
+        TextView coords=tv("📍 GPS čeká na přesnější polohu…",13,MUTED);
+        coords.setPadding(0,dp(12),0,0);
+        hero.addView(coords);
+        content.addView(hero);
+
+        LinearLayout controls=panel();
+        heading(controls,"JÍZDA","Měření se aktualizuje podle GPS");
+        TextView status=action("⏹  UKONČIT MĚŘENÍ",PINK,v->{driveActive=false;stopDriveGps();driveDashboard();});
+        controls.addView(status);
+        controls.addView(action("🗺  NAVIGOVAT ZDE",BLUE,v->map()));
+        content.addView(controls);
+
+        startDriveGps(speed,vals,coords,car);
+    }
+
+    void startDriveGps(TextView speed,TextView[] vals,TextView coords,DriveCarView car){
+        try{
+            if(Build.VERSION.SDK_INT>=23 && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){
+                requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},55);
+                return;
+            }
+            if(lm==null)lm=(LocationManager)getSystemService(LOCATION_SERVICE);
+            if(lm==null || !lm.isProviderEnabled(LocationManager.GPS_PROVIDER)){
+                speed.setText("—");
+                coords.setText("📡 GPS není zapnuté nebo ještě nemá fix.");
+                return;
+            }
+            if(driveListener!=null)try{lm.removeUpdates(driveListener);}catch(Exception ignored){}
+            driveListener=new LocationListener(){
+                public void onLocationChanged(Location x){
+                    if(!driveActive)return;
+                    if(driveLastLocation!=null){
+                        float[] d=new float[1];
+                        Location.distanceBetween(driveLastLocation.getLatitude(),driveLastLocation.getLongitude(),x.getLatitude(),x.getLongitude(),d);
+                        if(d[0]>1 && d[0]<1000)driveDistanceM+=d[0];
+                    }
+                    driveLastLocation=x;
+                    float kmh=x.hasSpeed()?x.getSpeed()*3.6f:0;
+                    driveLastKmh=kmh;
+                    driveMaxKmh=Math.max(driveMaxKmh,kmh);
+                    driveAltitude=x.hasAltitude()?x.getAltitude():0;
+                    driveAccuracy=x.hasAccuracy()?x.getAccuracy():0;
+                    driveBearing=x.hasBearing()?x.getBearing():0;
+                    double elapsedH=Math.max(0.001,(System.currentTimeMillis()-driveStartMs)/3600000.0);
+                    double avg=(driveDistanceM/1000.0)/elapsedH;
+                    String dir=directionName(driveBearing);
+                    speed.setText(String.format(Locale.US,"%.0f",kmh));
+                    vals[0].setText(String.format(Locale.US,"%.2f km",driveDistanceM/1000.0));
+                    vals[1].setText(String.format(Locale.US,"%.0f km/h",avg));
+                    vals[2].setText(String.format(Locale.US,"%.0f km/h",driveMaxKmh));
+                    vals[3].setText(String.format(Locale.US,"%.0f m",driveAltitude));
+                    vals[4].setText(dir);
+                    vals[5].setText(String.format(Locale.US,"%.0f m",driveAccuracy));
+                    coords.setText(String.format(Locale.US,"📍 %.5f, %.5f  •  GPS ±%.0f m",x.getLatitude(),x.getLongitude(),driveAccuracy));
+                    car.setMotion(kmh,driveBearing);
+                }
+            };
+            long min=500, dist=1;
+            if(Build.VERSION.SDK_INT>=31)lm.requestLocationUpdates(LocationManager.GPS_PROVIDER,min,dist,driveListener,Looper.getMainLooper());
+            else lm.requestLocationUpdates(LocationManager.GPS_PROVIDER,min,dist,driveListener);
+        }catch(Exception e){coords.setText("📡 GPS se nepodařilo spustit.");}
+    }
+
+    void stopDriveGps(){
+        try{if(lm!=null&&driveListener!=null)lm.removeUpdates(driveListener);}catch(Exception ignored){}
+        driveListener=null;
+    }
+
+    String directionName(float deg){
+        if(Float.isNaN(deg))return "—";
+        String[] d={"S","SV","V","JV","J","JZ","Z","SZ"};
+        int i=(int)Math.round(deg/45.0)%8;
+        return d[i];
+    }
+
+    class DriveCarView extends View{
+        Paint p=new Paint(3);
+        float speed=0,bearing=0,phase=0;
+        Handler h=new Handler();
+        Runnable anim=new Runnable(){public void run(){phase+=.045f;invalidate();if(driveActive)postDelayed(this,45);}};
+        DriveCarView(Context c){super(c);post(anim);}
+        void setMotion(float s,float b){speed=s;bearing=b;invalidate();}
+        protected void onDraw(Canvas c){
+            int w=getWidth(),h=getHeight();
+            if(w<2||h<2)return;
+            p.setShader(new LinearGradient(0,0,0,h,Color.rgb(15,27,38),Color.rgb(7,11,17),Shader.TileMode.CLAMP));
+            c.drawRoundRect(0,0,w,h,22,22,p);p.setShader(null);
+
+            // Stylised 3D Smart Roadster 452 silhouette.
+            float cx=w*.50f, cy=h*.55f, s=Math.min(w/420f,h/250f);
+            p.setColor(Color.argb(80,0,0,0));
+            c.drawOval(cx-145*s,cy+48*s,cx+145*s,cy+76*s,p);
+
+            Path body=new Path();
+            body.moveTo(cx-154*s,cy+35*s);
+            body.cubicTo(cx-160*s,cy+10*s,cx-138*s,cy-5*s,cx-108*s,cy-18*s);
+            body.cubicTo(cx-74*s,cy-33*s,cx-35*s,cy-48*s,cx+6*s,cy-47*s);
+            body.cubicTo(cx+48*s,cy-45*s,cx+90*s,cy-31*s,cx+121*s,cy-12*s);
+            body.cubicTo(cx+145*s,cy+3*s,cx+157*s,cy+16*s,cx+154*s,cy+35*s);
+            body.lineTo(cx+119*s,cy+48*s);body.lineTo(cx-120*s,cy+48*s);body.close();
+
+            p.setShader(new LinearGradient(cx-120*s,cy-45*s,cx+120*s,cy+55*s,
+                Color.rgb(238,242,246),Color.rgb(105,115,128),Shader.TileMode.CLAMP));
+            c.drawPath(body,p);p.setShader(null);
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2*s);p.setColor(Color.argb(210,255,255,255));c.drawPath(body,p);p.setStyle(Paint.Style.FILL);
+
+            Path glass=new Path();
+            glass.moveTo(cx-72*s,cy-27*s);glass.lineTo(cx-32*s,cy-43*s);glass.lineTo(cx+9*s,cy-42*s);glass.lineTo(cx+53*s,cy-28*s);glass.lineTo(cx+72*s,cy-12*s);glass.lineTo(cx-80*s,cy-12*s);glass.close();
+            p.setShader(new LinearGradient(0,cy-48*s,0,cy-8*s,Color.rgb(25,49,66),Color.rgb(86,129,151),Shader.TileMode.CLAMP));
+            c.drawPath(glass,p);p.setShader(null);
+            p.setColor(Color.argb(110,255,255,255));p.setStrokeWidth(2*s);c.drawLine(cx-28*s,cy-39*s,cx-10*s,cy-14*s,p);c.drawLine(cx+10*s,cy-40*s,cx+10*s,cy-14*s,p);
+
+            for(int side=-1;side<=1;side+=2){
+                float wx=cx+side*92*s;
+                p.setColor(Color.rgb(20,23,27));c.drawOval(wx-27*s,cy+22*s,wx+27*s,cy+72*s,p);
+                p.setColor(Color.rgb(125,132,142));c.drawOval(wx-15*s,cy+32*s,wx+15*s,cy+62*s,p);
+                p.setColor(Color.rgb(35,38,44));c.drawCircle(wx,cy+47*s,9*s,p);
+            }
+            p.setColor(Color.rgb(255,235,185));c.drawRoundRect(cx+115*s,cy+2*s,cx+140*s,cy+14*s,4*s,4*s,p);
+            p.setColor(Color.rgb(180,35,45));c.drawRoundRect(cx-140*s,cy+4*s,cx-117*s,cy+16*s,4*s,4*s,p);
+
+            p.setColor(Color.argb(200,255,255,255));p.setTextSize(13*s);p.setTypeface(Typeface.DEFAULT_BOLD);
+            c.drawText("SMART ROADSTER 452 • 2005",cx-108*s,cy+96*s,p);
+            p.setColor(Color.argb(150,180,210,230));p.setTextSize(10*s);
+            c.drawText(String.format(Locale.US,"GPS  %.0f km/h  •  směr %s",speed,directionName(bearing)),cx-96*s,cy+112*s,p);
+        }
+        protected void onDetachedFromWindow(){h.removeCallbacks(anim);super.onDetachedFromWindow();}
+    }
+
     void openFmRadio(){
         String[] packages={
             // TopWay / FYT TS18 (UIS8581A) — common built-in FM radio package
             "com.syu.radio",
             "com.syu.radio.fm",
+            "com.tw.radio_78cc",
+            "com.tw.radio_78cc_TS18",
             "com.syu.ms.radio",
             "com.syu.ms",
             // Other common head-unit FM packages
