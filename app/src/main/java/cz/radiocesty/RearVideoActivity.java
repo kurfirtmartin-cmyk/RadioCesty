@@ -42,14 +42,57 @@ public class RearVideoActivity extends Activity {
         ip.gravity = Gravity.TOP;
         root.addView(info, ip);
 
+        LinearLayout tools = new LinearLayout(this);
+        tools.setOrientation(LinearLayout.HORIZONTAL);
+        tools.setGravity(Gravity.CENTER);
+        tools.setPadding(12,12,12,12);
+        tools.setBackgroundColor(0xCC10151D);
+
         Button choose = new Button(this);
         choose.setText("VYBRAT VIDEO");
         choose.setOnClickListener(v -> pickVideo());
-        FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(-2, -2);
-        cp.gravity = Gravity.CENTER;
-        root.addView(choose, cp);
+        tools.addView(choose,new LinearLayout.LayoutParams(0,-2,1));
+
+        Button youtube = new Button(this);
+        youtube.setText("YOUTUBE");
+        youtube.setOnClickListener(v -> openYouTube());
+        LinearLayout.LayoutParams yp = new LinearLayout.LayoutParams(0,-2,1);
+        yp.setMargins(8,0,0,0);
+        tools.addView(youtube,yp);
+
+        Button vlc = new Button(this);
+        vlc.setText("VLC");
+        vlc.setOnClickListener(v -> openVlc());
+        LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(0,-2,1);
+        vp.setMargins(8,0,0,0);
+        tools.addView(vlc,vp);
+
+        FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(-1,-2);
+        tp.gravity = Gravity.BOTTOM;
+        root.addView(tools,tp);
 
         setContentView(root);
+    }
+
+    private void openYouTube() {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("vnd.youtube://"));
+            i.setPackage("com.google.android.youtube");
+            if (i.resolveActivity(getPackageManager()) != null) { startActivity(i); return; }
+        } catch (Exception ignored) {}
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/"))); } catch (Exception ignored) {}
+    }
+
+    private void openVlc() {
+        try {
+            Intent i = getPackageManager().getLaunchIntentForPackage("org.videolan.vlc");
+            if (i != null) { startActivity(i); return; }
+        } catch (Exception ignored) {}
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=org.videolan.vlc")));
+        } catch (Exception e) {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=org.videolan.vlc"))); } catch (Exception ignored) {}
+        }
     }
 
     private void pickVideo() {
