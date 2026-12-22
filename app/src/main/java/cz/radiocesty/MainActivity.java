@@ -10,6 +10,8 @@ import android.location.*;
 import android.media.*;
 import android.net.Uri;
 import android.os.*;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
 import android.view.*;
 import android.webkit.*;
 import android.widget.*;
@@ -47,6 +49,9 @@ public class MainActivity extends Activity {
     float driveAccuracy=0;
     float driveBearing=0;
     Location driveLastLocation;
+    SpeechRecognizer speechRecognizer;
+    int satGps=0,satGlonass=0,satGalileo=0,satBeidou=0,satQzss=0,satOther=0;
+    GnssStatus.Callback gnssCallback;
     final String[] names={"KISS","BLANÍK","HEY rádio","FRESH","EVROPA 2"};
     final String[] subs={"Nejlepší hity","Česká muzika","The Power Of Rock!","POP • DANCE • ELECTRO","Hudba • Zábava • Hity"};
     final String[] urls={
@@ -550,11 +555,20 @@ public class MainActivity extends Activity {
     }
 
     void journeyHome(){
-        LinearLayout p=panel();heading(p,"MOJE CESTA","Trasa se nikam neukládá");
+        LinearLayout p=panel();heading(p,"MOJE CESTA","Napiš nebo řekni, kam chceš jet");
         LinearLayout row=new LinearLayout(this);
         EditText from=input("Odkud");from.setText("Moje poloha");row.addView(from,new LinearLayout.LayoutParams(0,58,1));
         EditText to=input("Kam");LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,58,1);tp.setMargins(8,0,0,0);row.addView(to,tp);p.addView(row);
-        gap(p,8);p.addView(action("VYHLEDAT TRASU",TEAL,v->{String q=to.getText().toString().trim();searchMap(q.isEmpty()?"Ostrava":q);}));content.addView(p);
+        gap(p,8);
+        LinearLayout vr=new LinearLayout(this);
+        TextView voice=action("🎙  ŘÍCT CÍL",PURPLE,v->voiceDestination(to));
+        TextView search=action("🧭  VYHLEDAT TRASU",TEAL,v->{String q=to.getText().toString().trim();searchMap(q.isEmpty()?"Ostrava":q);});
+        vr.addView(voice,new LinearLayout.LayoutParams(0,68,1));
+        LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,68,1);sp.setMargins(8,0,0,0);vr.addView(search,sp);
+        p.addView(vr);
+        TextView hint=tv("Můžeš říct třeba: „Ostrava, Forum Nová Karolina“ nebo „Praha hlavní nádraží“.",13,MUTED);
+        hint.setPadding(4,8,4,0);p.addView(hint);
+        content.addView(p);
     }
     EditText input(String hint){
         EditText e=new EditText(this);e.setHint(hint);e.setTextColor(TEXT);e.setHintTextColor(MUTED);e.setSingleLine(true);e.setTextSize(16);e.setPadding(14,0,14,0);e.setBackground(bg(CARD2,18));return e;
@@ -751,8 +765,46 @@ public class MainActivity extends Activity {
 
     void routeDialog(){
         final EditText e=input("Kam jedete?");
-        new AlertDialog.Builder(this).setTitle("Naplánovat cestu").setMessage("Zadej cíl a otevře se mapa.").setView(e)
+        LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.addView(e);
+        TextView v=action("🎙  ŘÍCT CÍL HLASem",PURPLE,x->voiceDestination(e));box.addView(v,new LinearLayout.LayoutParams(-1,60));
+        new AlertDialog.Builder(this).setTitle("Naplánovat cestu").setMessage("Zadej cíl nebo ho řekni nahlas.").setView(box)
             .setNegativeButton("ZRUŠIT",null).setPositiveButton("NAVIGOVAT",(d,w)->{String q=e.getText().toString().trim();searchMap(q.isEmpty()?"Ostrava":q);}).show();
+    }
+
+    void voiceDestination(final EditText target){
+        try{
+            if(Build.VERSION.SDK_INT>=23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
+                requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},77);
+                Toast.makeText(this,"Povol mikrofon a potom zkus hlasové zadání znovu.",Toast.LENGTH_LONG).show();
+                return;
+            }
+            if(!SpeechRecognizer.isRecognitionAvailable(this)){
+                Toast.makeText(this,"Hlasové rozpoznávání není v této jednotce dostupné.",Toast.LENGTH_LONG).show();
+                return;
+            }
+            if(speechRecognizer!=null)try{speechRecognizer.destroy();}catch(Exception ignored){}
+            speechRecognizer=SpeechRecognizer.createSpeechRecognizer(this);
+            speechRecognizer.setRecognitionListener(new android.speech.RecognitionListener(){
+                public void onReadyForSpeech(Bundle p){}
+                public void onBeginningOfSpeech(){}
+                public void onRmsChanged(float r){}
+                public void onBufferReceived(byte[] b){}
+                public void onEndOfSpeech(){}
+                public void onPartialResults(Bundle b){}
+                public void onEvent(int a,Bundle b){}
+                public void onError(int e){Toast.makeText(MainActivity.this,"Hlas se nepodařilo rozpoznat. Zkus to znovu.",Toast.LENGTH_SHORT).show();}
+                public void onResults(Bundle b){
+                    ArrayList<String> a=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if(a!=null&&!a.isEmpty()){target.setText(a.get(0));target.setSelection(target.length());}
+                }
+            });
+            Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"cs-CZ");
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,"cs-CZ");
+            i.putExtra(RecognizerIntent.EXTRA_PROMPT,"Řekni cíl cesty");
+            speechRecognizer.startListening(i);
+        }catch(Exception e){Toast.makeText(this,"Hlasové zadávání není na této jednotce dostupné.",Toast.LENGTH_LONG).show();}
     }
 
     void toggle(){
@@ -824,17 +876,18 @@ public class MainActivity extends Activity {
             lm=(LocationManager)getSystemService(LOCATION_SERVICE);
             Location x=lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
             if(x==null)x=lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
-            if(x!=null){applyLocation(x);return;}
+            if(x!=null)applyLocation(x);
             listener=new LocationListener(){
-                public void onLocationChanged(Location l){
-                    applyLocation(l);
-                    try{lm.removeUpdates(this);}catch(Exception ignored){}
-                }
+                public void onLocationChanged(Location l){applyLocation(l);}
+                public void onProviderEnabled(String p){}
+                public void onProviderDisabled(String p){}
+                public void onStatusChanged(String p,int s,Bundle b){}
             };
+            if(lm.isProviderEnabled(LocationManager.GPS_PROVIDER))
+                lm.requestLocationUpdates(LocationManager.GPS_PROVIDER,1000,1,listener);
             if(lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER))
-                lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER,0,0,listener);
-            else if(lm.isProviderEnabled(LocationManager.GPS_PROVIDER))
-                lm.requestLocationUpdates(LocationManager.GPS_PROVIDER,0,0,listener);
+                lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER,2000,5,listener);
+            startGnssStatus();
         }catch(Exception ignored){}
     }
     void applyLocationValues(){
@@ -990,14 +1043,47 @@ public class MainActivity extends Activity {
                     vals[3].setText(String.format(Locale.US,"%.0f m",driveAltitude));
                     vals[4].setText(dir);
                     vals[5].setText(String.format(Locale.US,"%.0f m",driveAccuracy));
-                    coords.setText(String.format(Locale.US,"📍 %.5f, %.5f  •  GPS ±%.0f m",x.getLatitude(),x.getLongitude(),driveAccuracy));
+                    coords.setText(String.format(Locale.US,"📍 %.5f, %.5f  •  ±%.0f m\n🛰 %s",x.getLatitude(),x.getLongitude(),driveAccuracy,satelliteSummary()));
                     car.setMotion(kmh,driveBearing);
                 }
             };
             long min=500, dist=1;
-            if(Build.VERSION.SDK_INT>=31)lm.requestLocationUpdates(LocationManager.GPS_PROVIDER,min,dist,driveListener,Looper.getMainLooper());
-            else lm.requestLocationUpdates(LocationManager.GPS_PROVIDER,min,dist,driveListener);
+            if(Build.VERSION.SDK_INT>=31){
+                if(lm.isProviderEnabled(LocationManager.GPS_PROVIDER))lm.requestLocationUpdates(LocationManager.GPS_PROVIDER,min,dist,driveListener,Looper.getMainLooper());
+                if(lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER))lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER,min,dist,driveListener,Looper.getMainLooper());
+            }else{
+                if(lm.isProviderEnabled(LocationManager.GPS_PROVIDER))lm.requestLocationUpdates(LocationManager.GPS_PROVIDER,min,dist,driveListener);
+                if(lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER))lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER,min,dist,driveListener);
+            }
+            startGnssStatus();
         }catch(Exception e){coords.setText("📡 GPS se nepodařilo spustit.");}
+    }
+
+    void startGnssStatus(){
+        try{
+            if(Build.VERSION.SDK_INT<24||lm==null)return;
+            if(gnssCallback!=null)try{lm.unregisterGnssStatusCallback(gnssCallback);}catch(Exception ignored){}
+            gnssCallback=new GnssStatus.Callback(){
+                public void onSatelliteStatusChanged(GnssStatus s){
+                    satGps=satGlonass=satGalileo=satBeidou=satQzss=satOther=0;
+                    for(int i=0;i<s.getSatelliteCount();i++){
+                        switch(s.getConstellationType(i)){
+                            case GnssStatus.CONSTELLATION_GPS:satGps++;break;
+                            case GnssStatus.CONSTELLATION_GLONASS:satGlonass++;break;
+                            case GnssStatus.CONSTELLATION_GALILEO:satGalileo++;break;
+                            case GnssStatus.CONSTELLATION_BEIDOU:satBeidou++;break;
+                            case GnssStatus.CONSTELLATION_QZSS:satQzss++;break;
+                            default:satOther++;
+                        }
+                    }
+                }
+            };
+            lm.registerGnssStatusCallback(gnssCallback,new Handler(Looper.getMainLooper()));
+        }catch(Exception ignored){}
+    }
+
+    String satelliteSummary(){
+        return "GPS "+satGps+" • GLONASS "+satGlonass+" • Galileo "+satGalileo+" • BeiDou "+satBeidou+(satQzss>0?" • QZSS "+satQzss:"");
     }
 
     void stopDriveGps(){
