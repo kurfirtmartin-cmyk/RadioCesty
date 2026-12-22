@@ -1,0 +1,73 @@
+package cz.radiocesty;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.MediaController;
+import android.widget.TextView;
+import android.widget.VideoView;
+
+public class RearVideoActivity extends Activity {
+    private static final int PICK_VIDEO = 7101;
+    private VideoView video;
+
+    @Override public void onCreate(Bundle b) {
+        super.onCreate(b);
+
+        getWindow().setStatusBarColor(0xFF05070A);
+        getWindow().setNavigationBarColor(0xFF05070A);
+
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(0xFF05070A);
+
+        video = new VideoView(this);
+        video.setKeepScreenOn(true);
+        video.setMediaController(new MediaController(this));
+        root.addView(video, new FrameLayout.LayoutParams(-1, -1));
+
+        TextView info = new TextView(this);
+        info.setText("ZADNÍ VIDEO • PRO DĚTI\nVyber video z USB / SD / úložiště");
+        info.setTextColor(0xFFFFFFFF);
+        info.setTextSize(16);
+        info.setGravity(Gravity.CENTER);
+        info.setPadding(24, 18, 24, 18);
+        info.setBackgroundColor(0xCC10151D);
+
+        FrameLayout.LayoutParams ip = new FrameLayout.LayoutParams(-1, -2);
+        ip.gravity = Gravity.TOP;
+        root.addView(info, ip);
+
+        Button choose = new Button(this);
+        choose.setText("VYBRAT VIDEO");
+        choose.setOnClickListener(v -> pickVideo());
+        FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(-2, -2);
+        cp.gravity = Gravity.CENTER;
+        root.addView(choose, cp);
+
+        setContentView(root);
+    }
+
+    private void pickVideo() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("video/*");
+        startActivityForResult(i, PICK_VIDEO);
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == PICK_VIDEO && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            Uri uri = data.getData();
+            try {
+                getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (Exception ignored) {}
+            video.setVideoURI(uri);
+            video.start();
+        }
+    }
+}
