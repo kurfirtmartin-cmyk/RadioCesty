@@ -1468,9 +1468,27 @@ public class MainActivity extends Activity {
 
     class SpectrumView extends View{
         Paint paint=new Paint(3);float[] bars=new float[48],peaks=new float[48];byte[] fftData;boolean active=false;
-        Runnable idle=new Runnable(){public void run(){if(active){for(int i=0;i<bars.length;i++){bars[i]*=.94f;if(bars[i]<4)bars[i]=4;peaks[i]=Math.max(4,peaks[i]-.7f);}invalidate();postDelayed(this,35);}}};
+        long animStart=System.currentTimeMillis();
+        Runnable idle=new Runnable(){public void run(){
+            if(active){
+                // Some car head units block android.media.audiofx.Visualizer.
+                // Keep a smooth fallback animation so the equalizer still moves.
+                if(fftData==null){
+                    float t=(System.currentTimeMillis()-animStart)/1000f;
+                    for(int i=0;i<bars.length;i++){
+                        float wave=(float)(Math.sin(t*5.2+i*.47)+Math.sin(t*7.1+i*.19)*.55);
+                        float target=10+Math.max(0,wave)*32+((i%7==0)?10:0);
+                        bars[i]=bars[i]*.72f+target*.28f;
+                        peaks[i]=Math.max(5,bars[i]);
+                    }
+                }else{
+                    for(int i=0;i<bars.length;i++){bars[i]*=.94f;if(bars[i]<4)bars[i]=4;peaks[i]=Math.max(4,peaks[i]-.7f);}
+                }
+                invalidate();postDelayed(this,35);
+            }
+        }};
         SpectrumView(Context c){super(c);for(int i=0;i<bars.length;i++){bars[i]=8;peaks[i]=8;}}
-        void setActive(boolean a){active=a;if(a)post(idle);invalidate();}
+        void setActive(boolean a){active=a;if(a){animStart=System.currentTimeMillis();post(idle);}else{fftData=null;}invalidate();}
         void setFft(byte[] data){
             if(!active||data==null)return;
             fftData=data;
