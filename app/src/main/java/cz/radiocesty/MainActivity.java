@@ -815,12 +815,12 @@ public class MainActivity extends Activity {
         p.addView(action("🔧 AUTOSERVIS",PURPLE,v->searchMap("autoservis")));gap(p,8);
         p.addView(action("⛽ PALIVO",GREEN,v->fuel()));gap(p,8);
         p.addView(action("📅 KALENDÁŘ",ORANGE,v->calendar()));gap(p,8);
-        p.addView(action("🗺 MAPA",PURPLE,v->map()));gap(p,8); p.addView(action("📹 KAMERY",BLUE,v->cameras()));gap(p,8); p.addView(action("🎨 VZHLED APLIKACE",TEAL,v->themeMenu()));content.addView(p);
+        p.addView(action("🗺 MAPA",PURPLE,v->map()));gap(p,8); p.addView(action("📹 KAMERY",BLUE,v->cameras()));gap(p,8); p.addView(action("▶ ZADNÍ VIDEO PRO DĚTI",PINK,v->rearVideo()));gap(p,8); p.addView(action("🎨 VZHLED APLIKACE",TEAL,v->themeMenu()));content.addView(p);
         LinearLayout q=panel();heading(q,"DÁLNIČNÍ ZNÁMKA","Rychlý přístup k oficiálním informacím");
         q.addView(action("🇨🇿 DÁLNIČNÍ ZNÁMKA",TEAL,v->web("https://edalnice.cz/")));content.addView(q);
     }
 
-    void startNavigation(String q){
+    void rearVideo(){\n        try { startActivity(new Intent(this, RearVideoActivity.class)); }\n        catch(Exception e){ Toast.makeText(this,"Přehrávač zadního videa není dostupný.",Toast.LENGTH_SHORT).show(); }\n    }\n\n    void startNavigation(String q){
         q=q==null?"":q.trim();
         if(q.isEmpty()){
             Toast.makeText(this,"Nejdřív řekni nebo napiš cíl.",Toast.LENGTH_SHORT).show();
