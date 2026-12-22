@@ -31,6 +31,8 @@ public class MainActivity extends Activity {
     TextView title, clock, location, temp, condition, hourly, dateLabel, weatherMiniTemp, weatherMiniCondition;
     Bitmap backgroundBitmap;
     static final int REQ_BACKGROUND=909;
+    static final int REQ_VOICE=910;
+    EditText pendingVoiceTarget;
     MediaPlayer player; android.media.audiofx.Visualizer visualizer;
     SpectrumView spectrum;
     WeatherVisualView weatherVisual;
@@ -1040,35 +1042,32 @@ public class MainActivity extends Activity {
     void startNavigation(String q){
         q=q==null?"":q.trim();
         if(q.isEmpty()){
-            Toast.makeText(this,"Nejdřív řekni nebo napiš cíl.",Toast.LENGTH_SHORT).show();
+            Toast.makeText(this,"Nejdřív napiš nebo řekni cíl.",Toast.LENGTH_SHORT).show();
             return;
         }
+        // First try Google Maps turn-by-turn, but do not require a fixed package.
         try{
-            // Google Maps: use turn-by-turn navigation when installed.
+            Intent nav=new Intent(Intent.ACTION_VIEW,Uri.parse("google.navigation:q="+Uri.encode(q)+"&mode=d"));
+            if(nav.resolveActivity(getPackageManager())!=null){ startActivity(nav); return; }
+        }catch(Exception ignored){}
+        // Explicit Google Maps package as a second attempt.
+        try{
             Intent nav=new Intent(Intent.ACTION_VIEW,Uri.parse("google.navigation:q="+Uri.encode(q)+"&mode=d"));
             nav.setPackage("com.google.android.apps.maps");
-            if(nav.resolveActivity(getPackageManager())!=null){
-                startActivity(nav);
-                return;
-            }
+            if(nav.resolveActivity(getPackageManager())!=null){ startActivity(nav); return; }
         }catch(Exception ignored){}
-
-        // Mapy.com: pass the destination as an actual search query.
-        // geo: caused Mapy on some head units to open with an empty search field.
+        // Mapy.com search keeps the destination in the search field.
         try{
-            String url="https://mapy.com/cs/hledani?query="+Uri.encode(q);
-            Intent mapy=new Intent(Intent.ACTION_VIEW,Uri.parse(url));
+            Intent mapy=new Intent(Intent.ACTION_VIEW,Uri.parse("https://mapy.com/cs/hledani?query="+Uri.encode(q)));
             mapy.addCategory(Intent.CATEGORY_BROWSABLE);
-            startActivity(mapy);
-            return;
+            startActivity(mapy); return;
         }catch(Exception ignored){}
-
+        // Generic geo fallback for vendor navigation apps in car head units.
         try{
             Intent geo=new Intent(Intent.ACTION_VIEW,Uri.parse("geo:0,0?q="+Uri.encode(q)));
-            geo.addCategory(Intent.CATEGORY_BROWSABLE);
             startActivity(geo);
         }catch(Exception e){
-            Toast.makeText(this,"Nepodařilo se otevřít mapu pro cíl: "+q,Toast.LENGTH_LONG).show();
+            Toast.makeText(this,"Nepodařilo se otevřít navigaci pro: "+q,Toast.LENGTH_LONG).show();
         }
     }
 
@@ -1081,12 +1080,28 @@ public class MainActivity extends Activity {
     }
 
     void voiceDestination(final EditText target){
+        pendingVoiceTarget=target;
         try{
             if(Build.VERSION.SDK_INT>=23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
                 requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},77);
-                Toast.makeText(this,"Povol mikrofon a potom zkus hlasové zadání znovu.",Toast.LENGTH_LONG).show();
+                Toast.makeText(this,"Povol mikrofon a hlasové zadání se spustí automaticky.",Toast.LENGTH_LONG).show();
                 return;
             }
+            // Prefer the system speech UI. This works on more Android car head units
+            // than a direct SpeechRecognizer service.
+            Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"cs-CZ");
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,"cs-CZ");
+            i.putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE,"cs-CZ");
+            i.putExtra(RecognizerIntent.EXTRA_PROMPT,"Řekni cíl cesty");
+            if(i.resolveActivity(getPackageManager())!=null){
+                startActivityForResult(i,REQ_VOICE);
+                return;
+            }
+        }catch(Exception ignored){}
+        // Fallback to the embedded SpeechRecognizer when the system UI is unavailable.
+        try{
             if(!SpeechRecognizer.isRecognitionAvailable(this)){
                 Toast.makeText(this,"Hlasové rozpoznávání není v této jednotce dostupné.",Toast.LENGTH_LONG).show();
                 return;
@@ -1104,7 +1119,10 @@ public class MainActivity extends Activity {
                 public void onError(int e){Toast.makeText(MainActivity.this,"Hlas se nepodařilo rozpoznat. Zkus to znovu.",Toast.LENGTH_SHORT).show();}
                 public void onResults(Bundle b){
                     ArrayList<String> a=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                    if(a!=null&&!a.isEmpty()){target.setText(a.get(0));target.setSelection(target.length());}
+                    if(a!=null&&!a.isEmpty()&&pendingVoiceTarget!=null){
+                        pendingVoiceTarget.setText(a.get(0));
+                        pendingVoiceTarget.setSelection(pendingVoiceTarget.length());
+                    }
                 }
             });
             Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
@@ -1113,7 +1131,9 @@ public class MainActivity extends Activity {
             i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,"cs-CZ");
             i.putExtra(RecognizerIntent.EXTRA_PROMPT,"Řekni cíl cesty");
             speechRecognizer.startListening(i);
-        }catch(Exception e){Toast.makeText(this,"Hlasové zadávání není na této jednotce dostupné.",Toast.LENGTH_LONG).show();}
+        }catch(Exception e){
+            Toast.makeText(this,"Hlasové zadávání není na této jednotce dostupné.",Toast.LENGTH_LONG).show();
+        }
     }
 
     void toggle(){
@@ -1785,28 +1805,25 @@ public class MainActivity extends Activity {
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
         if(requestCode==REQ_BACKGROUND && resultCode==RESULT_OK && data!=null && data.getData()!=null){
-            Uri uri=data.getData();
             try{
-                if(Build.VERSION.SDK_INT>=19){
-                    getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                }
+                Uri u=data.getData(); getContentResolver().takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                backgroundUri=u.toString(); backgroundBitmap=loadBackground(u); applyTheme();
             }catch(Exception ignored){}
-            new Thread(()->{
-                Bitmap b=decodeBackground(uri);
-                runOnUiThread(()->{
-                    if(b!=null){
-                        if(backgroundBitmap!=null&&!backgroundBitmap.isRecycled())backgroundBitmap.recycle();
-                        backgroundBitmap=b;
-                        getSharedPreferences("kj",0).edit().putString("backgroundUri",uri.toString()).apply();
-                        applyTheme();
-                        Toast.makeText(this,"Pozadí změněno.",Toast.LENGTH_SHORT).show();
-                    }else Toast.makeText(this,"Obrázek se nepodařilo načíst.",Toast.LENGTH_SHORT).show();
-                });
-            }).start();
+        }else if(requestCode==REQ_VOICE && resultCode==RESULT_OK && data!=null && pendingVoiceTarget!=null){
+            ArrayList<String> a=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+            if(a!=null&&!a.isEmpty()){
+                pendingVoiceTarget.setText(a.get(0));
+                pendingVoiceTarget.setSelection(pendingVoiceTarget.length());
+            }
         }
     }
 
-    @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==55 && g!=null && g.length>0 && g[0]==PackageManager.PERMISSION_GRANTED)startLocation();}
+    @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){
+        super.onRequestPermissionsResult(r,p,g);
+        if(r==55 && g!=null && g.length>0 && g[0]==PackageManager.PERMISSION_GRANTED)startLocation();
+        if(r==77 && g!=null && g.length>0 && g[0]==PackageManager.PERMISSION_GRANTED && pendingVoiceTarget!=null)
+            voiceDestination(pendingVoiceTarget);
+    }
     @Override protected void onDestroy(){try{if(lm!=null&&listener!=null)lm.removeUpdates(listener);}catch(Exception ignored){}stop();super.onDestroy();}
 
     class ReorderLayout extends LinearLayout{
