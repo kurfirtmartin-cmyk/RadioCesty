@@ -353,7 +353,7 @@ public class MainActivity extends Activity {
         LinearLayout navCard=panel();
         navCard.setBackground(grad(Color.rgb(13,42,55),Color.rgb(25,20,48),26));
         heading(navCard,"🧭 KAM JEDU?","Navigace je přímo na hlavním displeji autorádia");
-        TextView navTarget=input("Řekni nebo napiš cíl…");
+        EditText navTarget=input("Řekni nebo napiš cíl…");
         navCard.addView(navTarget,new LinearLayout.LayoutParams(-1,dp(62)));
 
         gap(navCard,dp(10));
