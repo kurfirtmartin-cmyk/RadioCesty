@@ -81,20 +81,20 @@ public class MainActivity extends Activity {
         GradientDrawable g;
         if(theme==0){
             g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{Color.argb(232,25,34,45),Color.argb(205,13,19,29)});
-            g.setCornerRadius(dp(22)); g.setStroke(dp(1),Color.argb(70,170,220,235));
+                new int[]{Color.argb(220,28,48,62),Color.argb(175,9,25,38)});
+            g.setCornerRadius(dp(22)); g.setStroke(dp(1),Color.argb(175,66,224,242));
         }else if(theme==1){
             g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{Color.argb(238,48,20,78),Color.argb(215,18,12,38)});
-            g.setCornerRadius(dp(20)); g.setStroke(dp(1),Color.argb(125,170,90,255));
+                new int[]{Color.rgb(42,9,61),Color.rgb(11,4,21)});
+            g.setCornerRadius(dp(19)); g.setStroke(dp(1),Color.rgb(202,35,241));
         }else if(theme==2){
-            g=bg(Color.rgb(13,16,19),9); g.setCornerRadius(dp(9)); g.setStroke(dp(1),Color.rgb(52,58,65));
+            g=bg(Color.rgb(13,16,19),7); g.setStroke(dp(1),Color.rgb(53,59,66));
         }else if(theme==3){
             g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{Color.rgb(55,40,27),Color.rgb(27,21,16)});
-            g.setCornerRadius(dp(14)); g.setStroke(dp(1),Color.rgb(112,82,47));
+                new int[]{Color.rgb(57,40,25),Color.rgb(29,21,14)});
+            g.setCornerRadius(dp(16)); g.setStroke(dp(1),Color.rgb(124,88,48));
         }else{
-            g=bg(Color.rgb(5,7,9),4); g.setCornerRadius(dp(4)); g.setStroke(dp(1),Color.rgb(82,86,92));
+            g=bg(Color.rgb(5,6,8),3); g.setStroke(dp(1),Color.rgb(93,30,38));
         }
         x.setBackground(g);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
@@ -188,81 +188,98 @@ public class MainActivity extends Activity {
     }
 
     int themeCard(){
-        if(theme==0)return Color.rgb(25,31,38);
-        if(theme==1)return Color.rgb(31,24,44);
-        if(theme==2)return Color.rgb(20,23,27);
-        if(theme==3)return Color.rgb(39,31,24);
-        return Color.rgb(12,14,17);
+        if(theme==0)return Color.rgb(25,34,43);
+        if(theme==1)return Color.rgb(17,10,29);
+        if(theme==2)return Color.rgb(16,19,22);
+        if(theme==3)return Color.rgb(48,34,21);
+        return Color.rgb(5,7,9);
     }
     int themeBg(){
-        if(theme==0)return Color.rgb(7,11,15);
-        if(theme==1)return Color.rgb(13,9,20);
-        if(theme==2)return Color.rgb(5,7,9);
-        if(theme==3)return Color.rgb(16,13,10);
-        return Color.rgb(2,3,5);
+        if(theme==0)return Color.rgb(6,16,24);
+        if(theme==1)return Color.rgb(7,3,14);
+        if(theme==2)return Color.rgb(7,9,11);
+        if(theme==3)return Color.rgb(24,16,10);
+        return Color.rgb(0,1,2);
     }
-    int themeRadius(){return theme==0?18:theme==1?16:theme==2?10:theme==3?12:5;}
-    int themePanelPadding(){return theme==0?18:theme==1?18:theme==2?16:theme==3?16:13;}
-    int themeActionHeight(){return theme==0?58:theme==1?58:theme==2?54:theme==3?56:50;}
-    float themeHeadingSize(){return theme==0?26:theme==1?27:theme==2?24:theme==3?25:22;}
+    int themeRadius(){return theme==0?22:theme==1?18:theme==2?7:theme==3?16:3;}
+    int themePanelPadding(){return theme==0?20:theme==1?19:theme==2?15:18:12;}
+    int themeActionHeight(){return theme==0?60:theme==1?58:theme==2?52:58:48;}
+    float themeHeadingSize(){return theme==0?27:theme==1?28:theme==2?23:26:22;}
     float themeSubSize(){return 14;}
-    int themeActionRadius(){return theme==0?14:theme==1?14:theme==2?8:theme==3?10:3;}
+    int themeActionRadius(){return theme==0?16:theme==1?13:theme==2?5:12:2;}
 
     GradientDrawable themeWindowGradient(int variant,int radius){
         int[][] palettes;
-        if(theme==0){
-            palettes=new int[][]{{18,46,61},{22,31,48},{18,43,51},{29,22,55},{20,55,48},{18,39,55},{38,29,60},{24,58,50},{22,53,48},{39,28,65},{14,54,74},{19,43,60},{14,25,38},{15,28,43}};
-        }else if(theme==1){
-            palettes=new int[][]{{72,25,105},{85,24,76},{52,22,84},{69,24,104},{40,72,86},{62,25,98},{93,28,110},{40,84,86},{75,29,100},{92,24,116},{31,70,102},{45,32,88},{56,23,76},{48,24,74}};
-        }else if(theme==2){
-            palettes=new int[][]{{20,27,32},{27,29,34},{18,24,28},{25,28,31},{22,31,28},{24,27,31},{31,32,36},{26,31,29},{28,31,29},{30,29,34},{19,31,39},{24,29,34},{15,18,21},{17,20,24}};
-        }else if(theme==3){
-            palettes=new int[][]{{73,50,31},{65,42,29},{55,43,31},{70,47,29},{49,67,48},{61,45,29},{78,50,31},{51,70,50},{61,55,36},{73,48,30},{40,65,61},{49,53,43},{48,34,24},{45,34,25}};
-        }else{
-            palettes=new int[][]{{10,13,16},{12,14,17},{9,12,15},{13,14,17},{10,16,15},{12,14,16},{17,17,19},{12,16,15},{13,16,15},{16,15,18},{9,18,23},{12,15,18},{7,9,11},{8,10,12}};
+        if(theme==0){ // GLASS — frosted cyan/blue glass
+            palettes=new int[][]{{18,52,68},{23,35,58},{17,58,66},{38,28,69},{20,65,57},{18,47,70},{48,33,78},{24,69,62},{20,55,69},{48,30,82},{16,66,86},{23,51,70},{12,31,46},{16,38,53}};
+        }else if(theme==1){ // NEON — black base + purple/magenta/cyan glow
+            palettes=new int[][]{{73,18,119},{116,14,92},{40,20,104},{105,18,129},{18,76,105},{83,16,120},{139,18,116},{16,91,105},{101,20,129},{142,16,122},{20,69,118},{55,22,101},{63,12,74},{74,15,93}};
+        }else if(theme==2){ // STEALTH — industrial graphite
+            palettes=new int[][]{{19,23,27},{25,28,32},{16,20,24},{29,31,34},{21,27,25},{24,26,30},{34,35,38},{25,30,28},{28,31,32},{34,31,36},{20,32,40},{27,30,34},{14,17,20},{18,21,24}};
+        }else if(theme==3){ // ROAD TRIP — warm road-trip dashboard
+            palettes=new int[][]{{82,52,28},{72,44,27},{58,47,29},{78,50,27},{48,72,48},{67,49,28},{92,56,30},{49,77,52},{69,61,37},{87,53,28},{41,72,67},{54,59,46},{54,37,23},{49,37,25}};
+        }else{ // BLACK EDITION — black, white, red accent
+            palettes=new int[][]{{9,10,12},{12,13,16},{7,9,11},{15,15,18},{10,16,15},{12,13,16},{20,19,21},{11,16,16},{14,16,17},{18,16,19},{8,18,22},{13,15,18},{5,6,8},{7,8,10}};
         }
         int v=Math.max(0,Math.min(variant,palettes.length-1));
         int[] a=palettes[v];
         int[] b;
-        if(theme==0)b=new int[]{24,18,48};
-        else if(theme==1)b=new int[]{31,10,55};
+        if(theme==0)b=new int[]{25,19,58};
+        else if(theme==1)b=new int[]{24,4,50};
         else if(theme==2)b=new int[]{7,9,11};
-        else if(theme==3)b=new int[]{39,27,17};
-        else b=new int[]{3,4,6};
+        else if(theme==3)b=new int[]{48,31,17};
+        else b=new int[]{2,3,5};
         GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
             new int[]{Color.rgb(a[0],a[1],a[2]),Color.rgb(b[0],b[1],b[2])});
         g.setCornerRadius(dp(radius));
-        int stroke=theme==0?Color.argb(95,75,210,210):theme==1?Color.argb(145,190,75,255):theme==2?Color.rgb(55,61,67):theme==3?Color.rgb(130,92,52):Color.rgb(75,78,82);
-        g.setStroke(dp(1),stroke);
+        int stroke;
+        if(theme==0) stroke=Color.argb(150,55,235,255);
+        else if(theme==1) stroke=(variant%3==0)?Color.rgb(224,40,255):(variant%3==1?Color.rgb(255,32,145):Color.rgb(35,226,255));
+        else if(theme==2) stroke=Color.rgb(66,72,80);
+        else if(theme==3) stroke=Color.rgb(150,104,57);
+        else stroke=(variant%4==0)?Color.rgb(178,35,48):Color.rgb(67,71,77);
+        g.setStroke(dp(theme==1?1:1),stroke);
         return g;
     }
 
     GradientDrawable themePanelDrawable(){
         GradientDrawable g;
         if(theme==0){
-            g=bg(Color.rgb(20,26,33),18);
-            g.setStroke(1,Color.rgb(43,54,65));
+            g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{Color.argb(190,33,49,63),Color.argb(150,8,25,38)});
+            g.setCornerRadius(dp(22)); g.setStroke(dp(1),Color.argb(160,70,230,245));
         }else if(theme==1){
-            g=bg(Color.rgb(26,18,38),16);
-            g.setStroke(1,Color.rgb(78,57,103));
+            g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{Color.rgb(34,8,50),Color.rgb(9,4,18)});
+            g.setCornerRadius(dp(18)); g.setStroke(dp(1),Color.rgb(208,38,245));
         }else if(theme==2){
-            g=bg(Color.rgb(15,18,22),10);
-            g.setStroke(1,Color.rgb(49,54,61));
+            g=bg(Color.rgb(13,16,19),7); g.setStroke(dp(1),Color.rgb(57,63,70));
         }else if(theme==3){
-            g=bg(Color.rgb(28,23,18),12);
-            g.setStroke(1,Color.rgb(91,69,44));
+            g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{Color.rgb(56,40,25),Color.rgb(28,20,13)});
+            g.setCornerRadius(dp(16)); g.setStroke(dp(1),Color.rgb(133,94,50));
         }else{
-            g=bg(Color.rgb(8,10,12),5);
-            g.setStroke(1,Color.rgb(67,70,75));
+            g=bg(Color.rgb(4,5,7),3); g.setStroke(dp(1),Color.rgb(92,30,38));
         }
         return g;
     }
 
     GradientDrawable themeActionDrawable(int color){
         GradientDrawable g;
-        int fill=theme==0?Color.rgb(31,39,48):theme==1?Color.rgb(42,27,55):theme==2?Color.rgb(25,29,34):theme==3?Color.rgb(45,34,24):Color.rgb(15,17,20);
+        int fill;
+        if(theme==0) fill=Color.rgb(31,47,60);
+        else if(theme==1) fill=Color.rgb(27,11,39);
+        else if(theme==2) fill=Color.rgb(23,27,31);
+        else if(theme==3) fill=Color.rgb(48,36,24);
+        else fill=Color.rgb(10,11,13);
         g=bg(fill,themeActionRadius());
-        g.setStroke(theme==0?1:1,blend(color,fill));
+        int stroke;
+        if(theme==0) stroke=blend(color,Color.rgb(40,70,80));
+        else if(theme==1) stroke=(Color.red(color)>180)?Color.rgb(255,38,170):Color.rgb(132,48,255);
+        else if(theme==2) stroke=Color.rgb(70,77,85);
+        else if(theme==3) stroke=blend(color,Color.rgb(90,65,40));
+        else stroke=Color.red(color)>150?Color.rgb(155,35,45):Color.rgb(65,68,73);
+        g.setStroke(dp(1),stroke);
         return g;
     }
 
