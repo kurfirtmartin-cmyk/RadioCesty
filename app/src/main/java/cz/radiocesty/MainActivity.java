@@ -262,14 +262,14 @@ public class MainActivity extends Activity {
         int[] cols={TEAL,PURPLE,BLUE,ORANGE,PINK};
         View.OnClickListener[] ls={v->home(),v->radio(),v->weather(),v->transport(),v->more()};
         for(int i=0;i<n.length;i++){
-            TextView b=tv(n[i],12,cols[i]);
+            TextView b=tv(n[i],15,cols[i]);
             b.setGravity(Gravity.CENTER);
             b.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));
-            b.setPadding(dp(17),0,dp(17),0);
-            b.setMinHeight(dp(40));
+            b.setPadding(dp(22),0,dp(22),0);
+            b.setMinHeight(dp(54));
             b.setBackground(bg(Color.argb(28,255,255,255),99));
             b.setOnClickListener(ls[i]);
-            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,dp(40));
+            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,dp(54));
             if(i>0)bp.setMargins(dp(8),0,0,0);
             nav.addView(b,bp);
         }
@@ -349,6 +349,29 @@ public class MainActivity extends Activity {
         hero.addView(hi);
         content.addView(hero);
 
+        // PROMINENT CAR NAVIGATION CARD — voice destination + route on the main dashboard.
+        LinearLayout navCard=panel();
+        navCard.setBackground(grad(Color.rgb(13,42,55),Color.rgb(25,20,48),26));
+        heading(navCard,"🧭 KAM JEDU?","Navigace je přímo na hlavním displeji autorádia");
+        TextView navTarget=input("Řekni nebo napiš cíl…");
+        navCard.addView(navTarget,new LinearLayout.LayoutParams(-1,dp(62)));
+
+        gap(navCard,dp(10));
+        LinearLayout navRow=new LinearLayout(this);
+        TextView navVoice=action("🎙 ŘÍCT CÍL",PURPLE,v->voiceDestination(navTarget));
+        LinearLayout.LayoutParams nvp=new LinearLayout.LayoutParams(0,dp(76),1);
+        navRow.addView(navVoice,nvp);
+        TextView navGo=action("🧭 NAVIGOVAT",TEAL,v->startNavigation(navTarget.getText().toString().trim()));
+        LinearLayout.LayoutParams ngp=new LinearLayout.LayoutParams(0,dp(76),1);
+        ngp.setMargins(dp(9),0,0,0);
+        navRow.addView(navGo,ngp);
+        navCard.addView(navRow);
+
+        TextView navHint=tv("Hlasem řekni třeba „Ostrava hlavní nádraží“ → potom stiskni NAVIGOVAT.",13,MUTED);
+        navHint.setPadding(dp(4),dp(8),dp(4),0);
+        navCard.addView(navHint);
+        content.addView(navCard);
+
         LinearLayout dash=panel();
         dash.setBackground(grad(Color.rgb(15,35,48),Color.rgb(27,20,45),24));
         heading(dash,"RYCHLÁ PALUBNÍ DATA","Aktuálně z GPS autorádia");
@@ -408,7 +431,7 @@ public class MainActivity extends Activity {
         View.OnClickListener[] ql={v->searchMap("parkoviště"),v->aroundMe(),v->fuel(),v->cameras(),v->trips(),v->emergency(),v->searchMap("autoservis"),v->searchMap("odpočívadlo")};
         for(int row=0;row<q.length;row+=2){
             LinearLayout rr=new LinearLayout(this);
-            for(int col=0;col<2;col++){int k=row+col;TextView b=action(q[k],qc[k],ql[k]);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,dp(68),1);if(col>0)bp.setMargins(dp(8),0,0,0);rr.addView(b,bp);}
+            for(int col=0;col<2;col++){int k=row+col;TextView b=action(q[k],qc[k],ql[k]);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,dp(78),1);if(col>0)bp.setMargins(dp(8),0,0,0);rr.addView(b,bp);}
             if(row>0)rr.setPadding(0,dp(8),0,0);quick.addView(rr);
         }
         content.addView(quick);
@@ -593,7 +616,7 @@ public class MainActivity extends Activity {
         gap(p,8);
         LinearLayout vr=new LinearLayout(this);
         TextView voice=action("🎙  ŘÍCT CÍL",PURPLE,v->voiceDestination(to));
-        TextView search=action("🧭  VYHLEDAT TRASU",TEAL,v->{String q=to.getText().toString().trim();searchMap(q.isEmpty()?"Ostrava":q);});
+        TextView search=action("🧭  VYHLEDAT TRASU",TEAL,v->startNavigation(to.getText().toString().trim()));
         vr.addView(voice,new LinearLayout.LayoutParams(0,68,1));
         LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,68,1);sp.setMargins(8,0,0,0);vr.addView(search,sp);
         p.addView(vr);
@@ -608,12 +631,14 @@ public class MainActivity extends Activity {
     void roadToolsHome(){
         LinearLayout p=panel();heading(p,"NA CESTÁCH","Všechny důležité nástroje přehledně pod sebou");
         String[] n={
-            "🅿 PARKOVÁNÍ","☕ ODPOČÍVADLA","🚨 POMOC","🏔 VÝLETY",
+            "🧭 NAVIGACE","🎙 HLASOVÉ CÍLE","🅿 PARKOVÁNÍ","☕ ODPOČÍVADLA","🚨 POMOC","🏔 VÝLETY",
             "📹 KAMERY","📍 KOLEM MĚ","🔧 AUTOSERVIS","⛽ PALIVO",
             "📅 KALENDÁŘ","🗺 MAPA","🎨 VZHLED","🇨🇿 ZNÁMKA"
         };
-        int[] co={BLUE,GREEN,PINK,ORANGE,BLUE,TEAL,PURPLE,GREEN,ORANGE,PURPLE,TEAL,PINK};
+        int[] co={TEAL,PURPLE,BLUE,GREEN,PINK,ORANGE,BLUE,TEAL,PURPLE,GREEN,ORANGE,PURPLE,TEAL,PINK};
         View.OnClickListener[] ls={
+            v->routeDialog(),
+            v->routeDialog(),
             v->searchMap("parkoviště"),
             v->searchMap("odpočívadlo"),
             v->emergency(),
@@ -629,7 +654,7 @@ public class MainActivity extends Activity {
         };
         for(int i=0;i<n.length;i++){
             TextView b=action(n[i],co[i],ls[i]);
-            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,58);
+            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,68);
             if(i>0) bp.setMargins(0,7,0,0);
             p.addView(b,bp);
         }
@@ -792,6 +817,33 @@ public class MainActivity extends Activity {
         p.addView(action("🗺 MAPA",PURPLE,v->map()));gap(p,8); p.addView(action("📹 KAMERY",BLUE,v->cameras()));gap(p,8); p.addView(action("🎨 VZHLED APLIKACE",TEAL,v->themeMenu()));content.addView(p);
         LinearLayout q=panel();heading(q,"DÁLNIČNÍ ZNÁMKA","Rychlý přístup k oficiálním informacím");
         q.addView(action("🇨🇿 DÁLNIČNÍ ZNÁMKA",TEAL,v->web("https://edalnice.cz/")));content.addView(q);
+    }
+
+    void startNavigation(String q){
+        q=q==null?"":q.trim();
+        if(q.isEmpty()){
+            Toast.makeText(this,"Nejdřív řekni nebo napiš cíl.",Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try{
+            // Prefer a real turn-by-turn navigation intent when Google Maps is available.
+            Intent nav=new Intent(Intent.ACTION_VIEW,Uri.parse("google.navigation:q="+Uri.encode(q)+"&mode=d"));
+            nav.setPackage("com.google.android.apps.maps");
+            if(nav.resolveActivity(getPackageManager())!=null){
+                startActivity(nav);
+                return;
+            }
+        }catch(Exception ignored){}
+        try{
+            Intent geo=new Intent(Intent.ACTION_VIEW,Uri.parse("geo:0,0?q="+Uri.encode(q)));
+            geo.addCategory(Intent.CATEGORY_BROWSABLE);
+            startActivity(geo);
+        }catch(Exception e){
+            // Final fallback: open the destination in the web map.
+            try{
+                startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://mapy.com/cs/zakladni?source=coor&id=0&x="+lon+"&y="+lat+"&z=14&route="+Uri.encode(q))));
+            }catch(Exception ignored){}
+        }
     }
 
     void routeDialog(){
