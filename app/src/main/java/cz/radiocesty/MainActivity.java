@@ -820,7 +820,12 @@ public class MainActivity extends Activity {
         q.addView(action("🇨🇿 DÁLNIČNÍ ZNÁMKA",TEAL,v->web("https://edalnice.cz/")));content.addView(q);
     }
 
-    void rearVideo(){\n        try { startActivity(new Intent(this, RearVideoActivity.class)); }\n        catch(Exception e){ Toast.makeText(this,"Přehrávač zadního videa není dostupný.",Toast.LENGTH_SHORT).show(); }\n    }\n\n    void startNavigation(String q){
+    void rearVideo(){
+        try { startActivity(new Intent(this, RearVideoActivity.class)); }
+        catch(Exception e){ Toast.makeText(this,"Přehrávač zadního videa není dostupný.",Toast.LENGTH_SHORT).show(); }
+    }
+
+    void startNavigation(String q){
         q=q==null?"":q.trim();
         if(q.isEmpty()){
             Toast.makeText(this,"Nejdřív řekni nebo napiš cíl.",Toast.LENGTH_SHORT).show();
