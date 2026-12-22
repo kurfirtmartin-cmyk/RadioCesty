@@ -205,6 +205,35 @@ public class MainActivity extends Activity {
     float themeSubSize(){return 14;}
     int themeActionRadius(){return theme==0?14:theme==1?14:theme==2?8:theme==3?10:3;}
 
+    GradientDrawable themeWindowGradient(int variant,int radius){
+        int[][] palettes;
+        if(theme==0){
+            palettes=new int[][]{{18,46,61},{22,31,48},{18,43,51},{29,22,55},{20,55,48},{18,39,55},{38,29,60},{24,58,50},{22,53,48},{39,28,65},{14,54,74},{19,43,60},{14,25,38},{15,28,43}};
+        }else if(theme==1){
+            palettes=new int[][]{{72,25,105},{85,24,76},{52,22,84},{69,24,104},{40,72,86},{62,25,98},{93,28,110},{40,84,86},{75,29,100},{92,24,116},{31,70,102},{45,32,88},{56,23,76},{48,24,74}};
+        }else if(theme==2){
+            palettes=new int[][]{{20,27,32},{27,29,34},{18,24,28},{25,28,31},{22,31,28},{24,27,31},{31,32,36},{26,31,29},{28,31,29},{30,29,34},{19,31,39},{24,29,34},{15,18,21},{17,20,24}};
+        }else if(theme==3){
+            palettes=new int[][]{{73,50,31},{65,42,29},{55,43,31},{70,47,29},{49,67,48},{61,45,29},{78,50,31},{51,70,50},{61,55,36},{73,48,30},{40,65,61},{49,53,43},{48,34,24},{45,34,25}};
+        }else{
+            palettes=new int[][]{{10,13,16},{12,14,17},{9,12,15},{13,14,17},{10,16,15},{12,14,16},{17,17,19},{12,16,15},{13,16,15},{16,15,18},{9,18,23},{12,15,18},{7,9,11},{8,10,12}};
+        }
+        int v=Math.max(0,Math.min(variant,palettes.length-1));
+        int[] a=palettes[v];
+        int[] b;
+        if(theme==0)b=new int[]{24,18,48};
+        else if(theme==1)b=new int[]{31,10,55};
+        else if(theme==2)b=new int[]{7,9,11};
+        else if(theme==3)b=new int[]{39,27,17};
+        else b=new int[]{3,4,6};
+        GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            new int[]{Color.rgb(a[0],a[1],a[2]),Color.rgb(b[0],b[1],b[2])});
+        g.setCornerRadius(dp(radius));
+        int stroke=theme==0?Color.argb(95,75,210,210):theme==1?Color.argb(145,190,75,255):theme==2?Color.rgb(55,61,67):theme==3?Color.rgb(130,92,52):Color.rgb(75,78,82);
+        g.setStroke(dp(1),stroke);
+        return g;
+    }
+
     GradientDrawable themePanelDrawable(){
         GradientDrawable g;
         if(theme==0){
@@ -458,7 +487,7 @@ public class MainActivity extends Activity {
 
         // PROMINENT CAR NAVIGATION CARD — voice destination + route on the main dashboard.
         LinearLayout navCard=panel();
-        navCard.setBackground(grad(Color.rgb(13,42,55),Color.rgb(25,20,48),26));
+        navCard.setBackground(themeWindowGradient(0,26));
         heading(navCard,"🧭 KAM JEDU?","Navigace je přímo na hlavním displeji autorádia");
         EditText navTarget=input("Řekni nebo napiš cíl…");
         navCard.addView(navTarget,new LinearLayout.LayoutParams(-1,dp(62)));
@@ -480,7 +509,7 @@ public class MainActivity extends Activity {
         content.addView(navCard);
 
         LinearLayout videoCard=panel();
-        videoCard.setBackground(grad(Color.rgb(38,20,45),Color.rgb(15,28,43),26));
+        videoCard.setBackground(themeWindowGradient(1,26));
         heading(videoCard,"▶ VIDEO","Videa z USB / SD / úložiště, YouTube a VLC");
         LinearLayout videoRow=new LinearLayout(this);
         TextView videoBtn=action("VIDEO",PINK,v->rearVideo());
@@ -498,7 +527,7 @@ public class MainActivity extends Activity {
         content.addView(videoCard);
 
         LinearLayout dash=panel();
-        dash.setBackground(grad(Color.rgb(15,35,48),Color.rgb(27,20,45),24));
+        dash.setBackground(themeWindowGradient(2,24));
         heading(dash,"RYCHLÁ PALUBNÍ DATA","Aktuálně z GPS autorádia");
         LinearLayout dr=new LinearLayout(this);
         TextView ds=statCard("—","km/h",TEAL); dr.addView(ds,new LinearLayout.LayoutParams(0,82,1));
@@ -513,7 +542,7 @@ public class MainActivity extends Activity {
         content.addView(dash);
 
         LinearLayout radio=panel();
-        radio.setBackground(grad(Color.rgb(29,23,48),Color.rgb(10,31,43),24));
+        radio.setBackground(themeWindowGradient(3,24));
         LinearLayout rh=new LinearLayout(this);rh.setGravity(Gravity.CENTER_VERTICAL);
         TextView rt=label("RÁDIO • ŽIVĚ");rt.setTextColor(PURPLE);rh.addView(rt,new LinearLayout.LayoutParams(0,-2,1));
         rh.addView(tv(playing?"● HRAJE":"○ PŘIPRAVENO",11,playing?TEAL:MUTED));
@@ -527,7 +556,7 @@ public class MainActivity extends Activity {
         radio.addView(stations);content.addView(radio);
 
         LinearLayout fmCard=panel();
-        fmCard.setBackground(grad(Color.rgb(20,48,42),Color.rgb(18,30,45),24));
+        fmCard.setBackground(themeWindowGradient(4,24));
         heading(fmCard,"FM RÁDIO","Vestavěný tuner autorádia • ovládání přes systémové FM rádio");
         TextView fmInfo=tv("📻 Pozemní FM • 87,5–108 MHz",18,TEXT);
         fmInfo.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));
@@ -539,7 +568,7 @@ public class MainActivity extends Activity {
         content.addView(fmCard);
 
         LinearLayout driveCard=panel();
-        driveCard.setBackground(grad(Color.rgb(17,35,48),Color.rgb(28,18,42),24));
+        driveCard.setBackground(themeWindowGradient(5,24));
         heading(driveCard,"JÍZDA • SMART ROADSTER","Palubní displej z GPS • bez OBD a bez propojení s autem");
         TextView driveOpen=action("🚗  OTEVŘÍT PALUBNÍ DISPLEJ",ORANGE,v->driveDashboard());
         driveOpen.setMinHeight(dp(78));
@@ -571,7 +600,7 @@ public class MainActivity extends Activity {
     }
 
     void radioHome(){
-        LinearLayout p=panel();p.setBackground(grad(Color.rgb(35,25,55),Color.rgb(20,34,48),26));
+        LinearLayout p=panel();p.setBackground(themeWindowGradient(6,26));
         LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);
         TextView a=label("RÁDIO • ŽIVĚ");a.setTextColor(PURPLE);top.addView(a,new LinearLayout.LayoutParams(0,-2,1));
         TextView st=tv(playing?"● HRAJE":"○ PŘIPRAVENO",12,playing?TEAL:MUTED);st.setTypeface(null,1);top.addView(st);p.addView(top);
@@ -585,7 +614,7 @@ public class MainActivity extends Activity {
     }
 
     void fuelHome(){
-        LinearLayout p=panel();p.setBackground(grad(Color.rgb(24,52,42),Color.rgb(25,34,48),26));
+        LinearLayout p=panel();p.setBackground(themeWindowGradient(7,26));
         heading(p,"mBENZIN","Ceny benzínu a nafty podle místa");
         TextView info=tv("⛽  Rychle zjistit cenu paliva v okolí",17,TEXT);info.setTypeface(null,1);p.addView(info);
         gap(p,8);
@@ -834,7 +863,7 @@ public class MainActivity extends Activity {
         clear("RÁDIO");
 
         LinearLayout fm=panel();
-        fm.setBackground(grad(Color.rgb(20,48,42),Color.rgb(18,30,45),28));
+        fm.setBackground(themeWindowGradient(8,28));
         heading(fm,"FM RÁDIO","Vestavěný FM tuner autorádia");
         TextView fi=tv("Pozemní FM • 87,5–108 MHz • RDS podle jednotky",17,TEXT);
         fi.setTypeface(null,1); fm.addView(fi); gap(fm,8);
@@ -844,7 +873,7 @@ public class MainActivity extends Activity {
         fh.setPadding(0,10,0,0); fm.addView(fh);
         content.addView(fm);
 
-        LinearLayout p=panel();p.setBackground(grad(Color.rgb(41,25,61),Color.rgb(18,35,52),28));
+        LinearLayout p=panel();p.setBackground(themeWindowGradient(9,28));
         TextView l=label("ŽIVÉ INTERNETOVÉ RÁDIO");l.setTextColor(PURPLE);p.addView(l);
         TextView n=tv(names[station],48,TEXT);n.setTypeface(null,1);n.setGravity(Gravity.CENTER);n.setMaxLines(1);p.addView(n);
         TextView s=tv(subs[station],16,MUTED);s.setGravity(Gravity.CENTER);p.addView(s);
@@ -882,7 +911,7 @@ public class MainActivity extends Activity {
         content.addView(scene,new LinearLayout.LayoutParams(-1,470));
         weatherScene=scene;
 
-        LinearLayout hero=panel();hero.setPadding(18,16,18,16);hero.setBackground(grad(Color.rgb(8,31,49),Color.rgb(12,65,91),28));
+        LinearLayout hero=panel();hero.setPadding(18,16,18,16);hero.setBackground(themeWindowGradient(10,28));
         LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);
         TextView place=tv("●  Ostrava",22,TEXT);place.setTypeface(null,1);top.addView(place,new LinearLayout.LayoutParams(0,54,1));
         TextView status=tv("AKTUÁLNĚ",11,TEAL);status.setGravity(Gravity.RIGHT);status.setTypeface(null,1);top.addView(status);hero.addView(top);
@@ -895,7 +924,7 @@ public class MainActivity extends Activity {
         stats.addView(statChip("💨  Vítr","— km/h",TEAL));gap(stats,5);stats.addView(statChip("💧  Vlhkost","— %",BLUE));gap(stats,5);stats.addView(statChip("◉  Tlak","1018 hPa",PURPLE));gap(stats,5);stats.addView(statChip("☂  Srážky","— %",ORANGE));
         main.addView(stats,new LinearLayout.LayoutParams(0,145,1));hero.addView(main);
 
-        LinearLayout hours=panel();hours.setPadding(14,14,14,14);hours.setBackground(grad(Color.rgb(13,28,43),Color.rgb(20,40,58),24));
+        LinearLayout hours=panel();hours.setPadding(14,14,14,14);hours.setBackground(themeWindowGradient(11,24));
         heading(hours,"DNES","Hodinová předpověď");hourly=tv("Načítám…",15,TEXT);hourly.setTypeface(null,1);hourly.setLineSpacing(1.0f,1.05f);hours.addView(hourly);
         content.addView(hero);content.addView(hours);
 
@@ -1238,7 +1267,7 @@ public class MainActivity extends Activity {
         content.addView(carPicker);
 
         FrameLayout hero=new FrameLayout(this);
-        hero.setBackground(grad(Color.rgb(5,9,14),Color.rgb(24,14,32),26));
+        hero.setBackground(themeWindowGradient(12,26));
         FrameLayout.LayoutParams carLp=new FrameLayout.LayoutParams(-1,dp(520));
         carLp.gravity=Gravity.TOP;
         hero.addView(car,carLp);
@@ -1432,7 +1461,7 @@ public class MainActivity extends Activity {
             // The car photo is intentionally cropped and used as a full-screen background.
             setScaleType(ImageView.ScaleType.CENTER_CROP);
             setAdjustViewBounds(false);
-            setBackground(grad(Color.rgb(8,13,20),Color.rgb(24,16,36),22));
+            setBackground(themeWindowGradient(13,22));
             setPadding(0,0,0,0);
         }
 
@@ -1873,7 +1902,13 @@ public class MainActivity extends Activity {
             float bw=bmp.getWidth()*scale,bh=bmp.getHeight()*scale;
             float l=(w-bw)/2f,t=(h-bh)/2f;
             c.drawBitmap(bmp,null,new RectF(l,t,l+bw,t+bh),paint);
-            paint.setColor(Color.argb(95,0,0,0));
+            int overlay;
+            if(theme==0)overlay=Color.argb(92,5,20,28);
+            else if(theme==1)overlay=Color.argb(105,35,5,50);
+            else if(theme==2)overlay=Color.argb(125,0,0,0);
+            else if(theme==3)overlay=Color.argb(88,35,18,5);
+            else overlay=Color.argb(135,0,0,0);
+            paint.setColor(overlay);
             c.drawRect(0,0,w,h,paint);
         }
         public void setAlpha(int a){paint.setAlpha(a);}
