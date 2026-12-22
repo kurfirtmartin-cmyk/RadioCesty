@@ -202,11 +202,11 @@ public class MainActivity extends Activity {
         return Color.rgb(0,1,2);
     }
     int themeRadius(){return theme==0?22:theme==1?18:theme==2?7:theme==3?16:3;}
-    int themePanelPadding(){return theme==0?20:theme==1?19:theme==2?15:18:12;}
-    int themeActionHeight(){return theme==0?60:theme==1?58:theme==2?52:58:48;}
-    float themeHeadingSize(){return theme==0?27:theme==1?28:theme==2?23:26:22;}
+    int themePanelPadding(){return theme==0?20:(theme==1?19:(theme==2?15:(theme==3?18:12)));}
+    int themeActionHeight(){return theme==0?60:(theme==1?58:(theme==2?52:(theme==3?58:48)));}
+    float themeHeadingSize(){return theme==0?27:(theme==1?28:(theme==2?23:(theme==3?26:22)));}
     float themeSubSize(){return 14;}
-    int themeActionRadius(){return theme==0?16:theme==1?13:theme==2?5:12:2;}
+    int themeActionRadius(){return theme==0?16:(theme==1?13:(theme==2?5:(theme==3?12:2)));}
 
     GradientDrawable themeWindowGradient(int variant,int radius){
         int[][] palettes;
