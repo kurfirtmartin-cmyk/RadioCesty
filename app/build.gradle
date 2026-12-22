@@ -5,10 +5,10 @@ android {
     compileSdk 35
 
     defaultConfig {
-        applicationId 'cz.radiocesty'
+        applicationId 'cz.radiocesty.v179'
         minSdk 26
         targetSdk 35
-        versionCode 16
-        versionName '12.0'
+        versionCode 179
+        versionName '12.0-v179'
     }
 }
