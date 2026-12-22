@@ -827,7 +827,7 @@ public class MainActivity extends Activity {
             return;
         }
         try{
-            // Prefer a real turn-by-turn navigation intent when Google Maps is available.
+            // Google Maps: use turn-by-turn navigation when installed.
             Intent nav=new Intent(Intent.ACTION_VIEW,Uri.parse("google.navigation:q="+Uri.encode(q)+"&mode=d"));
             nav.setPackage("com.google.android.apps.maps");
             if(nav.resolveActivity(getPackageManager())!=null){
@@ -835,15 +835,23 @@ public class MainActivity extends Activity {
                 return;
             }
         }catch(Exception ignored){}
+
+        // Mapy.com: pass the destination as an actual search query.
+        // geo: caused Mapy on some head units to open with an empty search field.
+        try{
+            String url="https://mapy.com/cs/hledani?query="+Uri.encode(q);
+            Intent mapy=new Intent(Intent.ACTION_VIEW,Uri.parse(url));
+            mapy.addCategory(Intent.CATEGORY_BROWSABLE);
+            startActivity(mapy);
+            return;
+        }catch(Exception ignored){}
+
         try{
             Intent geo=new Intent(Intent.ACTION_VIEW,Uri.parse("geo:0,0?q="+Uri.encode(q)));
             geo.addCategory(Intent.CATEGORY_BROWSABLE);
             startActivity(geo);
         }catch(Exception e){
-            // Final fallback: open the destination in the web map.
-            try{
-                startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://mapy.com/cs/zakladni?source=coor&id=0&x="+lon+"&y="+lat+"&z=14&route="+Uri.encode(q))));
-            }catch(Exception ignored){}
+            Toast.makeText(this,"Nepodařilo se otevřít mapu pro cíl: "+q,Toast.LENGTH_LONG).show();
         }
     }
 
