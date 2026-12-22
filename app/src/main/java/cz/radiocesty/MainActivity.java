@@ -154,6 +154,9 @@ public class MainActivity extends Activity {
         loadSavedBackground();
         applyTheme();
         home();
+        // Start weather immediately from the last known/default position.
+        // Do not wait for GPS: on car head units the GPS fix can arrive late.
+        weatherFetch(lat,lon);
         startLocation();
         tick();
     }
@@ -1185,26 +1188,76 @@ public class MainActivity extends Activity {
     void weatherFetch(double la,double lo){
         lastWeatherFetchMs=System.currentTimeMillis(); lastWeatherLat=la; lastWeatherLon=lo;
         new Thread(()->{
+            HttpURLConnection c=null;
             try{
-                String u="https://api.open-meteo.com/v1/forecast?latitude="+la+"&longitude="+lo+"&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m&hourly=temperature_2m,precipitation_probability,weather_code&forecast_days=2&timezone=auto";
-                HttpURLConnection c=(HttpURLConnection)new URL(u).openConnection();c.setConnectTimeout(8000);c.setReadTimeout(8000);
-                BufferedReader br=new BufferedReader(new InputStreamReader(c.getInputStream()));StringBuilder sb=new StringBuilder();String z;while((z=br.readLine())!=null)sb.append(z);
-                JSONObject o=new JSONObject(sb.toString()),cur=o.getJSONObject("current"),hr=o.getJSONObject("hourly");
-                double t=cur.getDouble("temperature_2m"),ap=cur.getDouble("apparent_temperature"),wind=cur.getDouble("wind_speed_10m");
-                int hu=cur.getInt("relative_humidity_2m"),code=cur.getInt("weather_code");
-                JSONArray times=hr.getJSONArray("time"),temps=hr.getJSONArray("temperature_2m"),rain=hr.getJSONArray("precipitation_probability");
-                StringBuilder h=new StringBuilder();int count=0;
-                for(int i=0;i<times.length()&&count<10;i++){String tm=times.getString(i);if(tm.length()>15){h.append(tm.substring(11,16)).append("   ").append(String.format(Locale.US,"%.0f°",temps.getDouble(i))).append("   déšť ").append(rain.getInt(i)).append("%\n");count++;}}
-                String d=desc(code)+"  •  pocit "+String.format(Locale.US,"%.1f °C\nVítr %.0f km/h  •  vlhkost %d %%",ap,wind,hu);
+                String u="https://api.open-meteo.com/v1/forecast?latitude="+
+                    String.format(Locale.US,"%.5f",la)+"&longitude="+
+                    String.format(Locale.US,"%.5f",lo)+
+                    "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m"+
+                    "&hourly=temperature_2m,precipitation_probability,weather_code"+
+                    "&forecast_days=2&timezone=auto&temperature_unit=celsius&wind_speed_unit=kmh";
+                c=(HttpURLConnection)new URL(u).openConnection();
+                c.setConnectTimeout(12000);
+                c.setReadTimeout(12000);
+                c.setRequestMethod("GET");
+                c.setRequestProperty("Accept","application/json");
+                c.setRequestProperty("User-Agent","KJ-Na-Cestach/12.0 Android");
+                c.setUseCaches(false);
+                c.connect();
+                int status=c.getResponseCode();
+                InputStream stream=(status>=200&&status<300)?c.getInputStream():c.getErrorStream();
+                if(stream==null)throw new IOException("HTTP "+status);
+                BufferedReader br=new BufferedReader(new InputStreamReader(stream,"UTF-8"));
+                StringBuilder sb=new StringBuilder();String z;
+                while((z=br.readLine())!=null)sb.append(z);
+                br.close();
+                if(status<200||status>=300)throw new IOException("HTTP "+status+" "+sb.toString());
+                JSONObject o=new JSONObject(sb.toString());
+                JSONObject cur=o.getJSONObject("current");
+                double t=cur.getDouble("temperature_2m");
+                double ap=cur.optDouble("apparent_temperature",t);
+                double wind=cur.optDouble("wind_speed_10m",0);
+                int hu=cur.optInt("relative_humidity_2m",0);
+                int code=cur.optInt("weather_code",0);
+                StringBuilder h=new StringBuilder();
+                JSONObject hr=o.optJSONObject("hourly");
+                if(hr!=null){
+                    JSONArray times=hr.optJSONArray("time");
+                    JSONArray temps=hr.optJSONArray("temperature_2m");
+                    JSONArray rain=hr.optJSONArray("precipitation_probability");
+                    int count=0;
+                    if(times!=null&&temps!=null){
+                        for(int i=0;i<times.length()&&i<temps.length()&&count<10;i++){
+                            String tm=times.optString(i,"");
+                            if(tm.length()>15){
+                                int rp=rain!=null&&i<rain.length()?rain.optInt(i,0):0;
+                                h.append(tm.substring(11,16)).append("   ")
+                                 .append(String.format(Locale.US,"%.0f°",temps.optDouble(i,t)))
+                                 .append("   déšť ").append(rp).append("%\\n");
+                                count++;
+                            }
+                        }
+                    }
+                }
+                String d=desc(code)+"  •  pocit "+String.format(Locale.US,"%.1f °C\\nVítr %.0f km/h  •  vlhkost %d %%",ap,wind,hu);
+                final double ft=t; final String fd=d; final int fc=code; final String fh=h.toString();
                 runOnUiThread(()->{
-                    if(temp!=null)temp.setText(String.format(Locale.US,"%.1f°",t));
-                    if(condition!=null)condition.setText(d);
-                    if(hourly!=null)hourly.setText(h.toString());
-                    if(weatherVisual!=null){weatherVisual.setCode(code);weatherVisual.invalidate();}
-                    if(weatherScene!=null)weatherScene.setCode(code);
-                    setMood(code);
+                    if(temp!=null)temp.setText(String.format(Locale.US,"%.1f °C",ft));
+                    if(condition!=null)condition.setText(fd);
+                    if(hourly!=null&&!fh.isEmpty())hourly.setText(fh);
+                    if(weatherVisual!=null){weatherVisual.setCode(fc);weatherVisual.invalidate();}
+                    if(weatherScene!=null)weatherScene.setCode(fc);
+                    setMood(fc);
                 });
-            }catch(Exception e){runOnUiThread(()->{if(condition!=null)condition.setText("Počasí se nepodařilo načíst.");if(hourly!=null)hourly.setText("Data nejsou dostupná.");});}
+            }catch(Exception e){
+                runOnUiThread(()->{
+                    if(condition!=null)condition.setText("Počasí není právě dostupné.");
+                    if(hourly!=null)hourly.setText("Zkusím počasí znovu při dalším GPS načtení.");
+                    if(temp!=null&&"— °C".contentEquals(temp.getText()))temp.setText("— °C");
+                });
+            }finally{
+                if(c!=null)c.disconnect();
+            }
         }).start();
     }
     void setMood(int code){
