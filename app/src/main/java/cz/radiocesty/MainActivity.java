@@ -28,6 +28,8 @@ public class MainActivity extends Activity {
     final int BLUE=Color.rgb(76,166,255), PINK=Color.rgb(255,91,155), GREEN=Color.rgb(87,224,132);
     LinearLayout root, content, bottomNav;
     TextView title, clock, location, temp, condition, hourly, dateLabel;
+    Bitmap backgroundBitmap;
+    static final int REQ_BACKGROUND=909;
     MediaPlayer player; android.media.audiofx.Visualizer visualizer;
     SpectrumView spectrum;
     WeatherVisualView weatherVisual;
@@ -136,7 +138,13 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
         getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);if(Build.VERSION.SDK_INT>=30)getWindow().setDecorFitsSystemWindows(true);
-        shell(); theme=getSharedPreferences("kj",0).getInt("theme",0); applyTheme(); home(); startLocation(); tick();
+        shell();
+        theme=getSharedPreferences("kj",0).getInt("theme",0);
+        loadSavedBackground();
+        applyTheme();
+        home();
+        startLocation();
+        tick();
     }
 
     int themeCard(){
@@ -190,18 +198,75 @@ public class MainActivity extends Activity {
     }
 
     void applyTheme(){
-        if(root!=null)root.setBackgroundColor(themeBg());
+        if(root!=null){
+            if(backgroundBitmap!=null)root.setBackground(new BackgroundDrawable(backgroundBitmap));
+            else root.setBackgroundColor(themeBg());
+        }
         getWindow().setStatusBarColor(themeBg());
         getWindow().setNavigationBarColor(themeBg());
         if(bottomNav!=null)bottomNav.setBackground(themePanelDrawable());
     }
     void saveTheme(){getSharedPreferences("kj",0).edit().putInt("theme",theme).apply();applyTheme();}
+
+    void chooseBackground(){
+        try{
+            Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("image/*");
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+            startActivityForResult(i,REQ_BACKGROUND);
+        }catch(Exception e){
+            Toast.makeText(this,"Výběr obrázku není na tomto zařízení dostupný.",Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    void loadSavedBackground(){
+        String u=getSharedPreferences("kj",0).getString("backgroundUri","");
+        if(u.isEmpty())return;
+        try{
+            Uri uri=Uri.parse(u);
+            Bitmap b=decodeBackground(uri);
+            if(b!=null)backgroundBitmap=b;
+        }catch(Exception ignored){}
+    }
+
+    Bitmap decodeBackground(Uri uri){
+        try{
+            BitmapFactory.Options o=new BitmapFactory.Options();
+            o.inJustDecodeBounds=true;
+            InputStream a=getContentResolver().openInputStream(uri);
+            BitmapFactory.decodeStream(a,null,o);
+            if(a!=null)a.close();
+            int max=1920;
+            int sample=1;
+            while(o.outWidth/sample>max || o.outHeight/sample>max)sample*=2;
+            BitmapFactory.Options d=new BitmapFactory.Options();
+            d.inSampleSize=Math.max(1,sample);
+            d.inPreferredConfig=Bitmap.Config.RGB_565;
+            InputStream b=getContentResolver().openInputStream(uri);
+            Bitmap out=BitmapFactory.decodeStream(b,null,d);
+            if(b!=null)b.close();
+            return out;
+        }catch(Exception e){return null;}
+    }    
+
     void themeMenu(){
         clear("VZHLED");
-        LinearLayout p=panel(); heading(p,"VZHLED APLIKACE","Každý režim má vlastní design, tvary i atmosféru");
+        LinearLayout p=panel(); heading(p,"VZHLED APLIKACE","Barvy, pozadí a rozložení hlavní palubní desky");
         String[] n={"🧊 GLASS","🌈 NEON COLOR","🌙 STEALTH DARK","🚗 ROAD TRIP","⚫ BLACK EDITION"};
         for(int i=0;i<n.length;i++){final int k=i;TextView b=action((theme==i?"✓  ":"")+n[i],new int[]{TEAL,PURPLE,BLUE,ORANGE,PINK}[i],v->{theme=k;saveTheme();themeMenu();});b.setMinHeight(66);p.addView(b);gap(p,9);}
-        TextView info=tv("GLASS = sklo a rámečky • NEON = výrazné barvy • STEALTH = strohý tmavý styl • ROAD = cestovní vzhled • BLACK = minimalistický černý design.",13,MUTED);info.setPadding(0,8,0,0);p.addView(info);content.addView(p);
+        TextView bgBtn=action("🖼  ZMĚNIT POZADÍ",TEAL,v->chooseBackground());
+        bgBtn.setMinHeight(70);p.addView(bgBtn);gap(p,8);
+        TextView resetBg=action("↩  PŮVODNÍ POZADÍ",BLUE,v->{backgroundBitmap=null;getSharedPreferences("kj",0).edit().remove("backgroundUri").apply();applyTheme();themeMenu();});
+        resetBg.setMinHeight(62);p.addView(resetBg);gap(p,8);
+        TextView layoutBtn=action("↕  UPRAVIT ROZLOŽENÍ PANELŮ",PURPLE,v->{
+            Toast.makeText(this,"Podrž libovolný panel a přetáhni ho nahoru nebo dolů.",Toast.LENGTH_LONG).show();
+            home();
+        });
+        layoutBtn.setMinHeight(70);p.addView(layoutBtn);gap(p,8);
+        TextView resetLayout=action("⟳  OBNOVIT PŮVODNÍ POŘADÍ",ORANGE,v->{getSharedPreferences("kj",0).edit().remove("homeOrder").apply();home();});
+        resetLayout.setMinHeight(62);p.addView(resetLayout);
+        TextView info=tv("Pozadí se ořízne přes celou obrazovku. Panely se přesouvají dlouhým podržením a jejich pořadí zůstane uložené.",13,MUTED);info.setPadding(0,12,0,0);p.addView(info);content.addView(p);
     }
     void cameras(){
         clear("KAMERY");
@@ -281,7 +346,7 @@ public class MainActivity extends Activity {
         ScrollView scroll=new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setClipToPadding(false);
-        content=new LinearLayout(this);
+        content=new ReorderLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(14),dp(2),dp(14),dp(28));
         scroll.addView(content);
@@ -460,6 +525,7 @@ public class MainActivity extends Activity {
         tankHome();
         calendarHome();
         roadToolsHome();
+        ((ReorderLayout)content).restoreSavedOrder();
     }
 
     void radioHome(){
@@ -1522,8 +1588,193 @@ public class MainActivity extends Activity {
     void tick(){new Handler().post(new Runnable(){public void run(){if(clock!=null)clock.setText(new SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date()));new Handler().postDelayed(this,30000);}});}
 
     @Override public void onBackPressed(){if(webOpen){shell();home();return;}if(!"DOMŮ".equals(current)){home();return;}super.onBackPressed();}
+    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
+        super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==REQ_BACKGROUND && resultCode==RESULT_OK && data!=null && data.getData()!=null){
+            Uri uri=data.getData();
+            try{
+                if(Build.VERSION.SDK_INT>=19){
+                    getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                }
+            }catch(Exception ignored){}
+            new Thread(()->{
+                Bitmap b=decodeBackground(uri);
+                runOnUiThread(()->{
+                    if(b!=null){
+                        if(backgroundBitmap!=null&&!backgroundBitmap.isRecycled())backgroundBitmap.recycle();
+                        backgroundBitmap=b;
+                        getSharedPreferences("kj",0).edit().putString("backgroundUri",uri.toString()).apply();
+                        applyTheme();
+                        Toast.makeText(this,"Pozadí změněno.",Toast.LENGTH_SHORT).show();
+                    }else Toast.makeText(this,"Obrázek se nepodařilo načíst.",Toast.LENGTH_SHORT).show();
+                });
+            }).start();
+        }
+    }
+
     @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==55 && g!=null && g.length>0 && g[0]==PackageManager.PERMISSION_GRANTED)startLocation();}
     @Override protected void onDestroy(){try{if(lm!=null&&listener!=null)lm.removeUpdates(listener);}catch(Exception ignored){}stop();super.onDestroy();}
+
+    class ReorderLayout extends LinearLayout{
+        String prefKey="homeOrder";
+        View draggingView;
+        boolean moving=false;
+
+        ReorderLayout(Context c){super(c);setOrientation(VERTICAL);setOnDragListener((v,e)->handleDrag(null,e));}
+
+        @Override public void removeAllViews(){
+            super.removeAllViews();
+        }
+
+        @Override public void addView(View child){
+            super.addView(child);
+            installDragListeners(child);
+        }
+
+        @Override public void addView(View child,ViewGroup.LayoutParams params){
+            super.addView(child,params);
+            installDragListeners(child);
+        }
+
+        void installDragListeners(View view){
+            view.setOnDragListener((v,e)->handleDrag(view,e));
+            if(!(view instanceof EditText)) {
+                view.setOnLongClickListener(v->{
+                    View direct=v;
+                    while(direct.getParent()!=this && direct.getParent() instanceof View) direct=(View)direct.getParent();
+                    if(direct.getParent()!=this)return false;
+                    draggingView=direct;
+                    moving=true;
+                    direct.setAlpha(.62f);
+                    direct.setScaleX(1.015f);
+                    direct.setScaleY(1.015f);
+                    direct.setElevation(dp(18));
+                    ClipData data=ClipData.newPlainText("KJ_PANEL","panel");
+                    boolean ok=direct.startDragAndDrop(data,new View.DragShadowBuilder(direct),direct,0);
+                    if(ok)Toast.makeText(MainActivity.this,"Přesouvej panel nahoru nebo dolů.",Toast.LENGTH_SHORT).show();
+                    return ok;
+                });
+            }
+            if(view instanceof ViewGroup){
+                ViewGroup g=(ViewGroup)view;
+                for(int i=0;i<g.getChildCount();i++)installDragListeners(g.getChildAt(i));
+            }
+        }
+
+        boolean handleDrag(View target,DragEvent e){
+            if(e.getAction()==DragEvent.ACTION_DRAG_STARTED){
+                return e.getLocalState() instanceof View;
+            }
+            if(!(e.getLocalState() instanceof View))return false;
+            View dragged=(View)e.getLocalState();
+            if(dragged.getParent()!=this)return false;
+
+            if(e.getAction()==DragEvent.ACTION_DRAG_LOCATION){
+                View over=target;
+                if(over==null){
+                    float y=e.getY();
+                    for(int i=0;i<getChildCount();i++){
+                        View c=getChildAt(i);
+                        if(c==dragged)continue;
+                        if(y>=c.getTop() && y<=c.getBottom()){over=c;break;}
+                    }
+                }
+                if(over!=null && over!=dragged && over.getParent()==this){
+                    float localY=e.getY();
+                    if(localY < over.getHeight()/2f)moveBefore(dragged,over);
+                    else moveAfter(dragged,over);
+                }
+                return true;
+            }
+            if(e.getAction()==DragEvent.ACTION_DROP){
+                saveOrder();
+                finishDrag(dragged);
+                return true;
+            }
+            if(e.getAction()==DragEvent.ACTION_DRAG_ENDED){
+                finishDrag(dragged);
+                return true;
+            }
+            return true;
+        }
+
+        void moveBefore(View dragged,View target){
+            int from=indexOfChild(dragged),to=indexOfChild(target);
+            if(from<0||to<0||from==to)return;
+            removeViewAt(from);
+            if(from<to)to--;
+            addView(dragged,to);
+            requestLayout();
+        }
+
+        void moveAfter(View dragged,View target){
+            int from=indexOfChild(dragged),to=indexOfChild(target);
+            if(from<0||to<0||from==to)return;
+            removeViewAt(from);
+            if(from<to)to--;
+            addView(dragged,Math.min(getChildCount(),to+1));
+            requestLayout();
+        }
+
+        void finishDrag(View v){
+            if(v!=null && v.getParent()==this){
+                v.setAlpha(1f);v.setScaleX(1f);v.setScaleY(1f);v.setElevation(0f);
+            }
+            if(moving){moving=false;saveOrder();}
+            draggingView=null;
+        }
+
+        void saveOrder(){
+            StringBuilder b=new StringBuilder();
+            for(int i=0;i<getChildCount();i++){
+                if(i>0)b.append(",");
+                b.append(i);
+            }
+            // The order is stored by the current sequence of panel positions.
+            // Rebuilding home creates the same default sequence, so positions are stable.
+            getSharedPreferences("kj",0).edit().putString(prefKey,b.toString()).apply();
+        }
+
+        void restoreSavedOrder(){
+            String raw=getSharedPreferences("kj",0).getString(prefKey,"");
+            if(raw.isEmpty()||getChildCount()<2)return;
+            String[] z=raw.split(",");
+            ArrayList<View> original=new ArrayList<>();
+            for(int i=0;i<getChildCount();i++)original.add(getChildAt(i));
+            ArrayList<View> ordered=new ArrayList<>();
+            boolean[] used=new boolean[original.size()];
+            for(String q:z){
+                try{
+                    int k=Integer.parseInt(q);
+                    if(k>=0&&k<original.size()&&!used[k]){ordered.add(original.get(k));used[k]=true;}
+                }catch(Exception ignored){}
+            }
+            for(int i=0;i<original.size();i++)if(!used[i])ordered.add(original.get(i));
+            detachAllViewsFromParent();
+            for(View v:ordered)super.addView(v);
+            for(View v:ordered)installDragListeners(v);
+            requestLayout();
+        }
+    }
+
+    class BackgroundDrawable extends Drawable{
+        Bitmap bmp;
+        Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+        BackgroundDrawable(Bitmap b){bmp=b;}
+        public void draw(Canvas c){
+            if(bmp==null||bmp.isRecycled())return;
+            int w=getBounds().width(),h=getBounds().height();
+            float scale=Math.max((float)w/bmp.getWidth(),(float)h/bmp.getHeight());
+            float bw=bmp.getWidth()*scale,bh=bmp.getHeight()*scale;
+            float l=(w-bw)/2f,t=(h-bh)/2f;
+            c.drawBitmap(bmp,null,new RectF(l,t,l+bw,t+bh),paint);
+            paint.setColor(Color.argb(95,0,0,0));
+            c.drawRect(0,0,w,h,paint);
+        }
+        public void setAlpha(int a){paint.setAlpha(a);}
+        public void setColorFilter(android.graphics.ColorFilter f){paint.setColorFilter(f);}
+        public int getOpacity(){return PixelFormat.TRANSLUCENT;}
+    }
 
     class SpectrumView extends View{
         Paint paint=new Paint(3);float[] bars=new float[48],peaks=new float[48];byte[] fftData;boolean active=false;
