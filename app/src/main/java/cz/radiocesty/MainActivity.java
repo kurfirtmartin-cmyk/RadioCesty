@@ -297,13 +297,17 @@ public class MainActivity extends Activity {
         TextView resetBg=action("↩  PŮVODNÍ POZADÍ",BLUE,v->{backgroundBitmap=null;getSharedPreferences("kj",0).edit().remove("backgroundUri").apply();applyTheme();themeMenu();});
         resetBg.setMinHeight(62);p.addView(resetBg);gap(p,8);
         TextView layoutBtn=action("↕  UPRAVIT ROZLOŽENÍ PANELŮ",PURPLE,v->{
-            Toast.makeText(this,"Podrž libovolný panel a přetáhni ho nahoru nebo dolů.",Toast.LENGTH_LONG).show();
             home();
+            ((ReorderLayout)content).setEditMode(true);
         });
         layoutBtn.setMinHeight(70);p.addView(layoutBtn);gap(p,8);
+        TextView doneLayout=action("✓  HOTOVO S ÚPRAVAMI",TEAL,v->{((ReorderLayout)content).setEditMode(false);});
+        doneLayout.setMinHeight(58);p.addView(doneLayout);gap(p,8);
         TextView resetLayout=action("⟳  OBNOVIT PŮVODNÍ POŘADÍ",ORANGE,v->{getSharedPreferences("kj",0).edit().remove("homeOrder").apply();home();});
-        resetLayout.setMinHeight(62);p.addView(resetLayout);
-        TextView info=tv("Pozadí se ořízne přes celou obrazovku. Panely se přesouvají dlouhým podržením a jejich pořadí zůstane uložené.",13,MUTED);info.setPadding(0,12,0,0);p.addView(info);content.addView(p);
+        resetLayout.setMinHeight(62);p.addView(resetLayout);gap(p,8);
+        TextView restorePanels=action("＋  OBNOVIT SKRYTÉ PANELY",BLUE,v->{((ReorderLayout)content).restoreAllPanels();});
+        restorePanels.setMinHeight(58);p.addView(restorePanels);
+        TextView info=tv("Pozadí se ořízne přes celou obrazovku. V režimu úprav podrž panel pro přesun, tlačítkem SKRÝT ho schováš a později ho můžeš obnovit.",13,MUTED);info.setPadding(0,12,0,0);p.addView(info);content.addView(p);
     }
     void cameras(){
         clear("KAMERY");
@@ -563,6 +567,7 @@ public class MainActivity extends Activity {
         calendarHome();
         roadToolsHome();
         ((ReorderLayout)content).restoreSavedOrder();
+        ((ReorderLayout)content).applyHidden();
     }
 
     void radioHome(){
@@ -1656,6 +1661,7 @@ public class MainActivity extends Activity {
         String prefKey="homeOrder";
         View draggingView;
         boolean moving=false;
+        boolean editMode=false;
         int nextKey=0;
 
         ReorderLayout(Context c){super(c);setOrientation(VERTICAL);setOnDragListener((v,e)->handleDrag(null,e));}
@@ -1799,6 +1805,60 @@ public class MainActivity extends Activity {
             for(View v:ordered)super.addView(v);
             for(View v:ordered)installDragListeners(v);
             requestLayout();
+            applyHidden();
+        }
+
+        void setEditMode(boolean on){
+            editMode=on;
+            for(int i=0;i<getChildCount();i++){
+                View v=getChildAt(i);
+                if(v instanceof LinearLayout && v.getTag()!=null){
+                    if(on) addEditBar((LinearLayout)v);
+                    else removeEditBar((LinearLayout)v);
+                }
+            }
+            Toast.makeText(MainActivity.this,on?"REŽIM ÚPRAV: podrž panel pro přesun. Tlačítkem SKRÝT ho schováš.":"Úpravy uloženy.",Toast.LENGTH_SHORT).show();
+        }
+
+        void addEditBar(LinearLayout panel){
+            if(panel.getChildCount()==0 || "KJ_EDIT_BAR".equals(panel.getChildAt(0).getTag()))return;
+            LinearLayout bar=new LinearLayout(MainActivity.this);
+            bar.setTag("KJ_EDIT_BAR");
+            bar.setGravity(Gravity.CENTER_VERTICAL);
+            TextView name=tv("☰  PANEL",11,theme==1?Color.rgb(205,170,245):MUTED);
+            name.setTypeface(null,1);
+            bar.addView(name,new LinearLayout.LayoutParams(0,dp(36),1));
+            TextView hide=action("SKRÝT",PINK,v->{
+                String key=String.valueOf(panel.getTag());
+                getSharedPreferences("kj",0).edit().putBoolean("hidden_"+key,true).apply();
+                panel.setVisibility(GONE);
+                Toast.makeText(MainActivity.this,"Panel skrytý. Vrátíš ho přes Vzhled → Obnovit panely.",Toast.LENGTH_SHORT).show();
+            });
+            hide.setTextSize(11);hide.setMinHeight(dp(34));
+            bar.addView(hide,new LinearLayout.LayoutParams(dp(82),dp(36)));
+            panel.addView(bar,0);
+        }
+
+        void removeEditBar(LinearLayout panel){
+            if(panel.getChildCount()>0 && "KJ_EDIT_BAR".equals(panel.getChildAt(0).getTag()))panel.removeViewAt(0);
+        }
+
+        void applyHidden(){
+            for(int i=0;i<getChildCount();i++){
+                View v=getChildAt(i);
+                String key=String.valueOf(v.getTag());
+                boolean hidden=getSharedPreferences("kj",0).getBoolean("hidden_"+key,false);
+                v.setVisibility(hidden?GONE:VISIBLE);
+            }
+        }
+
+        void restoreAllPanels(){
+            for(int i=0;i<getChildCount();i++){
+                View v=getChildAt(i);
+                getSharedPreferences("kj",0).edit().remove("hidden_"+String.valueOf(v.getTag())).apply();
+                v.setVisibility(VISIBLE);
+            }
+            Toast.makeText(MainActivity.this,"Všechny panely jsou znovu zobrazené.",Toast.LENGTH_SHORT).show();
         }
     }
 
