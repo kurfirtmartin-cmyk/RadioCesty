@@ -1807,7 +1807,9 @@ public class MainActivity extends Activity {
         if(requestCode==REQ_BACKGROUND && resultCode==RESULT_OK && data!=null && data.getData()!=null){
             try{
                 Uri u=data.getData(); getContentResolver().takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                backgroundUri=u.toString(); backgroundBitmap=loadBackground(u); applyTheme();
+                backgroundBitmap=decodeBackground(u);
+                getSharedPreferences("kj",0).edit().putString("backgroundUri",u.toString()).apply();
+                applyTheme();
             }catch(Exception ignored){}
         }else if(requestCode==REQ_VOICE && resultCode==RESULT_OK && data!=null && pendingVoiceTarget!=null){
             ArrayList<String> a=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
