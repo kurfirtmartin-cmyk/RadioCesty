@@ -28,7 +28,7 @@ public class MainActivity extends Activity {
     final int TEAL=Color.rgb(54,225,196), PURPLE=Color.rgb(150,105,255), ORANGE=Color.rgb(255,174,78);
     final int BLUE=Color.rgb(76,166,255), PINK=Color.rgb(255,91,155), GREEN=Color.rgb(87,224,132);
     LinearLayout root, content, bottomNav;
-    TextView title, clock, location, temp, condition, hourly, dateLabel;
+    TextView title, clock, location, temp, condition, hourly, dateLabel, weatherMiniTemp, weatherMiniCondition;
     Bitmap backgroundBitmap;
     static final int REQ_BACKGROUND=909;
     MediaPlayer player; android.media.audiofx.Visualizer visualizer;
@@ -640,9 +640,25 @@ public class MainActivity extends Activity {
     }
 
     void weatherPreview(){
-        LinearLayout p=panel();heading(p,"POČASÍ","Aktuální počasí jako živá animovaná scéna");
-        weatherVisual=new WeatherVisualView(this);p.addView(weatherVisual,new LinearLayout.LayoutParams(-1,170));
-        LinearLayout r=new LinearLayout(this);r.setPadding(0,10,0,0);
+        LinearLayout p=panel();heading(p,"POČASÍ","Aktuální počasí podle GPS");
+        weatherVisual=new WeatherVisualView(this);
+        p.addView(weatherVisual,new LinearLayout.LayoutParams(-1,170));
+
+        LinearLayout info=new LinearLayout(this);
+        info.setGravity(Gravity.CENTER_VERTICAL);
+        info.setPadding(dp(6),dp(8),dp(6),dp(2));
+
+        weatherMiniTemp=tv("— °C",34,TEXT);
+        weatherMiniTemp.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));
+        info.addView(weatherMiniTemp,new LinearLayout.LayoutParams(0,dp(52),1));
+
+        weatherMiniCondition=tv("Počasí se načítá…",14,MUTED);
+        weatherMiniCondition.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+        weatherMiniCondition.setMaxLines(3);
+        info.addView(weatherMiniCondition,new LinearLayout.LayoutParams(0,dp(52),1));
+        p.addView(info);
+
+        LinearLayout r=new LinearLayout(this);r.setPadding(0,dp(8),0,0);
         TextView w=action("OTEVŘÍT POČASÍ",BLUE,v->weather());r.addView(w,new LinearLayout.LayoutParams(0,56,1));
         TextView cal=action("KALENDÁŘ",ORANGE,v->calendar());LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,56,1);cp.setMargins(8,0,0,0);r.addView(cal,cp);
         p.addView(r);content.addView(p);
@@ -1242,8 +1258,11 @@ public class MainActivity extends Activity {
                 String d=desc(code)+"  •  pocit "+String.format(Locale.US,"%.1f °C\\nVítr %.0f km/h  •  vlhkost %d %%",ap,wind,hu);
                 final double ft=t; final String fd=d; final int fc=code; final String fh=h.toString();
                 runOnUiThread(()->{
-                    if(temp!=null)temp.setText(String.format(Locale.US,"%.1f °C",ft));
+                    String tempText=String.format(Locale.US,"%.1f °C",ft);
+                    if(temp!=null)temp.setText(tempText);
                     if(condition!=null)condition.setText(fd);
+                    if(weatherMiniTemp!=null)weatherMiniTemp.setText(tempText);
+                    if(weatherMiniCondition!=null)weatherMiniCondition.setText(fd);
                     if(hourly!=null&&!fh.isEmpty())hourly.setText(fh);
                     if(weatherVisual!=null){weatherVisual.setCode(fc);weatherVisual.invalidate();}
                     if(weatherScene!=null)weatherScene.setCode(fc);
@@ -1252,8 +1271,10 @@ public class MainActivity extends Activity {
             }catch(Exception e){
                 runOnUiThread(()->{
                     if(condition!=null)condition.setText("Počasí není právě dostupné.");
+                    if(weatherMiniCondition!=null)weatherMiniCondition.setText("Počasí není právě dostupné.");
                     if(hourly!=null)hourly.setText("Zkusím počasí znovu při dalším GPS načtení.");
                     if(temp!=null&&"— °C".contentEquals(temp.getText()))temp.setText("— °C");
+                    if(weatherMiniTemp!=null&&"— °C".contentEquals(weatherMiniTemp.getText()))weatherMiniTemp.setText("— °C");
                 });
             }finally{
                 if(c!=null)c.disconnect();
