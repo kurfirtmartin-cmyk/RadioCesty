@@ -1044,9 +1044,11 @@ public class MainActivity extends Activity {
 
         LinearLayout hero=panel();
         hero.setBackground(grad(Color.rgb(10,20,29),Color.rgb(26,15,37),26));
-        heading(hero,"SMART ROADSTER 2005","GPS PALUBNÍ DISPLEJ • data pouze z GPS antény");
 
         selectedCar=getSharedPreferences("kj",0).getInt("selected_car",2);
+        String[] modelNames={"SMART FORTWO 450 BRABUS","SMART FORTWO 451 BRABUS","SMART ROADSTER 452 BRABUS","SMART FORFOUR 454 BRABUS"};
+        String[] modelYears={"1998–2007","2007–2014","2003–2005","2004–2006"};
+        heading(hero,modelNames[selectedCar]+"  •  "+modelYears[selectedCar],"GPS PALUBNÍ DISPLEJ • fotografie celého vozu • data pouze z GPS antény");
 
         DriveCarPhotoView car=new DriveCarPhotoView(this);
         car.setCar(selectedCar);
@@ -1060,7 +1062,7 @@ public class MainActivity extends Activity {
         pickerSub.setPadding(0,dp(3),0,dp(10));carPicker.addView(pickerSub);
 
         LinearLayout pickerRow=new LinearLayout(this);
-        String[] carNames={"FORTWO 450","FORTWO 451","ROADSTER 452","FORFOUR 454"};
+        String[] carNames={"450 BRABUS","451 BRABUS","ROADSTER BRABUS","454 BRABUS"};
         int[] carCols={ORANGE,BLUE,TEAL,PURPLE};
         for(int i=0;i<4;i++){
             final int idx=i;
@@ -1083,7 +1085,8 @@ public class MainActivity extends Activity {
         carPicker.addView(pickerRow);
         content.addView(carPicker);
 
-        hero.addView(car,new LinearLayout.LayoutParams(-1,dp(245)));
+        // A little more vertical space gives FIT_CENTER enough room to show the complete car.
+        hero.addView(car,new LinearLayout.LayoutParams(-1,dp(300)));
 
         TextView speed=tv("0",72,TEXT);
         speed.setGravity(Gravity.CENTER);
@@ -1237,21 +1240,24 @@ public class MainActivity extends Activity {
     class DriveCarPhotoView extends ImageView{
         Paint overlay=new Paint(3);
         int carIndex=2;
-        String[] carNames={"SMART FORTWO 450","SMART FORTWO 451","SMART ROADSTER 452","SMART FORFOUR 454"};
+        String[] carNames={"SMART FORTWO 450 BRABUS","SMART FORTWO 451 BRABUS","SMART ROADSTER 452 BRABUS","SMART FORFOUR 454 BRABUS"};
         String[] carYears={"1998–2007","2007–2014","2003–2005","2004–2006"};
         String[] carUrls={
-            "https://commons.wikimedia.org/wiki/Special:Redirect/file/Smart%20fortwo%20cabrio%20front%203jun2006.JPG",
-            "https://commons.wikimedia.org/wiki/Special:Redirect/file/Smart%20fortwo%20coup%C3%A9%20turbo%20%28C451%29%20front.JPG",
-            "https://commons.wikimedia.org/wiki/Special:Redirect/file/2004.smart.roadster.arp.jpg",
-            "https://commons.wikimedia.org/wiki/Special:Redirect/file/Smart%20Forfour.JPG"
+            "https://commons.wikimedia.org/wiki/Special:Redirect/file/2004%20Brabus%20fortwo%20%286330212352%29.jpg",
+            "https://commons.wikimedia.org/wiki/Special:Redirect/file/Smart%20fortwo%20coup%C3%A9%20Brabus.jpg",
+            "https://commons.wikimedia.org/wiki/Special:Redirect/file/Smart%20roadster%20Brabus.jpg",
+            "https://commons.wikimedia.org/wiki/Special:Redirect/file/Smart%20forfour%20brabus%20blue%20front.jpg"
         };
         Bitmap bitmap;
         Handler imageHandler=new Handler(Looper.getMainLooper());
 
         DriveCarPhotoView(Context c){
             super(c);
-            setScaleType(ImageView.ScaleType.CENTER_CROP);
-            setBackground(grad(Color.rgb(12,21,30),Color.rgb(24,16,36),22));
+            // FIT_CENTER is intentional: the entire car must remain visible.
+            // CENTER_CROP was cutting off the roof, wheels and rear of the vehicle.
+            setScaleType(ImageView.ScaleType.FIT_CENTER);
+            setAdjustViewBounds(false);
+            setBackground(grad(Color.rgb(8,13,20),Color.rgb(24,16,36),22));
             setPadding(0,0,0,0);
         }
 
@@ -1286,7 +1292,9 @@ public class MainActivity extends Activity {
             super.onDraw(c);
             int w=getWidth(),h=getHeight();
             if(w<2||h<2)return;
-            overlay.setShader(new LinearGradient(0,0,0,h,Color.argb(10,0,0,0),Color.argb(175,0,0,0),Shader.TileMode.CLAMP));
+
+            // Keep the photo readable on a wide car display without cropping the vehicle.
+            overlay.setShader(new LinearGradient(0,0,0,h,Color.argb(0,0,0,0),Color.argb(95,0,0,0),Shader.TileMode.CLAMP));
             c.drawRect(0,0,w,h,overlay);overlay.setShader(null);
 
             overlay.setColor(Color.argb(225,8,12,18));
