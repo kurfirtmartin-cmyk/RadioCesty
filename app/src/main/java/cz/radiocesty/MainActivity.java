@@ -52,6 +52,8 @@ public class MainActivity extends Activity {
     SpeechRecognizer speechRecognizer;
     int satGps=0,satGlonass=0,satGalileo=0,satBeidou=0,satQzss=0,satOther=0;
     GnssStatus.Callback gnssCallback;
+    long lastWeatherFetchMs=0;
+    double lastWeatherLat=999,lastWeatherLon=999;
     final String[] names={"KISS","BLANÍK","HEY rádio","FRESH","EVROPA 2"};
     final String[] subs={"Nejlepší hity","Česká muzika","The Power Of Rock!","POP • DANCE • ELECTRO","Hudba • Zábava • Hity"};
     final String[] urls={
@@ -347,6 +349,21 @@ public class MainActivity extends Activity {
         hero.addView(hi);
         content.addView(hero);
 
+        LinearLayout dash=panel();
+        dash.setBackground(grad(Color.rgb(15,35,48),Color.rgb(27,20,45),24));
+        heading(dash,"RYCHLÁ PALUBNÍ DATA","Aktuálně z GPS autorádia");
+        LinearLayout dr=new LinearLayout(this);
+        TextView ds=statCard("—","km/h",TEAL); dr.addView(ds,new LinearLayout.LayoutParams(0,82,1));
+        TextView ss=statCard(String.valueOf(satGps+satGlonass+satGalileo+satBeidou),"satelitů",BLUE); LinearLayout.LayoutParams ssp=new LinearLayout.LayoutParams(0,82,1);ssp.setMargins(7,0,0,0);dr.addView(ss,ssp);
+        TextView acc=statCard("—","GPS přesnost",PURPLE); LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,82,1);ap.setMargins(7,0,0,0);dr.addView(acc,ap);
+        dash.addView(dr);
+        TextView dashHint=tv("🛰 GPS / GLONASS / Galileo / BeiDou • poloha se obnovuje průběžně",12,MUTED);dashHint.setPadding(0,8,0,0);dash.addView(dashHint);
+        LinearLayout db=new LinearLayout(this);
+        TextView driveBtn=action("🚗 PALUBNÍ DISPLEJ",ORANGE,v->driveDashboard());db.addView(driveBtn,new LinearLayout.LayoutParams(0,58,1));
+        TextView gpsBtn=action("🛰 GPS CENTRUM",BLUE,v->gpsCenter());LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(0,58,1);gp.setMargins(8,0,0,0);db.addView(gpsBtn,gp);
+        dash.addView(db);
+        content.addView(dash);
+
         LinearLayout radio=panel();
         radio.setBackground(grad(Color.rgb(29,23,48),Color.rgb(10,31,43),24));
         LinearLayout rh=new LinearLayout(this);rh.setGravity(Gravity.CENTER_VERTICAL);
@@ -423,6 +440,20 @@ public class MainActivity extends Activity {
         TextView info=tv("⛽  Rychle zjistit cenu paliva v okolí",17,TEXT);info.setTypeface(null,1);p.addView(info);
         gap(p,8);
         p.addView(action("OTEVŘÍT mBENZIN",GREEN,v->web("https://www.mbenzin.cz/")));
+        content.addView(p);
+    }
+
+    void gpsCenter(){
+        clear("GPS CENTRUM");
+        LinearLayout p=panel();
+        heading(p,"GPS CENTRUM","Autorádio + dostupné GNSS konstelace");
+        TextView big=tv("🛰",52,TEXT);big.setGravity(Gravity.CENTER);p.addView(big,new LinearLayout.LayoutParams(-1,75));
+        String[][] rows={{"GPS",String.valueOf(satGps)},{"GLONASS",String.valueOf(satGlonass)},{"Galileo",String.valueOf(satGalileo)},{"BeiDou",String.valueOf(satBeidou)},{"QZSS",String.valueOf(satQzss)}};
+        for(String[] row:rows){ LinearLayout rr=new LinearLayout(this); TextView a=tv(row[0],17,TEXT);rr.addView(a,new LinearLayout.LayoutParams(0,54,1)); TextView b=tv(row[1]+" sat.",22,TEAL);b.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);rr.addView(b,new LinearLayout.LayoutParams(0,54,1));p.addView(rr); }
+        gap(p,8);
+        p.addView(tv(String.format(Locale.US,"📍 %.6f, %.6f",lat,lon),15,TEXT));
+        p.addView(tv("Wi‑Fi hotspot poskytuje internet, ale sám o sobě nepředává GPS telefonu.",13,MUTED));
+        p.addView(action("🔄 OBNOVIT GPS",BLUE,v->{locationStarted=false;startLocation();gpsCenter();}));
         content.addView(p);
     }
 
@@ -871,7 +902,6 @@ public class MainActivity extends Activity {
                 lat=Double.longBitsToDouble(sp.getLong("loc_lat",Double.doubleToLongBits(lat)));
                 lon=Double.longBitsToDouble(sp.getLong("loc_lon",Double.doubleToLongBits(lon)));
                 applyLocationValues();
-                return;
             }
             lm=(LocationManager)getSystemService(LOCATION_SERVICE);
             Location x=lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
@@ -891,8 +921,14 @@ public class MainActivity extends Activity {
         }catch(Exception ignored){}
     }
     void applyLocationValues(){
-        if(location!=null)location.setText(String.format(Locale.US,"●  Poloha použita  •  %.4f, %.4f",lat,lon));
-        if("DOMŮ".equals(current))weatherFetch(lat,lon);
+        if(location!=null)location.setText(String.format(Locale.US,"●  %.4f, %.4f  •  GPS aktivní\n🛰 %s",lat,lon,satelliteSummary()));
+        if("DOMŮ".equals(current)){
+            long now=System.currentTimeMillis();
+            float[] d=new float[1];
+            Location.distanceBetween(lat,lon,lastWeatherLat,lastWeatherLon,d);
+            boolean moved=lastWeatherLat==999 || d[0]>1000;
+            if(now-lastWeatherFetchMs>10*60*1000L || moved) weatherFetch(lat,lon);
+        }
     }
     void applyLocation(Location x){
         lat=x.getLatitude();lon=x.getLongitude();
@@ -904,6 +940,7 @@ public class MainActivity extends Activity {
     }
 
     void weatherFetch(double la,double lo){
+        lastWeatherFetchMs=System.currentTimeMillis(); lastWeatherLat=la; lastWeatherLon=lo;
         new Thread(()->{
             try{
                 String u="https://api.open-meteo.com/v1/forecast?latitude="+la+"&longitude="+lo+"&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m&hourly=temperature_2m,precipitation_probability,weather_code&forecast_days=2&timezone=auto";
