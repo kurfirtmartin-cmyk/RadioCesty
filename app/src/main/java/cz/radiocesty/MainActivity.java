@@ -373,6 +373,24 @@ public class MainActivity extends Activity {
         navCard.addView(navHint);
         content.addView(navCard);
 
+        LinearLayout videoCard=panel();
+        videoCard.setBackground(grad(Color.rgb(38,20,45),Color.rgb(15,28,43),26));
+        heading(videoCard,"▶ VIDEO","Videa z USB / SD / úložiště, YouTube a VLC");
+        LinearLayout videoRow=new LinearLayout(this);
+        TextView videoBtn=action("VIDEO",PINK,v->rearVideo());
+        videoRow.addView(videoBtn,new LinearLayout.LayoutParams(0,66,1));
+        TextView ytBtn=action("YOUTUBE",PINK,v->openYouTube());
+        LinearLayout.LayoutParams ytp=new LinearLayout.LayoutParams(0,66,1); ytp.setMargins(dp(8),0,0,0);
+        videoRow.addView(ytBtn,ytp);
+        TextView vlcBtn=action("VLC",ORANGE,v->openVlc());
+        LinearLayout.LayoutParams vlcp=new LinearLayout.LayoutParams(0,66,1); vlcp.setMargins(dp(8),0,0,0);
+        videoRow.addView(vlcBtn,vlcp);
+        videoCard.addView(videoRow);
+        TextView videoHint=tv("VLC se otevře, pokud je nainstalované. Jinak nabídnu jeho instalaci z Obchodu Play.",13,MUTED);
+        videoHint.setPadding(0,8,0,0);
+        videoCard.addView(videoHint);
+        content.addView(videoCard);
+
         LinearLayout dash=panel();
         dash.setBackground(grad(Color.rgb(15,35,48),Color.rgb(27,20,45),24));
         heading(dash,"RYCHLÁ PALUBNÍ DATA","Aktuálně z GPS autorádia");
@@ -815,7 +833,7 @@ public class MainActivity extends Activity {
         p.addView(action("🔧 AUTOSERVIS",PURPLE,v->searchMap("autoservis")));gap(p,8);
         p.addView(action("⛽ PALIVO",GREEN,v->fuel()));gap(p,8);
         p.addView(action("📅 KALENDÁŘ",ORANGE,v->calendar()));gap(p,8);
-        p.addView(action("🗺 MAPA",PURPLE,v->map()));gap(p,8); p.addView(action("📹 KAMERY",BLUE,v->cameras()));gap(p,8); p.addView(action("▶ ZADNÍ VIDEO PRO DĚTI",PINK,v->rearVideo()));gap(p,8); p.addView(action("🎨 VZHLED APLIKACE",TEAL,v->themeMenu()));content.addView(p);
+        p.addView(action("🗺 MAPA",PURPLE,v->map()));gap(p,8); p.addView(action("📹 KAMERY",BLUE,v->cameras()));gap(p,8); p.addView(action("🎨 VZHLED APLIKACE",TEAL,v->themeMenu()));content.addView(p);
         LinearLayout q=panel();heading(q,"DÁLNIČNÍ ZNÁMKA","Rychlý přístup k oficiálním informacím");
         q.addView(action("🇨🇿 DÁLNIČNÍ ZNÁMKA",TEAL,v->web("https://edalnice.cz/")));content.addView(q);
     }
@@ -823,6 +841,28 @@ public class MainActivity extends Activity {
     void rearVideo(){
         try { startActivity(new Intent(this, RearVideoActivity.class)); }
         catch(Exception e){ Toast.makeText(this,"Přehrávač zadního videa není dostupný.",Toast.LENGTH_SHORT).show(); }
+    }
+
+    void openYouTube(){
+        try{
+            Intent i=new Intent(Intent.ACTION_VIEW,Uri.parse("vnd.youtube://"));
+            i.setPackage("com.google.android.youtube");
+            if(i.resolveActivity(getPackageManager())!=null){startActivity(i);return;}
+        }catch(Exception ignored){}
+        browser("https://www.youtube.com/");
+    }
+
+    void openVlc(){
+        try{
+            Intent i=getPackageManager().getLaunchIntentForPackage("org.videolan.vlc");
+            if(i!=null){startActivity(i);return;}
+        }catch(Exception ignored){}
+        try{
+            Intent store=new Intent(Intent.ACTION_VIEW,Uri.parse("market://details?id=org.videolan.vlc"));
+            startActivity(store);
+        }catch(Exception e){
+            browser("https://play.google.com/store/apps/details?id=org.videolan.vlc");
+        }
     }
 
     void startNavigation(String q){
@@ -1055,35 +1095,26 @@ public class MainActivity extends Activity {
         driveLastKmh=0;
         driveLastLocation=null;
 
-        LinearLayout hero=panel();
-        hero.setBackground(grad(Color.rgb(10,20,29),Color.rgb(26,15,37),26));
-
         selectedCar=getSharedPreferences("kj",0).getInt("selected_car",2);
         String[] modelNames={"SMART FORTWO 450 BRABUS","SMART FORTWO 451 BRABUS","SMART ROADSTER 452 BRABUS","SMART FORFOUR 454 BRABUS"};
         String[] modelYears={"1998–2007","2007–2014","2003–2005","2004–2006"};
-        heading(hero,modelNames[selectedCar]+"  •  "+modelYears[selectedCar],"GPS PALUBNÍ DISPLEJ • fotografie celého vozu • data pouze z GPS antény");
+
+        LinearLayout carPicker=panel();
+        heading(carPicker,"🚗 PALUBNÍ DISPLEJ","Vyber model – fotografie je použita jako pozadí displeje");
+        LinearLayout pickerRow=new LinearLayout(this);
+        String[] carNames={"450 BRABUS","451 BRABUS","ROADSTER BRABUS","454 BRABUS"};
+        int[] carCols={ORANGE,BLUE,TEAL,PURPLE};
 
         DriveCarPhotoView car=new DriveCarPhotoView(this);
         car.setCar(selectedCar);
 
-        LinearLayout carPicker=panel();
-        carPicker.setPadding(dp(14),dp(14),dp(14),dp(14));
-        TextView pickerTitle=tv("🚗 VYBER SVÉ AUTO",20,TEXT);
-        pickerTitle.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
-        carPicker.addView(pickerTitle);
-        TextView pickerSub=tv("Palubní displej bude zobrazovat skutečnou fotografii vybraného modelu.",13,MUTED);
-        pickerSub.setPadding(0,dp(3),0,dp(10));carPicker.addView(pickerSub);
-
-        LinearLayout pickerRow=new LinearLayout(this);
-        String[] carNames={"450 BRABUS","451 BRABUS","ROADSTER BRABUS","454 BRABUS"};
-        int[] carCols={ORANGE,BLUE,TEAL,PURPLE};
         for(int i=0;i<4;i++){
             final int idx=i;
-            TextView b=tv(carNames[i],12,TEXT);
+            TextView b=tv(carNames[i],11,TEXT);
             b.setGravity(Gravity.CENTER);
             b.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
-            b.setMinHeight(dp(64));
-            b.setPadding(dp(4),0,dp(4),0);
+            b.setMinHeight(dp(58));
+            b.setPadding(dp(3),0,dp(3),0);
             b.setBackground(themeActionDrawable(carCols[i]));
             b.setOnClickListener(v->{
                 selectedCar=idx;
@@ -1091,23 +1122,42 @@ public class MainActivity extends Activity {
                 car.setCar(idx);
                 updateCarPickerButtons(pickerRow,idx,carCols);
             });
-            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,dp(64),1);
-            if(i>0)bp.setMargins(dp(6),0,0,0);
+            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,dp(58),1);
+            if(i>0)bp.setMargins(dp(5),0,0,0);
             pickerRow.addView(b,bp);
         }
         carPicker.addView(pickerRow);
         content.addView(carPicker);
 
-        // A little more vertical space gives FIT_CENTER enough room to show the complete car.
-        hero.addView(car,new LinearLayout.LayoutParams(-1,dp(300)));
+        FrameLayout hero=new FrameLayout(this);
+        hero.setBackground(grad(Color.rgb(5,9,14),Color.rgb(24,14,32),26));
+        FrameLayout.LayoutParams carLp=new FrameLayout.LayoutParams(-1,dp(520));
+        carLp.gravity=Gravity.TOP;
+        hero.addView(car,carLp);
 
-        TextView speed=tv("0",72,TEXT);
+        View shade=new View(this);
+        shade.setBackground(new GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            new int[]{Color.argb(135,0,0,0),Color.argb(85,0,0,0),Color.argb(175,0,0,0)}
+        ));
+        hero.addView(shade,new FrameLayout.LayoutParams(-1,dp(520)));
+
+        LinearLayout overlay=new LinearLayout(this);
+        overlay.setOrientation(LinearLayout.VERTICAL);
+        overlay.setPadding(dp(16),dp(16),dp(16),dp(16));
+        overlay.setBackgroundColor(Color.argb(48,0,0,0));
+
+        TextView model=tv(modelNames[selectedCar]+"  •  "+modelYears[selectedCar],16,TEXT);
+        model.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
+        overlay.addView(model);
+
+        TextView speed=tv("0",76,TEXT);
         speed.setGravity(Gravity.CENTER);
         speed.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
-        hero.addView(speed,new LinearLayout.LayoutParams(-1,dp(92)));
+        overlay.addView(speed,new LinearLayout.LayoutParams(-1,dp(105)));
         TextView unit=tv("km/h",18,TEAL);
         unit.setGravity(Gravity.CENTER);
-        hero.addView(unit,new LinearLayout.LayoutParams(-1,dp(32)));
+        overlay.addView(unit,new LinearLayout.LayoutParams(-1,dp(30)));
 
         LinearLayout grid=new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);
@@ -1119,22 +1169,27 @@ public class MainActivity extends Activity {
                 int idx=row*2+col;
                 LinearLayout cell=new LinearLayout(this);
                 cell.setOrientation(LinearLayout.VERTICAL);
-                cell.setPadding(dp(13),dp(10),dp(13),dp(10));
-                cell.setBackground(bg(themeCard(),18));
-                TextView l=tv(labels[idx][0],10,MUTED);l.setLetterSpacing(.08f);cell.addView(l);
-                vals[idx]=tv(labels[idx][1],20,TEXT);vals[idx].setTypeface(Typeface.create("sans-serif",Typeface.BOLD));cell.addView(vals[idx]);
-                LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(70),1);
+                cell.setPadding(dp(12),dp(8),dp(12),dp(8));
+                cell.setBackgroundColor(Color.argb(105,0,0,0));
+                TextView l=tv(labels[idx][0],10,Color.argb(220,255,255,255));
+                l.setLetterSpacing(.08f);cell.addView(l);
+                vals[idx]=tv(labels[idx][1],19,TEXT);
+                vals[idx].setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
+                cell.addView(vals[idx]);
+                LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(64),1);
                 if(col>0)cp.setMargins(dp(7),0,0,0);
                 rr.addView(cell,cp);
             }
             grid.addView(rr);
-            if(row<2)gap(grid,7);
+            if(row<2)gap(grid,6);
         }
-        hero.addView(grid);
+        overlay.addView(grid);
 
-        TextView coords=tv("📍 GPS čeká na přesnější polohu…",13,MUTED);
-        coords.setPadding(0,dp(12),0,0);
-        hero.addView(coords);
+        TextView coords=tv("📍 GPS čeká na přesnější polohu…",13,Color.WHITE);
+        coords.setPadding(0,dp(10),0,0);
+        overlay.addView(coords);
+        hero.addView(overlay,new FrameLayout.LayoutParams(-1,dp(520)));
+
         content.addView(hero);
 
         LinearLayout controls=panel();
@@ -1266,9 +1321,8 @@ public class MainActivity extends Activity {
 
         DriveCarPhotoView(Context c){
             super(c);
-            // FIT_CENTER is intentional: the entire car must remain visible.
-            // CENTER_CROP was cutting off the roof, wheels and rear of the vehicle.
-            setScaleType(ImageView.ScaleType.FIT_CENTER);
+            // The car photo is intentionally cropped and used as a full-screen background.
+            setScaleType(ImageView.ScaleType.CENTER_CROP);
             setAdjustViewBounds(false);
             setBackground(grad(Color.rgb(8,13,20),Color.rgb(24,16,36),22));
             setPadding(0,0,0,0);
