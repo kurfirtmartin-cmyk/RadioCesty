@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
     WeatherSceneFull weatherScene;
     boolean playing=false, webOpen=false, locationStarted=false;
     int theme=0;
+    int selectedCar=2;
     int playToken=0;
     int station=0;
     double lat=49.8209, lon=18.2625;
@@ -1045,8 +1046,43 @@ public class MainActivity extends Activity {
         hero.setBackground(grad(Color.rgb(10,20,29),Color.rgb(26,15,37),26));
         heading(hero,"SMART ROADSTER 2005","GPS PALUBNÍ DISPLEJ • data pouze z GPS antény");
 
-        DriveCarView car=new DriveCarView(this);
-        hero.addView(car,new LinearLayout.LayoutParams(-1,dp(230)));
+        selectedCar=getSharedPreferences("kj",0).getInt("selected_car",2);
+
+        LinearLayout carPicker=panel();
+        carPicker.setPadding(dp(14),dp(14),dp(14),dp(14));
+        TextView pickerTitle=tv("🚗 VYBER SVÉ AUTO",20,TEXT);
+        pickerTitle.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
+        carPicker.addView(pickerTitle);
+        TextView pickerSub=tv("Palubní displej bude zobrazovat skutečnou fotografii vybraného modelu.",13,MUTED);
+        pickerSub.setPadding(0,dp(3),0,dp(10));carPicker.addView(pickerSub);
+
+        LinearLayout pickerRow=new LinearLayout(this);
+        String[] carNames={"FORTWO 450","FORTWO 451","ROADSTER 452","FORFOUR 454"};
+        int[] carCols={ORANGE,BLUE,TEAL,PURPLE};
+        for(int i=0;i<4;i++){
+            final int idx=i;
+            TextView b=tv(carNames[i],12,TEXT);
+            b.setGravity(Gravity.CENTER);
+            b.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
+            b.setMinHeight(dp(64));
+            b.setPadding(dp(4),0,dp(4),0);
+            b.setBackground(themeActionDrawable(carCols[i]));
+            b.setOnClickListener(v->{
+                selectedCar=idx;
+                getSharedPreferences("kj",0).edit().putInt("selected_car",idx).apply();
+                car.setCar(idx);
+                updateCarPickerButtons(pickerRow,idx,carCols);
+            });
+            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,dp(64),1);
+            if(i>0)bp.setMargins(dp(6),0,0,0);
+            pickerRow.addView(b,bp);
+        }
+        carPicker.addView(pickerRow);
+        content.addView(carPicker);
+
+        DriveCarPhotoView car=new DriveCarPhotoView(this);
+        car.setCar(selectedCar);
+        hero.addView(car,new LinearLayout.LayoutParams(-1,dp(245)));
 
         TextView speed=tv("0",72,TEXT);
         speed.setGravity(Gravity.CENTER);
@@ -1094,7 +1130,7 @@ public class MainActivity extends Activity {
         startDriveGps(speed,vals,coords,car);
     }
 
-    void startDriveGps(TextView speed,TextView[] vals,TextView coords,DriveCarView car){
+    void startDriveGps(TextView speed,TextView[] vals,TextView coords,DriveCarPhotoView car){
         try{
             if(Build.VERSION.SDK_INT>=23 && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){
                 requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},55);
@@ -1187,58 +1223,98 @@ public class MainActivity extends Activity {
         return d[i];
     }
 
-    class DriveCarView extends View{
-        Paint p=new Paint(3);
-        float speed=0,bearing=0,phase=0;
-        Handler h=new Handler();
-        Runnable anim=new Runnable(){public void run(){phase+=.045f;invalidate();if(driveActive)postDelayed(this,45);}};
-        DriveCarView(Context c){super(c);post(anim);}
-        void setMotion(float s,float b){speed=s;bearing=b;invalidate();}
+    void updateCarPickerButtons(LinearLayout row,int selected,int[] colors){
+        for(int i=0;i<row.getChildCount();i++){
+            View v=row.getChildAt(i);
+            if(v instanceof TextView){
+                ((TextView)v).setTextColor(i==selected?Color.WHITE:TEXT);
+                ((TextView)v).setBackground(i==selected?grad(colors[i],Color.rgb(35,42,52),14):themeActionDrawable(colors[i]));
+            }
+        }
+    }
+
+    class DriveCarPhotoView extends ImageView{
+        Paint overlay=new Paint(3);
+        int carIndex=2;
+        String[] carNames={"SMART FORTWO 450","SMART FORTWO 451","SMART ROADSTER 452","SMART FORFOUR 454"};
+        String[] carYears={"1998–2007","2007–2014","2003–2005","2004–2006"};
+        String[] carUrls={
+            "https://commons.wikimedia.org/wiki/Special:Redirect/file/Smart%20fortwo%20cabrio%20front%203jun2006.JPG",
+            "https://commons.wikimedia.org/wiki/Special:Redirect/file/Smart%20fortwo%20coup%C3%A9%20turbo%20%28C451%29%20front.JPG",
+            "https://commons.wikimedia.org/wiki/Special:Redirect/file/2004.smart.roadster.arp.jpg",
+            "https://commons.wikimedia.org/wiki/Special:Redirect/file/Smart%20Forfour.JPG"
+        };
+        Bitmap bitmap;
+        Handler imageHandler=new Handler(Looper.getMainLooper());
+
+        DriveCarPhotoView(Context c){
+            super(c);
+            setScaleType(ImageView.ScaleType.CENTER_CROP);
+            setBackground(grad(Color.rgb(12,21,30),Color.rgb(24,16,36),22));
+            setPadding(0,0,0,0);
+        }
+
+        void setCar(int idx){
+            carIndex=Math.max(0,Math.min(3,idx));
+            bitmap=null;
+            setImageDrawable(null);
+            invalidate();
+            final int wanted=carIndex;
+            new Thread(()->{
+                try{
+                    HttpURLConnection con=(HttpURLConnection)new URL(carUrls[wanted]).openConnection();
+                    con.setConnectTimeout(9000);con.setReadTimeout(12000);
+                    con.setRequestProperty("User-Agent","KJ-Na-Cestach/1.0");
+                    InputStream in=con.getInputStream();
+                    Bitmap b=BitmapFactory.decodeStream(in);
+                    in.close();
+                    imageHandler.post(()->{
+                        if(carIndex==wanted){
+                            bitmap=b;
+                            setImageBitmap(bitmap);
+                            invalidate();
+                        }
+                    });
+                }catch(Exception e){
+                    imageHandler.post(()->{if(carIndex==wanted)invalidate();});
+                }
+            }).start();
+        }
+
         protected void onDraw(Canvas c){
+            super.onDraw(c);
             int w=getWidth(),h=getHeight();
             if(w<2||h<2)return;
-            p.setShader(new LinearGradient(0,0,0,h,Color.rgb(15,27,38),Color.rgb(7,11,17),Shader.TileMode.CLAMP));
-            c.drawRoundRect(0,0,w,h,22,22,p);p.setShader(null);
+            overlay.setShader(new LinearGradient(0,0,0,h,Color.argb(10,0,0,0),Color.argb(175,0,0,0),Shader.TileMode.CLAMP));
+            c.drawRect(0,0,w,h,overlay);overlay.setShader(null);
 
-            // Stylised 3D Smart Roadster 452 silhouette.
-            float cx=w*.50f, cy=h*.55f, s=Math.min(w/420f,h/250f);
-            p.setColor(Color.argb(80,0,0,0));
-            c.drawOval(cx-145*s,cy+48*s,cx+145*s,cy+76*s,p);
+            overlay.setColor(Color.argb(225,8,12,18));
+            c.drawRoundRect(dp(12),dp(12),Math.min(w-dp(12),dp(245)),dp(55),dp(14),dp(14),overlay);
+            overlay.setColor(Color.WHITE);
+            overlay.setTextSize(dp(15));
+            overlay.setTypeface(Typeface.DEFAULT_BOLD);
+            c.drawText(carNames[carIndex]+"  •  "+carYears[carIndex],dp(25),dp(39),overlay);
 
-            Path body=new Path();
-            body.moveTo(cx-154*s,cy+35*s);
-            body.cubicTo(cx-160*s,cy+10*s,cx-138*s,cy-5*s,cx-108*s,cy-18*s);
-            body.cubicTo(cx-74*s,cy-33*s,cx-35*s,cy-48*s,cx+6*s,cy-47*s);
-            body.cubicTo(cx+48*s,cy-45*s,cx+90*s,cy-31*s,cx+121*s,cy-12*s);
-            body.cubicTo(cx+145*s,cy+3*s,cx+157*s,cy+16*s,cx+154*s,cy+35*s);
-            body.lineTo(cx+119*s,cy+48*s);body.lineTo(cx-120*s,cy+48*s);body.close();
+            overlay.setColor(Color.argb(190,255,255,255));
+            overlay.setTextSize(dp(10));
+            overlay.setTypeface(Typeface.DEFAULT);
+            c.drawText("FOTO Z INTERNETU • WIKIMEDIA COMMONS",dp(25),h-dp(12),overlay);
 
-            p.setShader(new LinearGradient(cx-120*s,cy-45*s,cx+120*s,cy+55*s,
-                Color.rgb(238,242,246),Color.rgb(105,115,128),Shader.TileMode.CLAMP));
-            c.drawPath(body,p);p.setShader(null);
-            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2*s);p.setColor(Color.argb(210,255,255,255));c.drawPath(body,p);p.setStyle(Paint.Style.FILL);
-
-            Path glass=new Path();
-            glass.moveTo(cx-72*s,cy-27*s);glass.lineTo(cx-32*s,cy-43*s);glass.lineTo(cx+9*s,cy-42*s);glass.lineTo(cx+53*s,cy-28*s);glass.lineTo(cx+72*s,cy-12*s);glass.lineTo(cx-80*s,cy-12*s);glass.close();
-            p.setShader(new LinearGradient(0,cy-48*s,0,cy-8*s,Color.rgb(25,49,66),Color.rgb(86,129,151),Shader.TileMode.CLAMP));
-            c.drawPath(glass,p);p.setShader(null);
-            p.setColor(Color.argb(110,255,255,255));p.setStrokeWidth(2*s);c.drawLine(cx-28*s,cy-39*s,cx-10*s,cy-14*s,p);c.drawLine(cx+10*s,cy-40*s,cx+10*s,cy-14*s,p);
-
-            for(int side=-1;side<=1;side+=2){
-                float wx=cx+side*92*s;
-                p.setColor(Color.rgb(20,23,27));c.drawOval(wx-27*s,cy+22*s,wx+27*s,cy+72*s,p);
-                p.setColor(Color.rgb(125,132,142));c.drawOval(wx-15*s,cy+32*s,wx+15*s,cy+62*s,p);
-                p.setColor(Color.rgb(35,38,44));c.drawCircle(wx,cy+47*s,9*s,p);
+            if(bitmap==null){
+                overlay.setColor(Color.argb(210,255,255,255));
+                overlay.setTextSize(dp(15));
+                overlay.setTypeface(Typeface.DEFAULT_BOLD);
+                String s="Načítám fotografii auta…";
+                c.drawText(s,(w-overlay.measureText(s))/2,h/2f,overlay);
             }
-            p.setColor(Color.rgb(255,235,185));c.drawRoundRect(cx+115*s,cy+2*s,cx+140*s,cy+14*s,4*s,4*s,p);
-            p.setColor(Color.rgb(180,35,45));c.drawRoundRect(cx-140*s,cy+4*s,cx-117*s,cy+16*s,4*s,4*s,p);
-
-            p.setColor(Color.argb(200,255,255,255));p.setTextSize(13*s);p.setTypeface(Typeface.DEFAULT_BOLD);
-            c.drawText("SMART ROADSTER 452 • 2005",cx-108*s,cy+96*s,p);
-            p.setColor(Color.argb(150,180,210,230));p.setTextSize(10*s);
-            c.drawText(String.format(Locale.US,"GPS  %.0f km/h  •  směr %s",speed,directionName(bearing)),cx-96*s,cy+112*s,p);
         }
-        protected void onDetachedFromWindow(){h.removeCallbacks(anim);super.onDetachedFromWindow();}
+
+        void setMotion(float s,float b){invalidate();}
+        protected void onDetachedFromWindow(){
+            imageHandler.removeCallbacksAndMessages(null);
+            if(bitmap!=null){bitmap.recycle();bitmap=null;}
+            super.onDetachedFromWindow();
+        }
     }
 
     void openFmRadio(){
