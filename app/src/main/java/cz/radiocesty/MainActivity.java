@@ -1619,19 +1619,23 @@ public class MainActivity extends Activity {
         String prefKey="homeOrder";
         View draggingView;
         boolean moving=false;
+        int nextKey=0;
 
         ReorderLayout(Context c){super(c);setOrientation(VERTICAL);setOnDragListener((v,e)->handleDrag(null,e));}
 
         @Override public void removeAllViews(){
             super.removeAllViews();
+            nextKey=0;
         }
 
         @Override public void addView(View child){
+            if(child.getTag()==null)child.setTag(nextKey++);
             super.addView(child);
             installDragListeners(child);
         }
 
         @Override public void addView(View child,ViewGroup.LayoutParams params){
+            if(child.getTag()==null)child.setTag(nextKey++);
             super.addView(child,params);
             installDragListeners(child);
         }
@@ -1728,10 +1732,9 @@ public class MainActivity extends Activity {
             StringBuilder b=new StringBuilder();
             for(int i=0;i<getChildCount();i++){
                 if(i>0)b.append(",");
-                b.append(i);
+                Object tag=getChildAt(i).getTag();
+                b.append(tag==null?i:tag.toString());
             }
-            // The order is stored by the current sequence of panel positions.
-            // Rebuilding home creates the same default sequence, so positions are stable.
             getSharedPreferences("kj",0).edit().putString(prefKey,b.toString()).apply();
         }
 
@@ -1745,8 +1748,13 @@ public class MainActivity extends Activity {
             boolean[] used=new boolean[original.size()];
             for(String q:z){
                 try{
-                    int k=Integer.parseInt(q);
-                    if(k>=0&&k<original.size()&&!used[k]){ordered.add(original.get(k));used[k]=true;}
+                    int key=Integer.parseInt(q);
+                    for(int i=0;i<original.size();i++){
+                        Object tag=original.get(i).getTag();
+                        if(!used[i]&&tag!=null&&Integer.parseInt(tag.toString())==key){
+                            ordered.add(original.get(i));used[i]=true;break;
+                        }
+                    }
                 }catch(Exception ignored){}
             }
             for(int i=0;i<original.size();i++)if(!used[i])ordered.add(original.get(i));
