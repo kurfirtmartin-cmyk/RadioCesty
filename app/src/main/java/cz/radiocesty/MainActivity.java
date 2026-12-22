@@ -1048,6 +1048,9 @@ public class MainActivity extends Activity {
 
         selectedCar=getSharedPreferences("kj",0).getInt("selected_car",2);
 
+        DriveCarPhotoView car=new DriveCarPhotoView(this);
+        car.setCar(selectedCar);
+
         LinearLayout carPicker=panel();
         carPicker.setPadding(dp(14),dp(14),dp(14),dp(14));
         TextView pickerTitle=tv("🚗 VYBER SVÉ AUTO",20,TEXT);
@@ -1080,8 +1083,6 @@ public class MainActivity extends Activity {
         carPicker.addView(pickerRow);
         content.addView(carPicker);
 
-        DriveCarPhotoView car=new DriveCarPhotoView(this);
-        car.setCar(selectedCar);
         hero.addView(car,new LinearLayout.LayoutParams(-1,dp(245)));
 
         TextView speed=tv("0",72,TEXT);
