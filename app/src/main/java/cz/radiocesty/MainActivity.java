@@ -77,16 +77,28 @@ public class MainActivity extends Activity {
     LinearLayout panel(){
         LinearLayout x=new LinearLayout(this);
         x.setOrientation(LinearLayout.VERTICAL);
-        x.setPadding(dp(18),dp(18),dp(18),dp(18));
-        GradientDrawable g=new GradientDrawable(
-            GradientDrawable.Orientation.TL_BR,
-            new int[]{Color.argb(238,24,30,40),Color.argb(220,12,17,26)}
-        );
-        g.setCornerRadius(dp(24));
-        g.setStroke(dp(1),Color.argb(30,255,255,255));
+        x.setPadding(dp(themePanelPadding()),dp(themePanelPadding()),dp(themePanelPadding()),dp(themePanelPadding()));
+        GradientDrawable g;
+        if(theme==0){
+            g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{Color.argb(232,25,34,45),Color.argb(205,13,19,29)});
+            g.setCornerRadius(dp(22)); g.setStroke(dp(1),Color.argb(70,170,220,235));
+        }else if(theme==1){
+            g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{Color.argb(238,48,20,78),Color.argb(215,18,12,38)});
+            g.setCornerRadius(dp(20)); g.setStroke(dp(1),Color.argb(125,170,90,255));
+        }else if(theme==2){
+            g=bg(Color.rgb(13,16,19),9); g.setCornerRadius(dp(9)); g.setStroke(dp(1),Color.rgb(52,58,65));
+        }else if(theme==3){
+            g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{Color.rgb(55,40,27),Color.rgb(27,21,16)});
+            g.setCornerRadius(dp(14)); g.setStroke(dp(1),Color.rgb(112,82,47));
+        }else{
+            g=bg(Color.rgb(5,7,9),4); g.setCornerRadius(dp(4)); g.setStroke(dp(1),Color.rgb(82,86,92));
+        }
         x.setBackground(g);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
-        lp.setMargins(0,0,0,dp(14));
+        lp.setMargins(0,0,0,dp(theme==4?10:14));
         x.setLayoutParams(lp);
         return x;
     }
@@ -97,7 +109,8 @@ public class MainActivity extends Activity {
             .replace("🏔 ","").replace("🚨 ","").replace("🔧 ","").replace("☕ ","")
             .replace("🧭 ","").replace("🗺 ","").replace("⏸ ","").replace("▶ ","")
             .replace("📅 ","").replace("🚗 ","").replace("🏥 ","").replace("🏨 ","").trim();
-        TextView t=tv(clean,14,TEXT);
+        int textColor=theme==1?Color.rgb(250,246,255):theme==3?Color.rgb(255,244,225):TEXT;
+        TextView t=tv(clean,theme==4?13:14,textColor);
         t.setGravity(Gravity.CENTER_VERTICAL);
         t.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));
         t.setPadding(dp(16),0,dp(14),0);
@@ -119,20 +132,17 @@ public class MainActivity extends Activity {
         else if(u.contains("MAPA"))icon=android.R.drawable.ic_menu_mapmode;
         else if(u.contains("KALEND"))icon=android.R.drawable.ic_menu_my_calendar;
         t.setCompoundDrawablesWithIntrinsicBounds(icon,0,0,0);
-        GradientDrawable g=new GradientDrawable(
-            GradientDrawable.Orientation.TL_BR,
-            new int[]{Color.argb(42,255,255,255),Color.argb(18,255,255,255)}
-        );
-        g.setCornerRadius(dp(17));
-        g.setStroke(dp(1),Color.argb(85,Color.red(color),Color.green(color),Color.blue(color)));
-        t.setBackground(g);
+        t.setMinHeight(dp(themeActionHeight()));
+        t.setBackground(themeActionDrawable(color));
         t.setOnClickListener(l);
         return t;
     }
     int blend(int c,int b){return Color.rgb((Color.red(c)+Color.red(b))/2,(Color.green(c)+Color.green(b))/2,(Color.blue(c)+Color.blue(b))/2);}
     void heading(LinearLayout p,String h,String sub){
-        TextView a=tv(h,themeHeadingSize(),TEXT);a.setTypeface(null,1);a.setLetterSpacing(.01f);a.setMaxLines(2);a.setLineSpacing(1.05f,1.0f);p.addView(a);
-        TextView b=tv(sub,themeSubSize(),MUTED);b.setLetterSpacing(.005f);b.setPadding(0,4,0,14);p.addView(b);
+        int tc=theme==1?Color.rgb(255,250,255):theme==3?Color.rgb(255,241,218):TEXT;
+        int mc=theme==1?Color.rgb(190,150,235):theme==3?Color.rgb(201,170,125):MUTED;
+        TextView a=tv(h,themeHeadingSize(),tc);a.setTypeface(null,1);a.setLetterSpacing(theme==1?.02f:theme==4?.005f:.01f);a.setMaxLines(2);a.setLineSpacing(1.05f,1.0f);p.addView(a);
+        TextView b=tv(sub,themeSubSize(),mc);b.setLetterSpacing(.005f);b.setPadding(0,4,0,14);p.addView(b);
     }
     void gap(LinearLayout p,int h){Space s=new Space(this);p.addView(s,new LinearLayout.LayoutParams(1,h));}
 
@@ -146,6 +156,32 @@ public class MainActivity extends Activity {
         home();
         startLocation();
         tick();
+    }
+
+    int themeNavText(int c){
+        if(theme==0)return c;
+        if(theme==1)return c;
+        if(theme==2)return Color.rgb(205,211,219);
+        if(theme==3)return Color.rgb(238,210,171);
+        return Color.rgb(225,229,234);
+    }
+    GradientDrawable themeNavDrawable(int c){
+        if(theme==0){
+            GradientDrawable g=bg(Color.argb(32,255,255,255),99);
+            g.setStroke(1,Color.argb(90,Color.red(c),Color.green(c),Color.blue(c))); return g;
+        }
+        if(theme==1){
+            GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{Color.argb(70,120,70,190),Color.argb(35,45,20,80)});
+            g.setCornerRadius(dp(99));g.setStroke(1,Color.argb(150,Color.red(c),Color.green(c),Color.blue(c)));return g;
+        }
+        if(theme==2){
+            GradientDrawable g=bg(Color.rgb(20,23,27),99);g.setStroke(1,Color.rgb(55,60,67));return g;
+        }
+        if(theme==3){
+            GradientDrawable g=bg(Color.rgb(47,35,24),99);g.setStroke(1,Color.rgb(126,91,51));return g;
+        }
+        GradientDrawable g=bg(Color.rgb(10,12,14),3);g.setStroke(1,Color.rgb(62,66,72));return g;
     }
 
     int themeCard(){
@@ -329,12 +365,12 @@ public class MainActivity extends Activity {
         int[] cols={TEAL,PURPLE,BLUE,ORANGE,PINK};
         View.OnClickListener[] ls={v->home(),v->radio(),v->weather(),v->transport(),v->more()};
         for(int i=0;i<n.length;i++){
-            TextView b=tv(n[i],15,cols[i]);
+            TextView b=tv(n[i],theme==4?13:15,themeNavText(cols[i]));
             b.setGravity(Gravity.CENTER);
             b.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));
-            b.setPadding(dp(22),0,dp(22),0);
-            b.setMinHeight(dp(54));
-            b.setBackground(bg(Color.argb(28,255,255,255),99));
+            b.setPadding(dp(theme==4?16:22),0,dp(theme==4?16:22),0);
+            b.setMinHeight(dp(theme==4?48:54));
+            b.setBackground(themeNavDrawable(cols[i]));
             b.setOnClickListener(ls[i]);
             LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,dp(54));
             if(i>0)bp.setMargins(dp(8),0,0,0);
