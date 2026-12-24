@@ -2,11 +2,10 @@
 <html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PŘÍBĚHY</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0b0d10;color:#eee;font:16px system-ui,sans-serif}header{padding:28px 18px;background:#11151a;position:sticky;top:0;z-index:2;border-bottom:1px solid #252b33}h1{margin:0;font-size:30px}.sub{color:#9ba3ad}main{max-width:900px;margin:auto;padding:18px}.cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.cat,.item{background:#151a20;color:#fff;border:1px solid #2b323b;border-radius:14px;padding:15px;cursor:pointer}.cat:hover,.item:hover{background:#20262d}.list{display:grid;gap:10px;margin-top:12px}.search{width:100%;padding:14px;border-radius:12px;border:1px solid #303740;background:#151a20;color:#fff;font-size:16px;margin:12px 0}.player{margin:18px 0;background:#11151a;border-radius:16px;overflow:hidden}.welcome{aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;color:#aeb6c0;font-size:20px}.now{padding:12px;border-top:1px solid #252b33}.muted{color:#9ba3ad;font-size:13px}a{color:inherit;text-decoration:none}
+*{box-sizing:border-box}body{margin:0;background:#0b0d10;color:#eee;font:16px system-ui,sans-serif}header{padding:28px 18px;background:#11151a;position:sticky;top:0;z-index:2;border-bottom:1px solid #252b33}h1{margin:0;font-size:30px}.sub{color:#9ba3ad}main{max-width:900px;margin:auto;padding:18px}.cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.cat,.item{background:#151a20;color:#fff;border:1px solid #2b323b;border-radius:14px;padding:15px;cursor:pointer}.cat:hover,.item:hover{background:#20262d}.list{display:grid;gap:10px;margin-top:12px}.search{width:100%;padding:14px;border-radius:12px;border:1px solid #303740;background:#151a20;color:#fff;font-size:16px;margin:12px 0}.muted{color:#9ba3ad;font-size:13px}a{color:inherit;text-decoration:none}
 </style></head>
 <body><header><main><h1>🎙️ PŘÍBĚHY</h1><div class="sub">Skutečné příběhy • historie • zločiny • záhady</div></main></header>
 <main>
-<div class="player"><div class="welcome">🎧<br>Vyber si kategorii a příběh níže.<br><span class="muted">Žádné ukázkové video.</span></div><div class="now"><b>Vyber příběh</b><div class="muted">YouTube / podcast</div></div></div>
 <input class="search" id="q" placeholder="🔎 Hledat…"><h2>Kategorie</h2><div class="cats" id="cats"></div><h2 id="title">Příběhy</h2><div class="list" id="list"></div>
 </main>
 <script>
