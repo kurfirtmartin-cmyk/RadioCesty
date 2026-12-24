@@ -59,11 +59,20 @@ const d={
 "Toulky českou minulostí":[["Toulky českou minulostí – otevřít pořad","https://www.mujrozhlas.cz/toulky-ceskou-minulosti","mujRozhlas"]],
 "Jak to bylo doopravdy":[["Jak to bylo doopravdy – otevřít pořad","https://www.mujrozhlas.cz/jak-to-bylo-doopravdy","mujRozhlas"]],
 "Archiv Plus":[["Archiv Plus – otevřít pořad","https://www.mujrozhlas.cz/archiv-plus","mujRozhlas"]],
-"Historie":[["Historie – otevřít pořad","https://www.mujrozhlas.cz/historie","mujRozhlas"]]},
+"Historie":[["Historie – otevřít pořad","https://www.mujrozhlas.cz/historie","mujRozhlas"]],
+"Přepište dějiny":[["Přepište dějiny – podcast","https://podcasts.apple.com/cz/podcast/p%C5%99epi%C5%A1te-d%C4%9Bjiny/id1540840694?l=cs","Apple Podcasts"]],
+"Příběh, který se opravdu stal":[["Příběh, který se opravdu stal – podcast","https://ceskepodcasty.cz/podcast/pribeh-ktery-se-opravdu-stal","České podcasty"]],
+"Polozapomenuté dějiny":[["Polozapomenuté dějiny – podcast","https://shows.acast.com/polozapomenute-djiny","Acast"]],
+"Dějiny na dobrou noc":[["Dějiny na dobrou noc – YouTube","https://www.youtube.com/results?search_query=D%C4%9Bjiny+na+dobrou+noc","YouTube"]]},
 "👑 Králové a královny":{
 "Panovníci a monarchie":[["Panovníci a monarchie – YouTube","https://www.youtube.com/results?search_query=králové+královny+monarchie+historie","YouTube"]],
 "Králové a královny – příběhy":[["Králové a královny – YouTube","https://www.youtube.com/results?search_query=králové+královny+příběhy","YouTube"]],
-"Historické osobnosti":[["Historické osobnosti – Portréty","https://www.mujrozhlas.cz/portrety","mujRozhlas"]]},
+"Historické osobnosti":[["Historické osobnosti – Portréty","https://www.mujrozhlas.cz/portrety","mujRozhlas"]],
+"Hradní harašení":[["Hradní harašení – podcast o monarchii","https://podcasts.apple.com/cz/podcast/hradn%C3%AD-hara%C5%A1en%C3%AD/id1705183428?l=cs","Apple Podcasts"]],
+"Přepište dějiny":[["Přepište dějiny – podcast","https://podcasts.apple.com/cz/podcast/p%C5%99epi%C5%A1te-d%C4%9Bjiny/id1540840694?l=cs","Apple Podcasts"]],
+"Polozapomenuté dějiny":[["Dlouhý boj Zity, poslední české královny","https://shows.acast.com/polozapomenute-djiny","Acast"]],
+"Dějiny na dobrou noc":[["Eliška Přemyslovna: Válka dvou královen","https://www.youtube.com/watch?v=_7nLhCCOqTA","YouTube"]],
+"Královny":[["Tři emancipované Elišky: průbojné královny českých zemí","https://talk.youradio.cz/porady/jak-to-bylo-doopravdy/tri-emancipovane-elisky-prubojne-kralovny-ceskych-zemi","Youradio Talk"]]},
 "🏰 České dějiny":{
 "Příběhy z českých dějin":[["Příběhy z českých dějin – YouTube","https://www.youtube.com/results?search_query=české+dějiny+příběhy","YouTube"]],
 "Toulky českou minulostí":[["Toulky českou minulostí – otevřít pořad","https://www.mujrozhlas.cz/toulky-ceskou-minulosti","mujRozhlas"]],
@@ -104,25 +113,32 @@ let catOrder=JSON.parse(localStorage.getItem('pribehyCatOrder')||'null');let key
 function renderCats(){cats.innerHTML='';catOrder.forEach(k=>{let b=document.createElement('button');b.className='cat';b.textContent=k;b.draggable=true;b.onclick=()=>showCategory(k);b.addEventListener('dragstart',e=>{b.classList.add('dragging');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',k)});b.addEventListener('dragend',()=>{b.classList.remove('dragging');cats.querySelectorAll('.cat').forEach(x=>x.classList.remove('over'))});b.addEventListener('dragover',e=>{e.preventDefault();b.classList.add('over')});b.addEventListener('dragleave',()=>b.classList.remove('over'));b.addEventListener('drop',e=>{e.preventDefault();let from=e.dataTransfer.getData('text/plain'),to=k;if(from===to)return;let a=catOrder.indexOf(from),z=catOrder.indexOf(to);catOrder.splice(a,1);catOrder.splice(z,0,from);localStorage.setItem('pribehyCatOrder',JSON.stringify(catOrder));renderCats()});cats.appendChild(b)})}
 renderCats();showCategory(catOrder[0]);
 function norm(s){return String(s||'').toLocaleLowerCase('cs-CZ').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim()}
+function searchText(text,term){
+ const t=norm(text), qn=norm(term);
+ if(!qn)return true;
+ if(t.includes(qn))return true;
+ const words=qn.split(/\\s+/).filter(Boolean);
+ const tokens=t.split(/[^a-z0-9]+/).filter(Boolean);
+ return words.every(w=>tokens.some(x=>x.startsWith(w.slice(0,Math.max(4,w.length-2)))));
+}
 function search(){
- let term=norm(q.value);
+ let term=q.value.trim();
  if(!term){showCategory(selectedCategory||catOrder[0]);return}
  let found=[];
  Object.entries(d).forEach(([category,subs])=>{
   Object.entries(subs).forEach(([sub,items])=>{
    items.forEach(x=>{
-    const hay=norm(category+' '+sub+' '+x[0]+' '+x[2]);
-    if(hay.includes(term)) found.push(card(x));
+    if(searchText(category+' '+sub+' '+x[0]+' '+x[2],term)) found.push(card(x));
    });
   });
  });
  featured.forEach(x=>{
-  if(norm(x[0]+' '+x[2]).includes(term))
+  if(searchText(x[0]+' '+x[2],term))
    found.unshift('<a class="item" href="'+x[1]+'" onclick="window.location.href=this.href;return false;"><strong>▶️ '+x[0]+'</strong><div class="muted">'+x[2]+'</div></a>');
  });
  submenuWrap.style.display='none';
- title.textContent='Výsledky hledání: '+q.value;
- list.innerHTML=found.length?found.join(''):'<div class="empty">Nic jsem nenašel. Zkus jiné slovo.</div>';
+ title.textContent='Výsledky hledání: '+term;
+ list.innerHTML=found.length?found.join(''):'<div class="empty">Nic jsem nenašel. Zkus jiné slovo nebo část názvu.</div>';
 }
 
 document.querySelector('#find').onclick=search;q.addEventListener('keydown',e=>{if(e.key==='Enter')search()});
