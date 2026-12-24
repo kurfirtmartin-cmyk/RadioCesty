@@ -103,6 +103,27 @@ function showCategory(category){selectedCategory=category;selectedSub=null;subme
 let catOrder=JSON.parse(localStorage.getItem('pribehyCatOrder')||'null');let keys=Object.keys(d);if(!Array.isArray(catOrder)||catOrder.length!==keys.length||catOrder.some(k=>!d[k]))catOrder=keys;
 function renderCats(){cats.innerHTML='';catOrder.forEach(k=>{let b=document.createElement('button');b.className='cat';b.textContent=k;b.draggable=true;b.onclick=()=>showCategory(k);b.addEventListener('dragstart',e=>{b.classList.add('dragging');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',k)});b.addEventListener('dragend',()=>{b.classList.remove('dragging');cats.querySelectorAll('.cat').forEach(x=>x.classList.remove('over'))});b.addEventListener('dragover',e=>{e.preventDefault();b.classList.add('over')});b.addEventListener('dragleave',()=>b.classList.remove('over'));b.addEventListener('drop',e=>{e.preventDefault();let from=e.dataTransfer.getData('text/plain'),to=k;if(from===to)return;let a=catOrder.indexOf(from),z=catOrder.indexOf(to);catOrder.splice(a,1);catOrder.splice(z,0,from);localStorage.setItem('pribehyCatOrder',JSON.stringify(catOrder));renderCats()});cats.appendChild(b)})}
 renderCats();showCategory(catOrder[0]);
-function search(){let term=q.value.trim().toLowerCase();if(!term){showCategory(catOrder[0]);return}let found=[];Object.entries(d).forEach(([k,subs])=>Object.entries(subs).forEach(([s,a])=>a.forEach(x=>{if((k+' '+s+' '+x[0]+' '+x[2]).toLowerCase().includes(term))found.push(card(x))})));featured.forEach(x=>{if((x[0]+' '+x[2]).toLowerCase().includes(term))found.unshift('<a class="item" href="'+x[1]+'" onclick="window.location.href=this.href;return false;"><strong>▶️ '+x[0]+'</strong><div class="muted">'+x[2]+'</div></a>')});submenuWrap.style.display='none';title.textContent='Výsledky hledání: '+q.value;list.innerHTML=found.length?found.join(''):'<div class="empty">Nic jsem nenašel. Zkus jiné slovo.</div>'}
+function norm(s){return String(s||'').toLocaleLowerCase('cs-CZ').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim()}
+function search(){
+ let term=norm(q.value);
+ if(!term){showCategory(selectedCategory||catOrder[0]);return}
+ let found=[];
+ Object.entries(d).forEach(([category,subs])=>{
+  Object.entries(subs).forEach(([sub,items])=>{
+   items.forEach(x=>{
+    const hay=norm(category+' '+sub+' '+x[0]+' '+x[2]);
+    if(hay.includes(term)) found.push(card(x));
+   });
+  });
+ });
+ featured.forEach(x=>{
+  if(norm(x[0]+' '+x[2]).includes(term))
+   found.unshift('<a class="item" href="'+x[1]+'" onclick="window.location.href=this.href;return false;"><strong>▶️ '+x[0]+'</strong><div class="muted">'+x[2]+'</div></a>');
+ });
+ submenuWrap.style.display='none';
+ title.textContent='Výsledky hledání: '+q.value;
+ list.innerHTML=found.length?found.join(''):'<div class="empty">Nic jsem nenašel. Zkus jiné slovo.</div>';
+}
+
 document.querySelector('#find').onclick=search;q.addEventListener('keydown',e=>{if(e.key==='Enter')search()});
 </script></body></html>
