@@ -26,4 +26,6 @@ function show(k){title.textContent=k;list.innerHTML=d[k].map(x=>'<a class="item"
 Object.keys(d).forEach(k=>{let b=document.createElement('button');b.className='cat';b.textContent=k;b.onclick=()=>show(k);cats.appendChild(b)});
 show(Object.keys(d)[0]);
 document.querySelector('#q').oninput=e=>{let q=e.target.value.toLowerCase();list.innerHTML='';Object.entries(d).forEach(([k,a])=>a.forEach(x=>{if((k+' '+x[0]).toLowerCase().includes(q))list.innerHTML+='<a class="item" href="'+x[1]+'" target="_blank">▶️ '+x[0]+'<div class="muted">'+k+'</div></a>'}))};
-</script></body></html>
+</script>
+<!-- GitHub Pages deployment refresh -->
+</body></html>
