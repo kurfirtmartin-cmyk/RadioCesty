@@ -46,11 +46,20 @@ class MainActivity : Activity() {
             if (bold) typeface = Typeface.DEFAULT_BOLD
         }
 
-    private fun button(value: String): Button =
-        Button(this).apply {
+    private fun button(value: String): TextView =
+        TextView(this).apply {
             text = value
-            isAllCaps = false
+            textSize = 16f
+            gravity = Gravity.CENTER
             setTextColor(darkGreen)
+            setPadding(12, 0, 12, 0)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(226, 245, 213))
+                setStroke(2, border)
+                cornerRadius = 8f
+            }
+            isClickable = true
+            isFocusable = true
         }
 
     private fun line(height: Int = 1): View = View(this).apply {
@@ -60,80 +69,84 @@ class MainActivity : Activity() {
 
     private fun showLogin() {
         val box = base()
+        box.setPadding(0, 18, 0, 0)
+
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(16, 10, 12, 10)
-            setBackgroundColor(Color.rgb(201, 239, 181))
+            setPadding(14, 8, 12, 8)
+            setBackgroundColor(Color.rgb(196, 236, 178))
         }
-        val logo = text("✤", 34f, green, true)
-        header.addView(logo, LinearLayout.LayoutParams(52, 52))
-        val title = text("KJ Messenger", 25f, darkGreen, true)
-        header.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
-        val gear = text("⚙", 24f, darkGreen)
-        header.addView(gear, LinearLayout.LayoutParams(44, 52))
+        header.addView(text("✤", 34f, green, true), LinearLayout.LayoutParams(52, 52))
+        header.addView(text("KJ Messenger", 24f, darkGreen, true), LinearLayout.LayoutParams(0, 52, 1f))
+        header.addView(text("●", 20f, green, true), LinearLayout.LayoutParams(38, 52))
         box.addView(header)
+        box.addView(line(2))
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(22, 24, 22, 10)
+            setPadding(20, 22, 20, 18)
         }
-        val welcome = text("Přihlášení", 23f, darkGreen, true)
-        content.addView(welcome)
-        content.addView(text("Přihlas se ke svému KJ Messenger účtu", 14f, Color.GRAY).apply {
-            setPadding(0, 3, 0, 20)
+        content.addView(text("Přihlášení", 24f, darkGreen, true))
+        content.addView(text("Přihlas se ke svému KJ Messenger účtu", 14f, Color.DKGRAY).apply {
+            setPadding(0, 4, 0, 18)
         })
 
         val uin = EditText(this).apply {
-            hint = "UIN / přezdívka"
+            hint = "UIN nebo přezdívka"
             setSingleLine(true)
-            setPadding(16, 0, 16, 0)
+            textSize = 17f
+            setPadding(14, 0, 14, 0)
         }
         val pass = EditText(this).apply {
             hint = "Heslo"
             setSingleLine(true)
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-            setPadding(16, 0, 16, 0)
-        }
-        content.addView(uin, LinearLayout.LayoutParams(-1, 54).apply { bottomMargin = 10 })
-        content.addView(pass, LinearLayout.LayoutParams(-1, 54))
-
-        val login = button("🟢  Přihlásit se").apply {
-            setTextColor(Color.WHITE)
-            setBackgroundColor(green)
             textSize = 17f
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setPadding(14, 0, 14, 0)
         }
-        content.addView(login, LinearLayout.LayoutParams(-1, 56).apply { topMargin = 16 })
+        content.addView(uin, LinearLayout.LayoutParams(-1, 56).apply { bottomMargin = 10 })
+        content.addView(pass, LinearLayout.LayoutParams(-1, 56))
 
-        val register = button("✚  Vytvořit nový účet")
-        content.addView(register, LinearLayout.LayoutParams(-1, 52).apply { topMargin = 5 })
+        val login = button("🟢   PŘIHLÁSIT SE")
+        content.addView(login, LinearLayout.LayoutParams(-1, 58).apply { topMargin = 14 })
+
+        val register = button("✚   VYTVOŘIT NOVÝ ÚČET")
+        content.addView(register, LinearLayout.LayoutParams(-1, 58).apply { topMargin = 10 })
+
+        val demo = text("TEST ÚČET: UIN 10000001   •   HESLO 1234", 13f, darkGreen, true)
+        demo.gravity = Gravity.CENTER
+        demo.setPadding(4, 14, 4, 8)
+        content.addView(demo, LinearLayout.LayoutParams(-1, 48))
 
         val status = text("", 14f, Color.rgb(170, 50, 40))
         status.gravity = Gravity.CENTER
-        content.addView(status, LinearLayout.LayoutParams(-1, 50))
+        content.addView(status, LinearLayout.LayoutParams(-1, 55))
 
-        content.addView(line(), LinearLayout.LayoutParams(-1, 1).apply { topMargin = 8 })
-        val info = text("KJ Messenger • retro messenger inspirovaný klasickými ICQ klienty\nÚčet je pro testování uložen přímo v telefonu.", 12f, Color.GRAY)
-        info.setPadding(0, 12, 0, 0)
-        content.addView(info)
+        content.addView(line(), LinearLayout.LayoutParams(-1, 1).apply { topMargin = 4 })
+        content.addView(text("KJ Messenger • retro messenger ve stylu klasických ICQ klientů\nÚčet je v této testovací verzi uložen přímo v telefonu.", 12f, Color.GRAY).apply {
+            setPadding(0, 12, 0, 0)
+        })
 
         box.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        if (prefs.getString("uin", null) == null) {
+            prefs.edit().putString("uin", "10000001").putString("name", "Test").putString("password", "1234").apply()
+        }
 
         login.setOnClickListener {
             val name = uin.text.toString().trim()
             val pw = pass.text.toString()
             if (name.isBlank() || pw.isBlank()) {
-                status.text = "Vyplň UIN a heslo."
+                status.text = "Vyplň UIN / přezdívku a heslo."
                 return@setOnClickListener
             }
-            val savedUin = prefs.getString("uin", null)
-            val savedName = prefs.getString("name", null)
-            val savedPw = prefs.getString("password", null)
-            if (savedUin == null) {
-                status.text = "Účet zatím nemáš. Klepni na „Vytvořit nový účet“."
-            } else if ((name == savedUin || name.equals(savedName, true)) && pw == savedPw) {
+            val savedUin = prefs.getString("uin", "10000001")
+            val savedName = prefs.getString("name", "Test")
+            val savedPw = prefs.getString("password", "1234")
+            if ((name == savedUin || name.equals(savedName, true)) && pw == savedPw) {
                 beep()
-                showMessenger(savedName ?: name, savedUin)
+                showMessenger(savedName ?: name, savedUin ?: name)
             } else {
                 status.text = "Nesprávné UIN / přezdívka nebo heslo."
             }
@@ -143,6 +156,7 @@ class MainActivity : Activity() {
 
     private fun showRegistration() {
         val box = base()
+        box.setPadding(0, 18, 0, 0)
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
