@@ -57,3 +57,5 @@ jobs:
           path: KJMessenger/app/build/outputs/apk/debug/app-debug.apk
 
 # Rebuild after ICQ retro layout rollback
+
+# Rebuild after restoring the ICQ 6 two-pane layout with hardened chat input
