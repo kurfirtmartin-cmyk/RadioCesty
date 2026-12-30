@@ -495,3 +495,5 @@ class MainActivity : Activity() {
         } catch (_: Exception) {}
     }
 }
+
+// ICQ Messenger build trigger: rebuild for normal-phone compatibility.
