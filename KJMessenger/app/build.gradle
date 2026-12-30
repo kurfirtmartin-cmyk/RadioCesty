@@ -1,7 +1,36 @@
 plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }
 
-android { namespace 'cz.kj.messenger'; compileSdk 35
-    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+android {
+    namespace 'cz.kj.messenger'
+    compileSdk 35
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
     kotlinOptions { jvmTarget = '17' }
-    defaultConfig { applicationId 'cz.kj.icqmessenger'; minSdk 26; targetSdk 35; versionCode 2; versionName '1.0' }
+
+    defaultConfig {
+        applicationId 'cz.kj.icqmessenger'
+        minSdk 26
+        targetSdk 35
+        versionCode 3
+        versionName '1.0'
+    }
+
+    signingConfigs {
+        debug {
+            storeFile file(System.getenv("ICQ_KEYSTORE") ?: (rootProject.projectDir.absolutePath + "/icq-debug.keystore"))
+            storePassword System.getenv("ICQ_KEYSTORE_PASSWORD") ?: "android"
+            keyAlias System.getenv("ICQ_KEY_ALIAS") ?: "androiddebugkey"
+            keyPassword System.getenv("ICQ_KEY_PASSWORD") ?: "android"
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
+    }
 }
