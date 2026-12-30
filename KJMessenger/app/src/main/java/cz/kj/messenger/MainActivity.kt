@@ -95,12 +95,12 @@ class MainActivity : Activity() {
 
         val uin = EditText(this).apply {
             hint = "UIN / přezdívka"
-            singleLine = true
+            setSingleLine(true)
             setPadding(16, 0, 16, 0)
         }
         val pass = EditText(this).apply {
             hint = "Heslo"
-            singleLine = true
+            setSingleLine(true)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
             setPadding(16, 0, 16, 0)
         }
@@ -171,15 +171,15 @@ class MainActivity : Activity() {
             setPadding(0, 4, 0, 20)
         })
 
-        val name = EditText(this).apply { hint = "Přezdívka"; singleLine = true }
+        val name = EditText(this).apply { hint = "Přezdívka"; setSingleLine(true) }
         val pw = EditText(this).apply {
             hint = "Heslo"
-            singleLine = true
+            setSingleLine(true)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
         val pw2 = EditText(this).apply {
             hint = "Heslo znovu"
-            singleLine = true
+            setSingleLine(true)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
         content.addView(name, LinearLayout.LayoutParams(-1, 54).apply { bottomMargin = 10 })
@@ -257,7 +257,7 @@ class MainActivity : Activity() {
 
         val search = EditText(this).apply {
             hint = "🔎  Hledat kontakt"
-            singleLine = true
+            setSingleLine(true)
             setPadding(14, 0, 14, 0)
         }
         box.addView(search, LinearLayout.LayoutParams(-1, 50).apply { setMargins(10, 8, 10, 8) })
@@ -353,7 +353,7 @@ class MainActivity : Activity() {
             setPadding(6, 5, 6, 5)
             setBackgroundColor(Color.rgb(225, 243, 214))
         }
-        val input = EditText(this).apply { hint = "Napiš zprávu…"; singleLine = true }
+        val input = EditText(this).apply { hint = "Napiš zprávu…"; setSingleLine(true) }
         val send = button("➤").apply { textSize = 22f; setTextColor(green) }
         inputRow.addView(input, LinearLayout.LayoutParams(0, 54, 1f))
         inputRow.addView(send, LinearLayout.LayoutParams(56, 54))
