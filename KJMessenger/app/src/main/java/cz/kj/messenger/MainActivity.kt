@@ -82,12 +82,12 @@ class MainActivity : Activity() {
         val uin = EditText(this).apply {
             hint = "UIN"
             inputType = InputType.TYPE_CLASS_NUMBER
-            singleLine = true
+            setSingleLine(true)
         }
         val pass = EditText(this).apply {
             hint = "Heslo"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-            singleLine = true
+            setSingleLine(true)
         }
         card.addView(uin, LinearLayout.LayoutParams(-1, 48).apply { topMargin = 18 })
         card.addView(pass, LinearLayout.LayoutParams(-1, 48).apply { topMargin = 6 })
@@ -123,16 +123,16 @@ class MainActivity : Activity() {
             background = bg(Color.WHITE)
         }
         box.addView(tv("✤  NOVÝ ICQ ÚČET", 23f, darkGreen, true))
-        val name = EditText(this).apply { hint = "Přezdívka"; singleLine = true }
+        val name = EditText(this).apply { hint = "Přezdívka"; setSingleLine(true) }
         val pass = EditText(this).apply {
             hint = "Heslo"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-            singleLine = true
+            setSingleLine(true)
         }
         val pass2 = EditText(this).apply {
             hint = "Heslo znovu"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-            singleLine = true
+            setSingleLine(true)
         }
         box.addView(name, LinearLayout.LayoutParams(-1, 52).apply { topMargin = 16 })
         box.addView(pass, LinearLayout.LayoutParams(-1, 52).apply { topMargin = 6 })
@@ -238,7 +238,7 @@ class MainActivity : Activity() {
         val search = EditText(this).apply {
             hint = "Hledat kontakt"
             textSize = 12f
-            singleLine = true
+            setSingleLine(true)
             setPadding(8, 0, 8, 0)
             background = bg(Color.WHITE, 2f, border)
         }
