@@ -293,7 +293,7 @@ class MainActivity : Activity() {
         input = EditText(this).apply {
             hint = "Napište zprávu…"
             textSize = 13f
-            singleLine = false
+            setSingleLine(false)
             maxLines = 3
             background = bg(Color.WHITE, 3f, border)
         }
