@@ -102,6 +102,10 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12 })
         root.addView(card, LinearLayout.LayoutParams(max(360, resources.displayMetrics.widthPixels - 40).coerceAtMost(560), -2))
         setContentView(root)
+        uin.isFocusableInTouchMode = true
+        pass.isFocusableInTouchMode = true
+        uin.setOnClickListener { uin.requestFocus(); (getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showSoftInput(uin, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT) }
+        pass.setOnClickListener { pass.requestFocus(); (getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showSoftInput(pass, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT) }
 
         login.setOnClickListener {
             val u = uin.text.toString().trim()
@@ -306,6 +310,8 @@ class MainActivity : Activity() {
         right.addView(compose, LinearLayout.LayoutParams(-1, 58).apply { topMargin = 5 })
 
         setContentView(root)
+        input?.isFocusableInTouchMode = true
+        input?.setOnClickListener { input?.requestFocus(); (getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showSoftInput(input, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT) }
         renderChat()
         send.setOnClickListener { sendMessage() }
         search.addTextChangedListener(object : android.text.TextWatcher {
