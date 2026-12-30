@@ -51,6 +51,21 @@ class MainActivity : Activity() {
             setPadding(8, 4, 8, 4)
         }
 
+    private fun editField(hintText: String, numeric: Boolean = false) = EditText(this).apply {
+        hint = hintText
+        inputType = if (numeric) InputType.TYPE_CLASS_NUMBER else InputType.TYPE_CLASS_TEXT
+        setSingleLine(true)
+        setTextColor(Color.BLACK)
+        setHintTextColor(Color.GRAY)
+        setTextSize(16f)
+        alpha = 1f
+        setBackgroundColor(Color.WHITE)
+        isFocusable = true
+        isFocusableInTouchMode = true
+        isClickable = true
+        isEnabled = true
+    }
+
     private fun button(text: String) = Button(this).apply {
         this.text = text
         textSize = 12f
@@ -85,14 +100,14 @@ class MainActivity : Activity() {
             setSingleLine(true)
             setTextColor(Color.BLACK)
             setHintTextColor(Color.GRAY)
+            setTextSize(16f)
+            alpha = 1f
+            setBackgroundColor(Color.WHITE)
+            setTextSize(16f)
+            alpha = 1f
+            setBackgroundColor(Color.WHITE)
         }
-        val pass = EditText(this).apply {
-            hint = "Heslo"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-            setSingleLine(true)
-            setTextColor(Color.BLACK)
-            setHintTextColor(Color.GRAY)
-        }
+        val pass = editField("Heslo").apply { inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
         card.addView(uin, LinearLayout.LayoutParams(-1, 48).apply { topMargin = 18 })
         card.addView(pass, LinearLayout.LayoutParams(-1, 48).apply { topMargin = 6 })
         val login = button("PŘIHLÁSIT SE").apply {
