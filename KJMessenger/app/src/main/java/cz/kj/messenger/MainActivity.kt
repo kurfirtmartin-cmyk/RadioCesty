@@ -1,451 +1,385 @@
 package cz.kj.messenger
 
 import android.app.Activity
-import android.os.Bundle
-import android.graphics.Color
-import android.graphics.Typeface
 import android.content.Context
-import android.content.SharedPreferences
-import android.media.ToneGenerator
-import android.media.AudioManager
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.media.MediaPlayer
+import android.os.Bundle
+import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.widget.*
-import java.util.Locale
-import kotlin.random.Random
+import java.text.SimpleDateFormat
+import java.util.*
+import kotlin.math.max
 
 class MainActivity : Activity() {
-
-    private lateinit var prefs: SharedPreferences
-    private lateinit var root: LinearLayout
-    private val green = Color.rgb(55, 170, 72)
-    private val darkGreen = Color.rgb(36, 119, 49)
-    private val pale = Color.rgb(235, 250, 224)
-    private val border = Color.rgb(161, 210, 135)
+    private val green = Color.rgb(32, 132, 57)
+    private val darkGreen = Color.rgb(12, 88, 34)
+    private val pale = Color.rgb(226, 246, 229)
+    private val border = Color.rgb(112, 145, 118)
+    private val prefs by lazy { getSharedPreferences("icq", Context.MODE_PRIVATE) }
+    private var currentContact = "Irina"
+    private var chatBox: LinearLayout? = null
+    private var input: EditText? = null
+    private val contacts = linkedMapOf(
+        "Irina" to "Ahoj! To je moje první zpráva přes ICQ Messenger.",
+        "Marie" to "Jsi online?",
+        "Tom" to "Čau, večer můžeme pokecat.",
+        "Karel" to "Nazdar!"
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        prefs = getSharedPreferences("kj_messenger", Context.MODE_PRIVATE)
         showLogin()
     }
 
-    private fun base(): LinearLayout {
-        root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.rgb(245, 250, 242))
+    private fun bg(color: Int, radius: Float = 0f, stroke: Int? = null) =
+        GradientDrawable().apply {
+            setColor(color)
+            if (radius > 0) cornerRadius = radius
+            stroke?.let { setStroke(1, it) }
         }
-        setContentView(root)
-        return root
-    }
 
-    private fun text(value: String, size: Float, color: Int = Color.DKGRAY, bold: Boolean = false): TextView =
+    private fun tv(text: String, size: Float, color: Int = Color.BLACK, bold: Boolean = false) =
         TextView(this).apply {
-            text = value
+            this.text = text
             textSize = size
             setTextColor(color)
-            if (bold) typeface = Typeface.DEFAULT_BOLD
+            if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setPadding(8, 4, 8, 4)
         }
 
-    private fun button(value: String): TextView =
-        TextView(this).apply {
-            text = value
-            textSize = 16f
-            gravity = Gravity.CENTER
-            setTextColor(darkGreen)
-            setPadding(12, 0, 12, 0)
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(226, 245, 213))
-                setStroke(2, border)
-                cornerRadius = 8f
-            }
-            isClickable = true
-            isFocusable = true
-        }
-
-    private fun line(height: Int = 1): View = View(this).apply {
-        setBackgroundColor(border)
-        layoutParams = LinearLayout.LayoutParams(-1, height)
+    private fun button(text: String) = Button(this).apply {
+        this.text = text
+        textSize = 12f
+        isAllCaps = false
+        minHeight = 34
+        minimumHeight = 34
+        setPadding(8, 0, 8, 0)
+        background = bg(Color.rgb(241, 249, 242), 4f, border)
     }
 
     private fun showLogin() {
-        val box = base()
-        box.setPadding(0, 18, 0, 0)
-
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(14, 8, 12, 8)
-            setBackgroundColor(Color.rgb(196, 236, 178))
-        }
-        header.addView(text("✤", 34f, green, true), LinearLayout.LayoutParams(52, 52))
-        header.addView(text("KJ Messenger", 24f, darkGreen, true), LinearLayout.LayoutParams(0, 52, 1f))
-        header.addView(text("●", 20f, green, true), LinearLayout.LayoutParams(38, 52))
-        box.addView(header)
-        box.addView(line(2))
-
-        val content = LinearLayout(this).apply {
+        val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(20, 22, 20, 18)
+            gravity = Gravity.CENTER
+            setPadding(24, 20, 24, 20)
+            background = bg(Color.rgb(214, 239, 218))
         }
-        content.addView(text("Přihlášení", 24f, darkGreen, true))
-        content.addView(text("Přihlas se ke svému KJ Messenger účtu", 14f, Color.DKGRAY).apply {
-            setPadding(0, 4, 0, 18)
-        })
-
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(20, 18, 20, 20)
+            background = bg(Color.WHITE, 8f, border)
+        }
+        card.addView(ImageView(this).apply {
+            setImageResource(R.drawable.icq_flower)
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+        }, LinearLayout.LayoutParams(-1, 105))
+        card.addView(tv("ICQ Messenger", 27f, darkGreen, true), LinearLayout.LayoutParams(-1, -2).apply { gravity = Gravity.CENTER })
+        card.addView(tv("Internet Communicator • retro klient", 12f, Color.DKGRAY), LinearLayout.LayoutParams(-1, -2).apply { gravity = Gravity.CENTER })
         val uin = EditText(this).apply {
-            hint = "UIN nebo přezdívka"
-            setSingleLine(true)
-            textSize = 17f
-            setPadding(14, 0, 14, 0)
+            hint = "UIN"
+            inputType = InputType.TYPE_CLASS_NUMBER
+            singleLine = true
         }
         val pass = EditText(this).apply {
             hint = "Heslo"
-            setSingleLine(true)
-            textSize = 17f
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-            setPadding(14, 0, 14, 0)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            singleLine = true
         }
-        content.addView(uin, LinearLayout.LayoutParams(-1, 56).apply { bottomMargin = 10 })
-        content.addView(pass, LinearLayout.LayoutParams(-1, 56))
-
-        val login = button("🟢   PŘIHLÁSIT SE")
-        content.addView(login, LinearLayout.LayoutParams(-1, 58).apply { topMargin = 14 })
-
-        val register = button("✚   VYTVOŘIT NOVÝ ÚČET")
-        content.addView(register, LinearLayout.LayoutParams(-1, 58).apply { topMargin = 10 })
-
-        val demo = text("TEST ÚČET: UIN 10000001   •   HESLO 1234", 13f, darkGreen, true)
-        demo.gravity = Gravity.CENTER
-        demo.setPadding(4, 14, 4, 8)
-        content.addView(demo, LinearLayout.LayoutParams(-1, 48))
-
-        val status = text("", 14f, Color.rgb(170, 50, 40))
-        status.gravity = Gravity.CENTER
-        content.addView(status, LinearLayout.LayoutParams(-1, 55))
-
-        content.addView(line(), LinearLayout.LayoutParams(-1, 1).apply { topMargin = 4 })
-        content.addView(text("KJ Messenger • retro messenger ve stylu klasických ICQ klientů\nÚčet je v této testovací verzi uložen přímo v telefonu.", 12f, Color.GRAY).apply {
-            setPadding(0, 12, 0, 0)
-        })
-
-        box.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
-
-        if (prefs.getString("uin", null) == null) {
-            prefs.edit().putString("uin", "10000001").putString("name", "Test").putString("password", "1234").apply()
+        card.addView(uin, LinearLayout.LayoutParams(-1, 48).apply { topMargin = 18 })
+        card.addView(pass, LinearLayout.LayoutParams(-1, 48).apply { topMargin = 6 })
+        val login = button("PŘIHLÁSIT SE").apply {
+            setTextColor(Color.WHITE)
+            background = bg(green, 4f)
         }
+        card.addView(login, LinearLayout.LayoutParams(-1, 44).apply { topMargin = 12 })
+        val register = button("VYTVOŘIT NOVÝ ÚČET")
+        card.addView(register, LinearLayout.LayoutParams(-1, 40).apply { topMargin = 5 })
+        card.addView(tv("Test účet: 10000001 / 1234", 11f, Color.GRAY).apply { gravity = Gravity.CENTER },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12 })
+        root.addView(card, LinearLayout.LayoutParams(max(360, resources.displayMetrics.widthPixels - 40).coerceAtMost(560), -2))
+        setContentView(root)
 
         login.setOnClickListener {
-            val name = uin.text.toString().trim()
-            val pw = pass.text.toString()
-            if (name.isBlank() || pw.isBlank()) {
-                status.text = "Vyplň UIN / přezdívku a heslo."
-                return@setOnClickListener
-            }
-            val savedUin = prefs.getString("uin", "10000001")
-            val savedName = prefs.getString("name", "Test")
-            val savedPw = prefs.getString("password", "1234")
-            if ((name == savedUin || name.equals(savedName, true)) && pw == savedPw) {
-                beep()
-                showMessenger(savedName ?: name, savedUin ?: name)
-            } else {
-                status.text = "Nesprávné UIN / přezdívka nebo heslo."
-            }
+            val u = uin.text.toString().trim()
+            val p = pass.text.toString()
+            if ((u == "10000001" && p == "1234") ||
+                (u == prefs.getString("uin", "") && p == prefs.getString("pass", ""))) {
+                prefs.edit().putBoolean("logged", true).apply()
+                play(R.raw.icq_online)
+                showMessenger()
+            } else Toast.makeText(this, "Nesprávný UIN nebo heslo", Toast.LENGTH_SHORT).show()
         }
         register.setOnClickListener { showRegistration() }
     }
 
     private fun showRegistration() {
-        val box = base()
-        box.setPadding(0, 18, 0, 0)
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(16, 10, 12, 10)
-            setBackgroundColor(Color.rgb(201, 239, 181))
-        }
-        header.addView(text("✤", 34f, green, true), LinearLayout.LayoutParams(52, 52))
-        header.addView(text("Nový účet", 25f, darkGreen, true), LinearLayout.LayoutParams(0, -2, 1f))
-        box.addView(header)
-
-        val content = LinearLayout(this).apply {
+        val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(22, 24, 22, 10)
+            setPadding(24, 22, 24, 22)
+            background = bg(Color.WHITE)
         }
-        content.addView(text("Registrace", 24f, darkGreen, true))
-        content.addView(text("Vytvoř si vlastní UIN jako za starých časů.", 14f, Color.GRAY).apply {
-            setPadding(0, 4, 0, 20)
-        })
-
-        val name = EditText(this).apply { hint = "Přezdívka"; setSingleLine(true) }
-        val pw = EditText(this).apply {
+        box.addView(tv("✤  NOVÝ ICQ ÚČET", 23f, darkGreen, true))
+        val name = EditText(this).apply { hint = "Přezdívka"; singleLine = true }
+        val pass = EditText(this).apply {
             hint = "Heslo"
-            setSingleLine(true)
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            singleLine = true
         }
-        val pw2 = EditText(this).apply {
+        val pass2 = EditText(this).apply {
             hint = "Heslo znovu"
-            setSingleLine(true)
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            singleLine = true
         }
-        content.addView(name, LinearLayout.LayoutParams(-1, 54).apply { bottomMargin = 10 })
-        content.addView(pw, LinearLayout.LayoutParams(-1, 54).apply { bottomMargin = 10 })
-        content.addView(pw2, LinearLayout.LayoutParams(-1, 54))
-
-        val create = button("✚  Zaregistrovat účet").apply {
-            setTextColor(Color.WHITE)
-            setBackgroundColor(green)
-            textSize = 17f
+        box.addView(name, LinearLayout.LayoutParams(-1, 52).apply { topMargin = 16 })
+        box.addView(pass, LinearLayout.LayoutParams(-1, 52).apply { topMargin = 6 })
+        box.addView(pass2, LinearLayout.LayoutParams(-1, 52).apply { topMargin = 6 })
+        val uin = "" + (10000000 + Random().nextInt(89999999))
+        box.addView(tv("Tvůj nový UIN: $uin", 16f, green, true), LinearLayout.LayoutParams(-1, -2).apply { topMargin = 16 })
+        val create = button("VYTVOŘIT ÚČET").apply { background = bg(green, 4f); setTextColor(Color.WHITE) }
+        box.addView(create, LinearLayout.LayoutParams(-1, 46).apply { topMargin = 12 })
+        val back = button("Zpět")
+        box.addView(back, LinearLayout.LayoutParams(-1, 40).apply { topMargin = 5 })
+        val root = FrameLayout(this).apply {
+            background = bg(Color.rgb(214, 239, 218))
+            setPadding(20, 20, 20, 20)
         }
-        content.addView(create, LinearLayout.LayoutParams(-1, 56).apply { topMargin = 18 })
-
-        val back = button("← Zpět na přihlášení")
-        content.addView(back, LinearLayout.LayoutParams(-1, 52))
-
-        val result = text("", 14f, darkGreen)
-        result.gravity = Gravity.CENTER
-        content.addView(result, LinearLayout.LayoutParams(-1, 80))
-        box.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
-
+        root.addView(box, FrameLayout.LayoutParams(-1, -2).apply {
+            gravity = Gravity.CENTER
+            leftMargin = 20
+            rightMargin = 20
+        })
+        setContentView(root)
         create.setOnClickListener {
-            val n = name.text.toString().trim()
-            val p = pw.text.toString()
-            if (n.length < 3) { result.text = "Přezdívka musí mít alespoň 3 znaky."; return@setOnClickListener }
-            if (p.length < 4) { result.text = "Heslo musí mít alespoň 4 znaky."; return@setOnClickListener }
-            if (p != pw2.text.toString()) { result.text = "Hesla se neshodují."; return@setOnClickListener }
-            val uin = (10000000 + Random.nextInt(89999999)).toString()
-            prefs.edit().putString("uin", uin).putString("name", n).putString("password", p).apply()
-            beep()
-            result.text = "Účet vytvořen!\nTvoje UIN: $uin\n\nTeď se můžeš přihlásit."
+            if (name.text.isNullOrBlank() || pass.text.isNullOrBlank() || pass.text.toString() != pass2.text.toString()) {
+                Toast.makeText(this, "Vyplň údaje a zkontroluj hesla", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            prefs.edit().putString("uin", uin).putString("pass", pass.text.toString())
+                .putString("name", name.text.toString()).apply()
+            Toast.makeText(this, "Účet vytvořen. UIN: $uin", Toast.LENGTH_LONG).show()
+            showLogin()
         }
         back.setOnClickListener { showLogin() }
     }
 
-    private fun showMessenger(name: String, uin: String) {
-        val box = base()
-        box.setBackgroundColor(Color.rgb(226, 246, 221))
-
-        // ICQ 6 inspired two-pane desktop layout: narrow contact list + large conversation pane.
-        val split = LinearLayout(this).apply {
+    private fun showMessenger() {
+        val root = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(8, 8, 8, 8)
+            setBackgroundColor(pale)
         }
-        box.addView(split, LinearLayout.LayoutParams(-1, 0, 1f))
-
-        val contacts = LinearLayout(this).apply {
+        val left = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.rgb(241, 252, 236))
-            setPadding(5, 5, 5, 5)
+            background = bg(Color.rgb(235, 248, 237))
+            setPadding(7, 7, 7, 7)
         }
-        split.addView(contacts, LinearLayout.LayoutParams(0, -1, 0.39f))
-
-        val chat = LinearLayout(this).apply {
+        val right = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.WHITE)
-            setPadding(5, 5, 5, 5)
+            background = bg(Color.WHITE)
+            setPadding(8, 7, 8, 7)
         }
-        split.addView(chat, LinearLayout.LayoutParams(0, -1, 0.61f))
+        val totalW = resources.displayMetrics.widthPixels
+        val leftW = if (totalW >= 900) 300 else 265
+        root.addView(left, LinearLayout.LayoutParams(leftW, -1))
+        root.addView(right, LinearLayout.LayoutParams(0, -1, 1f))
 
-        // LEFT: classic ICQ contact window
         val title = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(8, 3, 5, 3)
-            setBackgroundColor(Color.rgb(191, 235, 174))
+            background = bg(green, 3f)
+            setPadding(6, 3, 6, 3)
         }
-        title.addView(text("✤", 30f, green, true), LinearLayout.LayoutParams(42, 44))
-        val tc = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        tc.addView(text("KJ Messenger", 19f, darkGreen, true))
-        tc.addView(text("Main  |  Contacts  |  ⚙", 11f, darkGreen))
-        title.addView(tc, LinearLayout.LayoutParams(0, 44, 1f))
-        contacts.addView(title)
+        title.addView(ImageView(this).apply {
+            setImageResource(R.drawable.icq_flower)
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+        }, LinearLayout.LayoutParams(38, 38))
+        title.addView(tv("ICQ Messenger", 16f, Color.WHITE, true), LinearLayout.LayoutParams(0, 42, 1f))
+        title.addView(tv("−  □  ×", 15f, Color.WHITE), LinearLayout.LayoutParams(-2, 42))
+        left.addView(title)
+
+        val tabs = LinearLayout(this).apply {
+            background = bg(Color.rgb(220, 240, 223), 2f)
+            setPadding(2, 2, 2, 2)
+        }
+        tabs.addView(button("Main").apply {
+            background = bg(Color.WHITE, 2f)
+            setTextColor(darkGreen)
+        }, LinearLayout.LayoutParams(0, 34, 1f))
+        tabs.addView(button("Contacts").apply { background = bg(Color.rgb(220, 240, 223), 2f) },
+            LinearLayout.LayoutParams(0, 34, 1f))
+        tabs.addView(button("⚙").apply { background = bg(Color.rgb(220, 240, 223), 2f) },
+            LinearLayout.LayoutParams(46, 34))
+        left.addView(tabs, LinearLayout.LayoutParams(-1, 38).apply { topMargin = 5 })
 
         val profile = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(7, 7, 5, 7)
+            background = bg(Color.WHITE, 3f, border)
+            setPadding(6, 4, 6, 4)
         }
-        profile.addView(text("🙂", 34f), LinearLayout.LayoutParams(45, 46))
-        val pc = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        pc.addView(text(name, 16f, Color.DKGRAY, true))
-        pc.addView(text("🟢 Online  ▾", 12f, green))
-        profile.addView(pc, LinearLayout.LayoutParams(0, 46, 1f))
-        contacts.addView(profile)
-        contacts.addView(line())
+        profile.addView(tv("🙂", 28f), LinearLayout.LayoutParams(40, 45))
+        val ptxt = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        ptxt.addView(tv(prefs.getString("name", "Karel") ?: "Karel", 14f, darkGreen, true))
+        ptxt.addView(tv("● Online", 11f, green))
+        profile.addView(ptxt, LinearLayout.LayoutParams(0, 45, 1f))
+        profile.addView(tv("✎", 18f, darkGreen))
+        left.addView(profile, LinearLayout.LayoutParams(-1, 53).apply { topMargin = 6 })
 
         val quick = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
+            background = bg(Color.rgb(219, 239, 222), 2f)
         }
-        listOf("👤", "💗", "🔔", "📁").forEach { icon ->
-            quick.addView(text(icon, 21f).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, 39, 1f))
+        listOf("👤", "💗", "🔔", "📁").forEach { q ->
+            quick.addView(tv(q, 20f, darkGreen), LinearLayout.LayoutParams(0, 39, 1f))
         }
-        contacts.addView(quick)
-        contacts.addView(line())
+        left.addView(quick, LinearLayout.LayoutParams(-1, 41).apply { topMargin = 5 })
 
         val search = EditText(this).apply {
-            hint = "Click to search"
-            setSingleLine(true)
-            textSize = 14f
+            hint = "Hledat kontakt"
+            textSize = 12f
+            singleLine = true
             setPadding(8, 0, 8, 0)
+            background = bg(Color.WHITE, 2f, border)
         }
-        contacts.addView(search, LinearLayout.LayoutParams(-1, 43).apply { topMargin = 4; bottomMargin = 4 })
+        left.addView(search, LinearLayout.LayoutParams(-1, 38).apply { topMargin = 6 })
+        left.addView(tv("▾  General", 12f, darkGreen, true), LinearLayout.LayoutParams(-1, 30).apply { topMargin = 5 })
 
-        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        contacts.addView(ScrollView(this).apply { addView(list) }, LinearLayout.LayoutParams(-1, 0, 1f))
+        val contactList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        contacts.keys.forEach { addContactRow(contactList, it) }
+        left.addView(ScrollView(this).apply { addView(contactList) }, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        val group = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(5, 3, 5, 3)
-            setBackgroundColor(Color.rgb(211, 241, 196))
-        }
-        group.addView(text("▾ General", 14f, darkGreen, true), LinearLayout.LayoutParams(0, 30, 1f))
-        group.addView(text("3/4", 11f, Color.GRAY).apply { gravity = Gravity.CENTER_VERTICAL })
-        list.addView(group)
-
-        addContactClassic(list, "Irina", "Online", true) { renderChat(chat, "Irina") }
-        addContactClassic(list, "Marie", "Online", true) { renderChat(chat, "Marie") }
-        addContactClassic(list, "Tom", "Offline", false) { renderChat(chat, "Tom") }
-        addContactClassic(list, "Karel", "Offline", false) { renderChat(chat, "Karel") }
-
-        val bottomTools = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
+        val bottom = LinearLayout(this).apply {
             gravity = Gravity.CENTER
-            setBackgroundColor(Color.rgb(211, 241, 196))
+            background = bg(Color.rgb(219, 239, 222), 2f)
         }
-        bottomTools.addView(text("☎", 22f).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, 42, 1f))
-        bottomTools.addView(text("✉", 22f).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, 42, 1f))
-        bottomTools.addView(text("⌨", 22f).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, 42, 1f))
-        contacts.addView(bottomTools)
+        listOf("☎", "✉", "⌨", "♟").forEach { bottom.addView(tv(it, 21f, darkGreen), LinearLayout.LayoutParams(0, 40, 1f)) }
+        left.addView(bottom, LinearLayout.LayoutParams(-1, 42).apply { topMargin = 5 })
 
-        // RIGHT: classic ICQ 6 conversation window
-        renderChat(chat, "Irina")
-    }
-
-    private fun addContactClassic(parent: LinearLayout, name: String, status: String, online: Boolean, click: () -> Unit) {
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
+        val chatHead = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(4, 3, 3, 3)
-            setBackgroundColor(Color.rgb(238, 250, 232))
-            setOnClickListener { click() }
+            background = bg(green, 3f)
+            setPadding(7, 3, 7, 3)
         }
-        row.addView(text(if (online) "✤" else "✤", 20f, if (online) green else Color.rgb(190, 90, 90)), LinearLayout.LayoutParams(27, 44))
-        row.addView(text("🙂", 25f), LinearLayout.LayoutParams(33, 44))
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
-        col.addView(text(name, 15f, Color.DKGRAY, true))
-        col.addView(text(status, 10f, if (online) green else Color.GRAY))
-        row.addView(col, LinearLayout.LayoutParams(0, 44, 1f))
-        parent.addView(row)
-        parent.addView(line())
-    }
-
-    private fun renderChat(chat: LinearLayout, contact: String) {
-        chat.removeAllViews()
-
-        val head = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(8, 3, 6, 3)
-            setBackgroundColor(Color.rgb(191, 235, 174))
-        }
-        head.addView(text("🙂", 31f), LinearLayout.LayoutParams(43, 48))
-        val hc = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        hc.addView(text(contact, 18f, darkGreen, true))
-        hc.addView(text("🟢 Online", 11f, green))
-        head.addView(hc, LinearLayout.LayoutParams(0, 48, 1f))
-        head.addView(text("▾", 18f, darkGreen))
-        chat.addView(head)
+        chatHead.addView(tv("●", 17f, Color.WHITE), LinearLayout.LayoutParams(25, 38))
+        val htxt = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        htxt.addView(tv(currentContact, 16f, Color.WHITE, true))
+        htxt.addView(tv("Online", 10f, Color.WHITE))
+        chatHead.addView(htxt, LinearLayout.LayoutParams(0, 38, 1f))
+        chatHead.addView(tv("📨  📎  ☎  👥  ✉  ☺", 17f, Color.WHITE))
+        right.addView(chatHead)
 
         val toolbar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
+            background = bg(Color.rgb(228, 242, 230), 2f)
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(5, 2, 5, 2)
-            setBackgroundColor(Color.rgb(231, 248, 224))
         }
-        listOf("📨", "📎", "☎", "👥", "✉", "😊").forEach { icon ->
-            toolbar.addView(text(icon, 20f).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, 38, 1f))
-        }
-        chat.addView(toolbar)
-        chat.addView(line())
+        listOf("Soubor", "Profil", "Historie", "Nastavení").forEach { toolbar.addView(tv(it, 10f, darkGreen), LinearLayout.LayoutParams(0, 30, 1f)) }
+        right.addView(toolbar, LinearLayout.LayoutParams(-1, 32).apply { topMargin = 4 })
 
-        val messages = LinearLayout(this).apply {
+        chatBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(12, 12, 12, 12)
+            setPadding(8, 10, 8, 10)
         }
-        val scroll = ScrollView(this).apply { addView(messages) }
-        chat.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        val chatScroll = ScrollView(this).apply {
+            addView(chatBox)
+            background = bg(Color.rgb(250, 253, 250))
+        }
+        right.addView(chatScroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = 4 })
 
-        bubble(messages, contact, "Ahoj! Vítej v KJ Messengeru 👋", false)
-        bubble(messages, "Ty", "Ahoj, testuju nového messengera.", true)
-        bubble(messages, contact, "Tohle rozložení už připomíná staré ICQ.", false)
+        val compose = LinearLayout(this).apply {
+            background = bg(Color.rgb(224, 240, 226), 2f)
+            setPadding(5, 5, 5, 5)
+        }
+        input = EditText(this).apply {
+            hint = "Napište zprávu…"
+            textSize = 13f
+            singleLine = false
+            maxLines = 3
+            background = bg(Color.WHITE, 3f, border)
+        }
+        compose.addView(input, LinearLayout.LayoutParams(0, 48, 1f))
+        val send = button("Odeslat").apply {
+            background = bg(green, 3f)
+            setTextColor(Color.WHITE)
+        }
+        compose.addView(send, LinearLayout.LayoutParams(88, 48).apply { leftMargin = 5 })
+        right.addView(compose, LinearLayout.LayoutParams(-1, 58).apply { topMargin = 5 })
 
-        val input = EditText(this).apply {
-            hint = "Napiš zprávu…"
-            setSingleLine(true)
-            textSize = 15f
-            setPadding(10, 0, 10, 0)
-        }
-        val send = button("Odeslat")
-        val inputRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(5, 4, 5, 4)
-            setBackgroundColor(Color.rgb(229, 247, 222))
-        }
-        inputRow.addView(input, LinearLayout.LayoutParams(0, 51, 1f))
-        inputRow.addView(send, LinearLayout.LayoutParams(90, 51))
-        chat.addView(inputRow)
-
-        send.setOnClickListener {
-            val msg = input.text.toString().trim()
-            if (msg.isNotEmpty()) {
-                bubble(messages, "Ty", msg, true)
-                input.text.clear()
-                beep()
-                scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
-            }
-        }
+        setContentView(root)
+        renderChat()
+        send.setOnClickListener { sendMessage() }
+        search.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+            override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) { filterContacts(contactList, s.toString()) }
+            override fun afterTextChanged(e: android.text.Editable?) {}
+        })
     }
 
-    private fun addContact(parent: LinearLayout, name: String, message: String, online: Boolean, click: () -> Unit) {
+    private fun addContactRow(parent: LinearLayout, name: String) {
         val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(10, 6, 10, 6)
-            setBackgroundColor(Color.WHITE)
-            setOnClickListener { click() }
+            background = bg(Color.WHITE, 2f, border)
+            setPadding(5, 3, 5, 3)
         }
-        row.addView(text(if (online) "🟢" else "🔴", 18f), LinearLayout.LayoutParams(28, 54))
-        row.addView(text("🙂", 30f), LinearLayout.LayoutParams(44, 54))
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
-        col.addView(text(name, 17f, Color.rgb(30, 30, 30), true))
-        col.addView(text(message, 12f, Color.GRAY))
-        row.addView(col, LinearLayout.LayoutParams(0, 54, 1f))
-        row.addView(text("›", 30f, Color.LTGRAY))
-        parent.addView(row)
-        parent.addView(line())
+        row.addView(tv("●", 13f, if (name == "Tom") Color.GRAY else green), LinearLayout.LayoutParams(22, 39))
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(tv(name, 13f, Color.DKGRAY, true))
+        col.addView(tv(if (name == "Tom") "Offline" else "Online", 10f, if (name == "Tom") Color.GRAY else green))
+        row.addView(col, LinearLayout.LayoutParams(0, 39, 1f))
+        row.addView(tv("›", 18f, Color.GRAY))
+        row.setOnClickListener {
+            currentContact = name
+            showMessenger()
+        }
+        parent.addView(row, LinearLayout.LayoutParams(-1, 45).apply { topMargin = 3 })
     }
 
-    private fun bubble(parent: LinearLayout, who: String, msg: String, mine: Boolean) {
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
+    private fun filterContacts(parent: LinearLayout, q: String) {
+        parent.removeAllViews()
+        contacts.keys.filter { it.contains(q, true) }.forEach { addContactRow(parent, it) }
+    }
+
+    private fun renderChat() {
+        val box = chatBox ?: return
+        box.removeAllViews()
+        addBubble(currentContact, contacts[currentContact] ?: "Ahoj!", false, "14:20")
+        addBubble("Já", "Ahoj, vidím tě online. 👍", true, "14:21")
+        addBubble(currentContact, "Super, funguje to jako staré ICQ!", false, "14:22")
+    }
+
+    private fun addBubble(who: String, message: String, mine: Boolean, time: String) {
+        val box = chatBox ?: return
+        val outer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             gravity = if (mine) Gravity.END else Gravity.START
-            setPadding(4, 3, 4, 3)
+            setPadding(5, 3, 5, 3)
         }
-        val b = TextView(this).apply {
-            text = "$who\n$msg"
-            textSize = 14f
-            setTextColor(Color.DKGRAY)
-            setPadding(14, 9, 14, 9)
-            setBackgroundColor(if (mine) Color.rgb(215, 242, 197) else Color.WHITE)
+        outer.addView(tv("$who  $time", 10f, Color.GRAY))
+        val b = tv(message, 13f, if (mine) Color.WHITE else Color.DKGRAY).apply {
+            background = bg(if (mine) green else Color.rgb(232, 241, 234), 5f, if (mine) null else border)
+            setPadding(10, 7, 10, 7)
         }
-        row.addView(b, LinearLayout.LayoutParams(-2, -2))
-        parent.addView(row)
+        outer.addView(b, LinearLayout.LayoutParams(-2, -2))
+        box.addView(outer)
     }
 
-    private fun beep() {
+    private fun sendMessage() {
+        val text = input?.text?.toString()?.trim().orEmpty()
+        if (text.isEmpty()) return
+        addBubble("Já", text, true, SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date()))
+        input?.setText("")
+        play(R.raw.icq_msgsent)
+        window.decorView.postDelayed({
+            addBubble(currentContact, "Doručeno ✓", false, SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date()))
+            play(R.raw.icq_message)
+        }, 700)
+    }
+
+    private fun play(resId: Int) {
         try {
-            ToneGenerator(AudioManager.STREAM_NOTIFICATION, 70).startTone(ToneGenerator.TONE_PROP_BEEP, 100)
+            val mp = MediaPlayer.create(this, resId) ?: return
+            mp.setOnCompletionListener { it.release() }
+            mp.start()
         } catch (_: Exception) {}
     }
 }
