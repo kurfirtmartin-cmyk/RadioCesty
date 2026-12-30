@@ -1,8 +1,3 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:padding="18dp" android:background="#EAF7EE" android:layout_width="match_parent" android:layout_height="match_parent">
-<TextView android:text="🟢  KJ Messenger" android:textSize="28sp" android:textStyle="bold" android:textColor="#126B32" android:layout_width="match_parent" android:layout_height="wrap_content"/>
-<TextView android:text="Retro messenger • první funkční prototyp" android:textColor="#555555" android:paddingBottom="22dp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
-<EditText android:id="@+id/uin" android:hint="UIN / přezdívka" android:inputType="text" android:layout_width="match_parent" android:layout_height="wrap_content"/>
-<EditText android:id="@+id/password" android:hint="Heslo" android:inputType="textPassword" android:layout_width="match_parent" android:layout_height="wrap_content"/>
-<Button android:id="@+id/login" android:text="PŘIHLÁSIT" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"/>
-<TextView android:id="@+id/status" android:text="🟢 Připraveno" android:textSize="16sp" android:paddingTop="24dp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
-</LinearLayout>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent" />
