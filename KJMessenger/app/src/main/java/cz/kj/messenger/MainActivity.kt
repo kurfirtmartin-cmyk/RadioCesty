@@ -226,84 +226,139 @@ class MainActivity : Activity() {
 
     private fun showMessenger(name: String, uin: String) {
         val box = base()
-        box.setBackgroundColor(Color.rgb(226, 246, 221))
+        box.setBackgroundColor(Color.rgb(214, 239, 204))
 
-        // ICQ 6 inspired two-pane desktop layout: narrow contact list + large conversation pane.
+        // ICQ 6 desktop-inspired layout: framed contact list on the left,
+        // large conversation window on the right, with a compact retro toolbar.
+        val frame = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(6, 6, 6, 6)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(238, 250, 233))
+                setStroke(1, Color.rgb(117, 170, 99))
+            }
+        }
+        box.addView(frame, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(8, 3, 8, 3)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(111, 190, 86))
+                setStroke(1, Color.rgb(52, 126, 48))
+            }
+        }
+        top.addView(text("✤", 31f, Color.WHITE, true), LinearLayout.LayoutParams(43, 45))
+        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        brand.addView(text("ICQ Messenger", 18f, Color.WHITE, true))
+        brand.addView(text("Main  •  Contacts  •  Help", 10f, Color.rgb(232, 255, 224)))
+        top.addView(brand, LinearLayout.LayoutParams(0, 45, 1f))
+        top.addView(text("●", 16f, Color.WHITE, true), LinearLayout.LayoutParams(28, 45))
+        top.addView(text("—", 16f, Color.WHITE), LinearLayout.LayoutParams(28, 45))
+        top.addView(text("×", 18f, Color.WHITE, true), LinearLayout.LayoutParams(28, 45))
+        frame.addView(top)
+
         val split = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(8, 8, 8, 8)
+            setPadding(5, 5, 5, 5)
         }
-        box.addView(split, LinearLayout.LayoutParams(-1, 0, 1f))
+        frame.addView(split, LinearLayout.LayoutParams(-1, 0, 1f))
 
         val contacts = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.rgb(241, 252, 236))
-            setPadding(5, 5, 5, 5)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(247, 252, 244))
+                setStroke(1, Color.rgb(157, 194, 139))
+            }
+            setPadding(4, 4, 4, 4)
         }
-        split.addView(contacts, LinearLayout.LayoutParams(0, -1, 0.39f))
-
         val chat = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.WHITE)
-            setPadding(5, 5, 5, 5)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.WHITE)
+                setStroke(1, Color.rgb(157, 194, 139))
+            }
+            setPadding(4, 4, 4, 4)
         }
-        split.addView(chat, LinearLayout.LayoutParams(0, -1, 0.61f))
+        split.addView(contacts, LinearLayout.LayoutParams(0, -1, 0.40f).apply { rightMargin = 4 })
+        split.addView(chat, LinearLayout.LayoutParams(0, -1, 0.60f))
 
-        // LEFT: classic ICQ contact window
-        val title = LinearLayout(this).apply {
+        // Left pane
+        val me = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(8, 3, 5, 3)
-            setBackgroundColor(Color.rgb(191, 235, 174))
+            setPadding(6, 5, 6, 5)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(224, 245, 215))
+                setStroke(1, Color.rgb(181, 216, 160))
+            }
         }
-        title.addView(text("✤", 30f, green, true), LinearLayout.LayoutParams(42, 44))
-        val tc = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        tc.addView(text("KJ Messenger", 19f, darkGreen, true))
-        tc.addView(text("Main  |  Contacts  |  ⚙", 11f, darkGreen))
-        title.addView(tc, LinearLayout.LayoutParams(0, 44, 1f))
-        contacts.addView(title)
+        me.addView(text("🙂", 30f), LinearLayout.LayoutParams(42, 44))
+        val meText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        meText.addView(text(name, 15f, darkGreen, true))
+        meText.addView(text("🟢 Online", 11f, green))
+        me.addView(meText, LinearLayout.LayoutParams(0, 44, 1f))
+        me.addView(text("▾", 17f, darkGreen))
+        contacts.addView(me)
 
-        val profile = LinearLayout(this).apply {
+        val tabs = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(7, 7, 5, 7)
+            gravity = Gravity.CENTER
         }
-        profile.addView(text("🙂", 34f), LinearLayout.LayoutParams(45, 46))
-        val pc = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        pc.addView(text(name, 16f, Color.DKGRAY, true))
-        pc.addView(text("🟢 Online  ▾", 12f, green))
-        profile.addView(pc, LinearLayout.LayoutParams(0, 46, 1f))
-        contacts.addView(profile)
-        contacts.addView(line())
+        listOf("Main", "Contacts").forEachIndexed { i, label ->
+            val t = text(label, 12f, if (i == 0) darkGreen else Color.GRAY, i == 0)
+            t.gravity = Gravity.CENTER
+            t.background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(if (i == 0) Color.rgb(229, 247, 220) else Color.rgb(242, 248, 239))
+                setStroke(1, Color.rgb(190, 211, 179))
+            }
+            tabs.addView(t, LinearLayout.LayoutParams(0, 34, 1f).apply { rightMargin = 2 })
+        }
+        contacts.addView(tabs, LinearLayout.LayoutParams(-1, 34).apply { topMargin = 4; bottomMargin = 4 })
 
         val quick = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(237, 247, 232))
+                setStroke(1, Color.rgb(202, 220, 193))
+            }
         }
-        listOf("👤", "💗", "🔔", "📁").forEach { icon ->
-            quick.addView(text(icon, 21f).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, 39, 1f))
+        listOf("👤", "💗", "🔔", "📁", "⚙").forEach { icon ->
+            quick.addView(text(icon, 19f).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, 36, 1f))
         }
         contacts.addView(quick)
-        contacts.addView(line())
 
         val search = EditText(this).apply {
-            hint = "Click to search"
+            hint = "Search contacts"
             setSingleLine(true)
-            textSize = 14f
+            textSize = 13f
+            setTextColor(Color.rgb(30, 30, 30))
+            setHintTextColor(Color.GRAY)
             setPadding(8, 0, 8, 0)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.WHITE)
+                setStroke(1, Color.rgb(174, 202, 158))
+                cornerRadius = 3f
+            }
         }
-        contacts.addView(search, LinearLayout.LayoutParams(-1, 43).apply { topMargin = 4; bottomMargin = 4 })
+        contacts.addView(search, LinearLayout.LayoutParams(-1, 40).apply { topMargin = 5; bottomMargin = 5 })
 
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         contacts.addView(ScrollView(this).apply { addView(list) }, LinearLayout.LayoutParams(-1, 0, 1f))
 
         val group = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(5, 3, 5, 3)
-            setBackgroundColor(Color.rgb(211, 241, 196))
+            setPadding(6, 0, 5, 0)
+            gravity = Gravity.CENTER_VERTICAL
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(213, 239, 201))
+                setStroke(1, Color.rgb(184, 214, 170))
+            }
         }
-        group.addView(text("▾ General", 14f, darkGreen, true), LinearLayout.LayoutParams(0, 30, 1f))
-        group.addView(text("3/4", 11f, Color.GRAY).apply { gravity = Gravity.CENTER_VERTICAL })
+        group.addView(text("▾  General", 13f, darkGreen, true), LinearLayout.LayoutParams(0, 30, 1f))
+        group.addView(text("4", 11f, Color.GRAY))
         list.addView(group)
 
         addContactClassic(list, "Irina", "Online", true) { renderChat(chat, "Irina") }
@@ -311,17 +366,20 @@ class MainActivity : Activity() {
         addContactClassic(list, "Tom", "Offline", false) { renderChat(chat, "Tom") }
         addContactClassic(list, "Karel", "Offline", false) { renderChat(chat, "Karel") }
 
-        val bottomTools = LinearLayout(this).apply {
+        val leftBottom = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setBackgroundColor(Color.rgb(211, 241, 196))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(226, 242, 219))
+                setStroke(1, Color.rgb(190, 211, 179))
+            }
         }
-        bottomTools.addView(text("☎", 22f).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, 42, 1f))
-        bottomTools.addView(text("✉", 22f).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, 42, 1f))
-        bottomTools.addView(text("⌨", 22f).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, 42, 1f))
-        contacts.addView(bottomTools)
+        listOf("☎", "✉", "⌨").forEach { icon ->
+            leftBottom.addView(text(icon, 20f).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, 38, 1f))
+        }
+        contacts.addView(leftBottom)
 
-        // RIGHT: classic ICQ 6 conversation window
+        // Right pane
         renderChat(chat, "Irina")
     }
 
@@ -329,18 +387,22 @@ class MainActivity : Activity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(4, 3, 3, 3)
-            setBackgroundColor(Color.rgb(238, 250, 232))
+            setPadding(5, 2, 4, 2)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(249, 253, 247))
+                setStroke(1, Color.rgb(226, 235, 221))
+            }
             setOnClickListener { click() }
         }
-        row.addView(text(if (online) "✤" else "✤", 20f, if (online) green else Color.rgb(190, 90, 90)), LinearLayout.LayoutParams(27, 44))
-        row.addView(text("🙂", 25f), LinearLayout.LayoutParams(33, 44))
+        row.addView(text("✤", 18f, if (online) green else Color.rgb(150, 150, 150), true), LinearLayout.LayoutParams(25, 42))
+        row.addView(text("🙂", 24f), LinearLayout.LayoutParams(32, 42))
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
-        col.addView(text(name, 15f, Color.DKGRAY, true))
+        col.addView(text(name, 14f, Color.rgb(30, 30, 30), true))
         col.addView(text(status, 10f, if (online) green else Color.GRAY))
-        row.addView(col, LinearLayout.LayoutParams(0, 44, 1f))
+        row.addView(col, LinearLayout.LayoutParams(0, 42, 1f))
+        row.addView(text("›", 23f, Color.LTGRAY))
         parent.addView(row)
-        parent.addView(line())
+        parent.addView(line(1))
     }
 
     private fun renderChat(chat: LinearLayout, contact: String) {
@@ -349,42 +411,47 @@ class MainActivity : Activity() {
         val head = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(8, 3, 6, 3)
-            setBackgroundColor(Color.rgb(191, 235, 174))
+            setPadding(8, 3, 7, 3)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(115, 193, 91))
+                setStroke(1, Color.rgb(57, 132, 53))
+            }
         }
-        head.addView(text("🙂", 31f), LinearLayout.LayoutParams(43, 48))
+        head.addView(text("🙂", 30f), LinearLayout.LayoutParams(43, 47))
         val hc = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        hc.addView(text(contact, 18f, darkGreen, true))
-        hc.addView(text("🟢 Online", 11f, green))
-        head.addView(hc, LinearLayout.LayoutParams(0, 48, 1f))
-        head.addView(text("▾", 18f, darkGreen))
+        hc.addView(text(contact, 17f, Color.WHITE, true))
+        hc.addView(text("🟢 Online   •   UIN 10000002", 10f, Color.rgb(231, 255, 224)))
+        head.addView(hc, LinearLayout.LayoutParams(0, 47, 1f))
+        head.addView(text("—", 16f, Color.WHITE))
+        head.addView(text("×", 17f, Color.WHITE, true), LinearLayout.LayoutParams(28, 47))
         chat.addView(head)
 
         val toolbar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(5, 2, 5, 2)
-            setBackgroundColor(Color.rgb(231, 248, 224))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(238, 248, 234))
+                setStroke(1, Color.rgb(203, 220, 195))
+            }
         }
         listOf("📨", "📎", "☎", "👥", "✉", "😊").forEach { icon ->
-            toolbar.addView(text(icon, 20f).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, 38, 1f))
+            toolbar.addView(text(icon, 19f).apply { gravity = Gravity.CENTER }, LinearLayout.LayoutParams(0, 35, 1f))
         }
         chat.addView(toolbar)
-        chat.addView(line())
 
         val messages = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(12, 12, 12, 12)
+            setPadding(10, 10, 10, 10)
         }
         val scroll = ScrollView(this).apply { addView(messages) }
         chat.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        bubble(messages, contact, "Ahoj! Vítej v KJ Messengeru 👋", false)
-        bubble(messages, "Ty", "Ahoj, testuju nového messengera.", true)
-        bubble(messages, contact, "Tohle rozložení už připomíná staré ICQ.", false)
+        bubble(messages, contact, "Ahoj! Vítej v novém ICQ Messengeru 👋", false)
+        bubble(messages, "Ty", "Ahoj, testuju nový vzhled.", true)
+        bubble(messages, contact, "Psaní už funguje. Tohle je nové ICQ 6 rozložení.", false)
 
         val input = EditText(this).apply {
-            hint = "Napiš zprávu…"
+            hint = "Write a message..."
             setSingleLine(true)
             textSize = 15f
             setTextColor(Color.rgb(25, 25, 25))
@@ -396,19 +463,22 @@ class MainActivity : Activity() {
             setPadding(10, 0, 10, 0)
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.WHITE)
-                setStroke(1, border)
-                cornerRadius = 4f
+                setStroke(1, Color.rgb(145, 190, 125))
+                cornerRadius = 3f
             }
         }
-        val send = button("Odeslat")
+        val send = button("Send").apply { textSize = 14f }
         val inputRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(5, 4, 5, 4)
-            setBackgroundColor(Color.rgb(229, 247, 222))
+            setPadding(4, 4, 4, 4)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(233, 246, 228))
+                setStroke(1, Color.rgb(196, 216, 186))
+            }
         }
-        inputRow.addView(input, LinearLayout.LayoutParams(0, 51, 1f))
-        inputRow.addView(send, LinearLayout.LayoutParams(90, 51))
+        inputRow.addView(input, LinearLayout.LayoutParams(0, 48, 1f))
+        inputRow.addView(send, LinearLayout.LayoutParams(76, 48).apply { leftMargin = 4 })
         chat.addView(inputRow)
 
         send.setOnClickListener {
