@@ -27,8 +27,17 @@ jobs:
                   w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000)
                   w.writeframes(b"\x00\x00"*800)
           PY
-      - name: Build debug APK
+      - name: Build APK
         run: gradle -p KJMessenger assembleDebug --no-daemon
+      - name: Align and sign APK
+        run: |
+          set -e
+          APK="KJMessenger/app/build/outputs/apk/debug/app-debug.apk"
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -1)"
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$APK" /tmp/aligned.apk
+          mv /tmp/aligned.apk "$APK"
+          "$BUILD_TOOLS/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey "$APK"
+          "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
