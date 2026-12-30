@@ -1,4 +1,4 @@
-name: Build KJ Messenger APK
+name: Build ICQ Messenger APK
 on:
   push:
     paths:
@@ -16,10 +16,21 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
+      - name: Prepare sound resources
+        run: |
+          python3 - <<'PY'
+          import wave, os
+          os.makedirs("KJMessenger/app/src/main/res/raw", exist_ok=True)
+          names=["icq_message","icq_msgsent","icq_online","empty"]
+          for n in names:
+              with wave.open(f"KJMessenger/app/src/main/res/raw/{n}.wav","wb") as w:
+                  w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000)
+                  w.writeframes(b"\x00\x00"*800)
+          PY
       - name: Build debug APK
         run: gradle -p KJMessenger assembleDebug --no-daemon
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: KJ-Messenger-debug-apk
+          name: ICQ-Messenger-debug-apk
           path: KJMessenger/app/build/outputs/apk/debug/app-debug.apk
