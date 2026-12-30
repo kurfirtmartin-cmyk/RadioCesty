@@ -197,9 +197,12 @@ class MainActivity : Activity() {
             setPadding(8, 7, 8, 7)
         }
         val totalW = resources.displayMetrics.widthPixels
-        val leftW = if (totalW >= 900) 300 else 265
-        root.addView(left, LinearLayout.LayoutParams(leftW, -1))
-        root.addView(right, LinearLayout.LayoutParams(0, -1, 1f))
+        val compact = totalW < (700 * resources.displayMetrics.density)
+        if (!compact) {
+            val leftW = if (totalW >= 900) 300 else 265
+            root.addView(left, LinearLayout.LayoutParams(leftW, -1))
+            root.addView(right, LinearLayout.LayoutParams(0, -1, 1f))
+        }
 
         val title = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -312,6 +315,9 @@ class MainActivity : Activity() {
             textSize = 13f
             setSingleLine(false)
             maxLines = 3
+            setTextColor(Color.BLACK)
+            setHintTextColor(Color.GRAY)
+            isFocusableInTouchMode = true
             background = bg(Color.WHITE, 3f, border)
         }
         compose.addView(input, LinearLayout.LayoutParams(0, 48, 1f))
@@ -348,9 +354,96 @@ class MainActivity : Activity() {
         row.addView(tv("›", 18f, Color.GRAY))
         row.setOnClickListener {
             currentContact = name
-            showMessenger()
+            if (resources.displayMetrics.widthPixels < (700 * resources.displayMetrics.density)) showChatCompact() else showMessenger()
         }
         parent.addView(row, LinearLayout.LayoutParams(-1, 45).apply { topMargin = 3 })
+    }
+
+    private fun showChatCompact() {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = pale
+            setPadding(8, 8, 8, 8)
+        }
+        val head = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            background = bg(green, 3f)
+            setPadding(6, 3, 6, 3)
+        }
+        val back = button("‹ Zpět").apply {
+            background = bg(Color.rgb(241, 249, 242), 3f, border)
+            setTextColor(darkGreen)
+        }
+        head.addView(back, LinearLayout.LayoutParams(78, 40))
+        head.addView(tv("●  $currentContact", 16f, Color.WHITE, true),
+            LinearLayout.LayoutParams(0, 40, 1f))
+        head.addView(tv("Online", 10f, Color.WHITE))
+        root.addView(head)
+
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(8, 10, 8, 10)
+        }
+        val scroll = ScrollView(this).apply {
+            background = bg(Color.rgb(250, 253, 250))
+            addView(box)
+        }
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = 5 })
+
+        val compose = LinearLayout(this).apply {
+            background = bg(Color.rgb(224, 240, 226), 2f)
+            setPadding(5, 5, 5, 5)
+        }
+        val msg = EditText(this).apply {
+            hint = "Napište zprávu…"
+            textSize = 13f
+            setSingleLine(false)
+            maxLines = 3
+            setTextColor(Color.BLACK)
+            setHintTextColor(Color.GRAY)
+            isFocusableInTouchMode = true
+            background = bg(Color.WHITE, 3f, border)
+        }
+        compose.addView(msg, LinearLayout.LayoutParams(0, 52, 1f))
+        val send = button("Odeslat").apply {
+            background = bg(green, 3f)
+            setTextColor(Color.WHITE)
+        }
+        compose.addView(send, LinearLayout.LayoutParams(88, 52).apply { leftMargin = 5 })
+        root.addView(compose, LinearLayout.LayoutParams(-1, 62).apply { topMargin = 5 })
+        setContentView(root)
+
+        back.setOnClickListener { showMessenger() }
+        msg.setOnClickListener {
+            msg.requestFocus()
+            (getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+                .showSoftInput(msg, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+        }
+        addBubbleTo(box, currentContact, contacts[currentContact] ?: "Ahoj!", false, "14:20")
+        addBubbleTo(box, "Já", "Ahoj, vidím tě online. 👍", true, "14:21")
+        addBubbleTo(box, currentContact, "Super, funguje to jako staré ICQ!", false, "14:22")
+        send.setOnClickListener {
+            val t = msg.text.toString().trim()
+            if (t.isEmpty()) return@setOnClickListener
+            addBubbleTo(box, "Já", t, true, SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date()))
+            msg.setText("")
+            play(R.raw.icq_msgsent)
+        }
+    }
+
+    private fun addBubbleTo(box: LinearLayout, who: String, message: String, mine: Boolean, time: String) {
+        val outer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = if (mine) Gravity.END else Gravity.START
+            setPadding(5, 3, 5, 3)
+        }
+        outer.addView(tv("$who  $time", 10f, Color.GRAY))
+        val b = tv(message, 13f, if (mine) Color.WHITE else Color.DKGRAY).apply {
+            background = bg(if (mine) green else Color.rgb(232, 241, 234), 5f, if (mine) null else border)
+            setPadding(10, 7, 10, 7)
+        }
+        outer.addView(b, LinearLayout.LayoutParams(-2, -2))
+        box.addView(outer)
     }
 
     private fun filterContacts(parent: LinearLayout, q: String) {
