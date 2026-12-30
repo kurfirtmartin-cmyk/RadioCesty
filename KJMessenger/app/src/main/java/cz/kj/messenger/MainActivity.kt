@@ -83,11 +83,15 @@ class MainActivity : Activity() {
             hint = "UIN"
             inputType = InputType.TYPE_CLASS_NUMBER
             setSingleLine(true)
+            setTextColor(Color.BLACK)
+            setHintTextColor(Color.GRAY)
         }
         val pass = EditText(this).apply {
             hint = "Heslo"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             setSingleLine(true)
+            setTextColor(Color.BLACK)
+            setHintTextColor(Color.GRAY)
         }
         card.addView(uin, LinearLayout.LayoutParams(-1, 48).apply { topMargin = 18 })
         card.addView(pass, LinearLayout.LayoutParams(-1, 48).apply { topMargin = 6 })
@@ -127,16 +131,23 @@ class MainActivity : Activity() {
             background = bg(Color.WHITE)
         }
         box.addView(tv("✤  NOVÝ ICQ ÚČET", 23f, darkGreen, true))
-        val name = EditText(this).apply { hint = "Přezdívka"; setSingleLine(true) }
+        val name = EditText(this).apply { hint = "Přezdívka"; setSingleLine(true)
+            setTextColor(Color.BLACK)
+            setHintTextColor(Color.GRAY)
+        }
         val pass = EditText(this).apply {
             hint = "Heslo"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             setSingleLine(true)
+            setTextColor(Color.BLACK)
+            setHintTextColor(Color.GRAY)
         }
         val pass2 = EditText(this).apply {
             hint = "Heslo znovu"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             setSingleLine(true)
+            setTextColor(Color.BLACK)
+            setHintTextColor(Color.GRAY)
         }
         box.addView(name, LinearLayout.LayoutParams(-1, 52).apply { topMargin = 16 })
         box.addView(pass, LinearLayout.LayoutParams(-1, 52).apply { topMargin = 6 })
@@ -244,6 +255,8 @@ class MainActivity : Activity() {
             textSize = 12f
             setSingleLine(true)
             setPadding(8, 0, 8, 0)
+            setTextColor(Color.BLACK)
+            setHintTextColor(Color.GRAY)
             background = bg(Color.WHITE, 2f, border)
         }
         left.addView(search, LinearLayout.LayoutParams(-1, 38).apply { topMargin = 6 })
