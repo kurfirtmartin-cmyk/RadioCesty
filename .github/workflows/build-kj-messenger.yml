@@ -4,6 +4,10 @@ on:
     paths:
       - 'KJMessenger/**'
       - '.github/workflows/build-kj-messenger.yml'
+  pull_request:
+    paths:
+      - 'KJMessenger/**'
+      - '.github/workflows/build-kj-messenger.yml'
 jobs:
   build:
     runs-on: ubuntu-latest
