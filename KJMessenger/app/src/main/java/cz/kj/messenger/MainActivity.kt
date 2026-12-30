@@ -362,7 +362,7 @@ class MainActivity : Activity() {
     private fun showChatCompact() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = pale
+            background = bg(pale)
             setPadding(8, 8, 8, 8)
         }
         val head = LinearLayout(this).apply {
