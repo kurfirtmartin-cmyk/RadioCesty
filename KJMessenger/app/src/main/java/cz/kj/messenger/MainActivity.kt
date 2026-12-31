@@ -617,6 +617,8 @@ class MainActivity : Activity() {
         currentContactUin = contactUin
         currentContactUserId = ""
         currentMessages = null
+        lateinit var input: EditText
+        lateinit var messages: LinearLayout
 
         val head = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -737,7 +739,7 @@ class MainActivity : Activity() {
         notice.addView(text("Click to buy", 8f, Color.rgb(40, 110, 150), true), LinearLayout.LayoutParams(dp(65),dp(24)))
         messageColumn.addView(notice)
 
-        val messages = LinearLayout(this).apply {
+        messages = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(5), dp(4), dp(5), dp(4))
         }
@@ -777,7 +779,7 @@ class MainActivity : Activity() {
             }
         }
 
-        val input = EditText(this).apply {
+        input = EditText(this).apply {
             hint = "Write a message..."
             setSingleLine(true)
             textSize = 14f
