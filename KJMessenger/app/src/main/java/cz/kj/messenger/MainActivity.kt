@@ -175,11 +175,6 @@ class MainActivity : Activity() {
         }
         register.setOnClickListener { showRegistration() }
 
-        backend.restoreSession { account ->
-            if (account != null) {
-                showMessenger(account.nickname, account.uin)
-            }
-        }
     }
 
     private fun showRegistration() {
