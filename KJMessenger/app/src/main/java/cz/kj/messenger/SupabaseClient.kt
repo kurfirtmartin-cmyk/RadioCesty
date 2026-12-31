@@ -3,6 +3,7 @@ package cz.kj.messenger
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.net.Uri
 import okhttp3.*
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
@@ -39,6 +40,53 @@ class SupabaseClient(context: Context) {
             val account=accountFrom(user,session,email)
             if(account==null) callback(false,"Supabase nevrátil platný účet.",null) else { saveSession(account); loadOwnProfile(account){callback(true,it,account)} }
         }
+    }
+
+    fun restoreFromEmailRedirect(uri: Uri, callback: (Boolean, String, IcqAccount?) -> Unit) {
+        val fragment = uri.fragment.orEmpty()
+        fun value(name: String): String {
+            return fragment.split("&").mapNotNull { part ->
+                val i = part.indexOf("=")
+                if (i > 0 && part.substring(0, i) == name) Uri.decode(part.substring(i + 1)) else null
+            }.firstOrNull().orEmpty()
+        }
+        val access = value("access_token")
+        val refresh = value("refresh_token")
+        if (access.isBlank()) {
+            callback(false, "Potvrzení e-mailu proběhlo, ale Supabase neposlal přihlašovací relaci.", null)
+            return
+        }
+        val req = Request.Builder().url("$BASE_URL/auth/v1/user").get().headers(baseHeaders(access)).build()
+        http.newCall(req).enqueue(object: Callback {
+            override fun onFailure(c: Call, e: java.io.IOException) {
+                main.post { callback(false, e.message ?: "Síťová chyba.", null) }
+            }
+            override fun onResponse(c: Call, r: Response) {
+                val t = r.body?.string().orEmpty()
+                val code = r.code
+                r.close()
+                val user = try { JSONObject(t) } catch (_: Exception) { JSONObject() }
+                if (code !in 200..299 || user.optString("id").isBlank()) {
+                    main.post { callback(false, "Nepodařilo se načíst účet po potvrzení e-mailu.", null) }
+                    return
+                }
+                val email = user.optString("email")
+                val account = accountFrom(user, JSONObject().put("access_token", access).put("refresh_token", refresh), email)
+                if (account == null) {
+                    main.post { callback(false, "Server nevrátil platný účet.", null) }
+                    return
+                }
+                saveSession(account)
+                loadOwnProfile(account) { message ->
+                    val saved = accountFrom(user, JSONObject().put("access_token", access).put("refresh_token", refresh), email)
+                    if (saved == null) callback(false, message, null) else {
+                        val uin = prefs.getString("uin", "") ?: ""
+                        val name = prefs.getString("name", "ICQ User") ?: "ICQ User"
+                        callback(true, "E-mail potvrzen. UIN: $uin", saved.copy(uin = uin, nickname = name))
+                    }
+                }
+            }
+        })
     }
 
     fun signIn(email:String,password:String,callback:(Boolean,String,IcqAccount?)->Unit){
