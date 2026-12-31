@@ -32,6 +32,9 @@ class MainActivity : Activity() {
     private val onlineUins = mutableSetOf<String>()
     private var currentContactUin = ""
     private var currentContactName = ""
+    private var currentContactUserId = ""
+    private lateinit var backend: SupabaseClient
+    private val presenceHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var currentMessages: LinearLayout? = null
     private var networkStatus: TextView? = null
 
@@ -41,6 +44,7 @@ class MainActivity : Activity() {
         window.navigationBarColor = Color.rgb(245, 250, 242)
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         prefs = getSharedPreferences("kj_messenger", Context.MODE_PRIVATE)
+        backend = SupabaseClient(this)
         showLogin()
     }
 
@@ -98,7 +102,7 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.rgb(196, 236, 178))
         }
         header.addView(retroIcon("flower", 28f), LinearLayout.LayoutParams(52, 52))
-        header.addView(text("KJ Messenger", 24f, darkGreen, true), LinearLayout.LayoutParams(0, 52, 1f))
+        header.addView(text("ICQ Messenger", 24f, darkGreen, true), LinearLayout.LayoutParams(0, 52, 1f))
         header.addView(text("●", 20f, green, true), LinearLayout.LayoutParams(38, 52))
         box.addView(header)
         box.addView(line(2))
@@ -108,18 +112,17 @@ class MainActivity : Activity() {
             setPadding(20, 22, 20, 18)
         }
         content.addView(text("Přihlášení", 24f, darkGreen, true))
-        content.addView(text("Přihlas se ke svému KJ Messenger účtu", 14f, Color.DKGRAY).apply {
+        content.addView(text("Skutečný účet ICQ Messengeru", 14f, Color.DKGRAY).apply {
             setPadding(0, 4, 0, 18)
         })
 
-        val uin = EditText(this).apply {
-            hint = "UIN nebo přezdívka"
+        val email = EditText(this).apply {
+            hint = "E-mail"
             setSingleLine(true)
             textSize = 17f
             setTextColor(Color.rgb(25, 25, 25))
             setHintTextColor(Color.rgb(120, 120, 120))
-            isFocusable = true
-            isFocusableInTouchMode = true
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
             setPadding(14, 0, 14, 0)
         }
         val pass = EditText(this).apply {
@@ -129,7 +132,7 @@ class MainActivity : Activity() {
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
             setPadding(14, 0, 14, 0)
         }
-        content.addView(uin, LinearLayout.LayoutParams(-1, 56).apply { bottomMargin = 10 })
+        content.addView(email, LinearLayout.LayoutParams(-1, 56).apply { bottomMargin = 10 })
         content.addView(pass, LinearLayout.LayoutParams(-1, 56))
 
         val login = button("🟢   PŘIHLÁSIT SE")
@@ -138,44 +141,45 @@ class MainActivity : Activity() {
         val register = button("✚   VYTVOŘIT NOVÝ ÚČET")
         content.addView(register, LinearLayout.LayoutParams(-1, 58).apply { topMargin = 10 })
 
-        val demo = text("TEST ÚČET: UIN 10000001   •   HESLO 1234", 13f, darkGreen, true)
-        demo.gravity = Gravity.CENTER
-        demo.setPadding(4, 14, 4, 8)
-        content.addView(demo, LinearLayout.LayoutParams(-1, 48))
-
         val status = text("", 14f, Color.rgb(170, 50, 40))
         status.gravity = Gravity.CENTER
-        content.addView(status, LinearLayout.LayoutParams(-1, 55))
+        content.addView(status, LinearLayout.LayoutParams(-1, 90))
 
         content.addView(line(), LinearLayout.LayoutParams(-1, 1).apply { topMargin = 4 })
-        content.addView(text("KJ Messenger • retro messenger ve stylu klasických ICQ klientů\nÚčet je v této testovací verzi uložen přímo v telefonu.", 12f, Color.GRAY).apply {
+        content.addView(text("Účet je uložený na serveru. Po registraci dostaneš vlastní UIN, který používáš pro přidávání kontaktů.", 12f, Color.GRAY).apply {
             setPadding(0, 12, 0, 0)
         })
-
         box.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        if (prefs.getString("uin", null) == null) {
-            prefs.edit().putString("uin", "10000001").putString("name", "Test").putString("password", "1234").apply()
-        }
-
         login.setOnClickListener {
-            val name = uin.text.toString().trim()
-            val pw = pass.text.toString()
-            if (name.isBlank() || pw.isBlank()) {
-                status.text = "Vyplň UIN / přezdívku a heslo."
+            val e = email.text.toString().trim()
+            val p = pass.text.toString()
+            if (!android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches() || p.isBlank()) {
+                status.text = "Zadej platný e-mail a heslo."
                 return@setOnClickListener
             }
-            val savedUin = prefs.getString("uin", "10000001")
-            val savedName = prefs.getString("name", "Test")
-            val savedPw = prefs.getString("password", "1234")
-            if ((name == savedUin || name.equals(savedName, true)) && pw == savedPw) {
-                beep()
-                showMessenger(savedName ?: name, savedUin ?: name)
-            } else {
-                status.text = "Nesprávné UIN / přezdívka nebo heslo."
+            status.setTextColor(darkGreen)
+            status.text = "Přihlašuji…"
+            login.isEnabled = false
+            backend.signIn(e, p) { ok, message, account ->
+                login.isEnabled = true
+                if (ok && account != null) {
+                    beep()
+                    status.text = "Přihlášeno • UIN " + account.uin
+                    showMessenger(account.nickname, account.uin)
+                } else {
+                    status.setTextColor(Color.rgb(170, 50, 40))
+                    status.text = message
+                }
             }
         }
         register.setOnClickListener { showRegistration() }
+
+        backend.restoreSession { account ->
+            if (account != null) {
+                showMessenger(account.nickname, account.uin)
+            }
+        }
     }
 
     private fun showRegistration() {
@@ -187,8 +191,8 @@ class MainActivity : Activity() {
             setPadding(16, 10, 12, 10)
             setBackgroundColor(Color.rgb(201, 239, 181))
         }
-        header.addView(text("✤", 34f, green, true), LinearLayout.LayoutParams(52, 52))
-        header.addView(text("Nový účet", 25f, darkGreen, true), LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(retroIcon("flower", 28f), LinearLayout.LayoutParams(52, 52))
+        header.addView(text("Nový účet ICQ", 25f, darkGreen, true), LinearLayout.LayoutParams(0, -2, 1f))
         box.addView(header)
 
         val content = LinearLayout(this).apply {
@@ -196,11 +200,16 @@ class MainActivity : Activity() {
             setPadding(22, 24, 22, 10)
         }
         content.addView(text("Registrace", 24f, darkGreen, true))
-        content.addView(text("Vytvoř si vlastní UIN jako za starých časů.", 14f, Color.GRAY).apply {
+        content.addView(text("Účet bude uložený na internetu a dostane vlastní UIN.", 14f, Color.GRAY).apply {
             setPadding(0, 4, 0, 20)
         })
 
         val name = EditText(this).apply { hint = "Přezdívka"; setSingleLine(true) }
+        val email = EditText(this).apply {
+            hint = "E-mail"
+            setSingleLine(true)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        }
         val pw = EditText(this).apply {
             hint = "Heslo"
             setSingleLine(true)
@@ -212,10 +221,11 @@ class MainActivity : Activity() {
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
         content.addView(name, LinearLayout.LayoutParams(-1, 54).apply { bottomMargin = 10 })
+        content.addView(email, LinearLayout.LayoutParams(-1, 54).apply { bottomMargin = 10 })
         content.addView(pw, LinearLayout.LayoutParams(-1, 54).apply { bottomMargin = 10 })
         content.addView(pw2, LinearLayout.LayoutParams(-1, 54))
 
-        val create = button("✚  Zaregistrovat účet").apply {
+        val create = button("✚  ZAREGISTROVAT ÚČET").apply {
             setTextColor(Color.WHITE)
             setBackgroundColor(green)
             textSize = 17f
@@ -227,41 +237,37 @@ class MainActivity : Activity() {
 
         val result = text("", 14f, darkGreen)
         result.gravity = Gravity.CENTER
-        content.addView(result, LinearLayout.LayoutParams(-1, 80))
+        content.addView(result, LinearLayout.LayoutParams(-1, 100))
         box.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
 
         create.setOnClickListener {
             val n = name.text.toString().trim()
+            val e = email.text.toString().trim()
             val p = pw.text.toString()
             if (n.length < 3) { result.text = "Přezdívka musí mít alespoň 3 znaky."; return@setOnClickListener }
-            if (p.length < 4) { result.text = "Heslo musí mít alespoň 4 znaky."; return@setOnClickListener }
+            if (!android.util.Patterns.EMAIL_ADDRESS.matcher(e).matches()) { result.text = "Zadej platný e-mail."; return@setOnClickListener }
+            if (p.length < 6) { result.text = "Heslo musí mít alespoň 6 znaků."; return@setOnClickListener }
             if (p != pw2.text.toString()) { result.text = "Hesla se neshodují."; return@setOnClickListener }
-            val uin = (10000000 + Random.nextInt(89999999)).toString()
-            prefs.edit().putString("uin", uin).putString("name", n).putString("password", p).apply()
-            beep()
-            result.text = "Účet vytvořen!\nTvoje UIN: $uin\n\nTeď se můžeš přihlásit."
+            create.isEnabled = false
+            result.text = "Vytvářím účet…"
+            backend.signUp(e, p, n) { ok, message, account ->
+                create.isEnabled = true
+                if (ok && account != null) {
+                    beep()
+                    result.text = "Účet vytvořen!
+Tvoje UIN: " + account.uin + "
+
+Můžeš se přihlásit."
+                    email.setText(e)
+                } else {
+                    result.text = message
+                }
+            }
         }
         back.setOnClickListener { showLogin() }
     }
 
     private fun showMessenger(name: String, uin: String) {
-        network?.close()
-        network = NetworkClient(
-            onPresence = { contactUin, contactName, online ->
-                if (online) onlineUins.add(contactUin) else onlineUins.remove(contactUin)
-                if (contactUin == currentContactUin) {
-                    networkStatus?.text = if (online) "Online" else "Offline"
-                }
-            },
-            onChat = { fromUin, fromName, message ->
-                if (fromUin != uin && fromUin == currentContactUin) {
-                    currentMessages?.let { bubble(it, fromName, message, false) }
-                }
-            },
-            onStatus = { status -> networkStatus?.text = status }
-        )
-        network?.connectPresence(uin, name)
-
         val box = base()
         box.setBackgroundColor(Color.rgb(222, 241, 252))
 
@@ -421,15 +427,30 @@ class MainActivity : Activity() {
         group.addView(text("4",10f,Color.GRAY))
         list.addView(group)
 
-        val contactItems = loadContacts()
-        contactItems.forEach { item ->
-            val contactName = item.optString("name")
-            val contactUin = item.optString("uin")
-            if (contactName.isNotBlank() && contactUin.isNotBlank()) {
-                val online = onlineUins.contains(contactUin)
-                addContactClassic(list, contactName, contactUin, if (online) "Online" else "Offline", online) {
-                    renderChat(chat, contactName, contactUin)
+        val loading = text("Načítám kontakty…", 11f, Color.GRAY)
+        list.addView(loading, LinearLayout.LayoutParams(-1, 36))
+        backend.loadContacts { ok, items, error ->
+            list.removeAllViews()
+            list.addView(group)
+            if (!ok) {
+                list.addView(text(error, 11f, Color.rgb(170, 50, 40)).apply { setPadding(6, 8, 6, 8) })
+                return@loadContacts
+            }
+            if (items.isEmpty()) {
+                list.addView(text("Zatím nemáš žádné kontakty.\nPoužij + a zadej UIN.", 11f, Color.GRAY).apply { setPadding(6, 10, 6, 10) })
+            } else {
+                items.forEach { item ->
+                    val contactName = item.optString("nickname")
+                    val contactUin = item.optLong("uin").toString()
+                    val lastSeen = item.optString("last_seen")
+                    val online = try {
+                        java.time.Instant.parse(lastSeen).isAfter(java.time.Instant.now().minusSeconds(120))
+                    } catch (_: Exception) { false }
+                    addContactClassic(list, contactName, contactUin, if (online) "Online" else "Offline", online) {
+                        renderChat(chat, contactName, contactUin)
+                    }
                 }
+                renderChat(chat, items.first().optString("nickname"), items.first().optLong("uin").toString())
             }
         }
 
@@ -466,14 +487,17 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(0,34,1f))
         contacts.addView(bottom)
 
-        val first = contactItems.firstOrNull()
-        if (first != null) {
-            renderChat(chat, first.optString("name"), first.optString("uin"))
-        }
 
-        networkStatus = text("Připojuji…", 9f, green)
+        networkStatus = text("Připojeno k ICQ serveru", 9f, green)
         networkStatus?.gravity = Gravity.CENTER
         frame.addView(networkStatus, LinearLayout.LayoutParams(-1, 18))
+        backend.touchPresence()
+        presenceHandler.postDelayed(object : Runnable {
+            override fun run() {
+                backend.touchPresence()
+                presenceHandler.postDelayed(this, 30000)
+            }
+        }, 30000)
     }
 
     private fun retroIcon(value: String, size: Float = 20f): View =
@@ -520,8 +544,8 @@ class MainActivity : Activity() {
         chat.removeAllViews()
         currentContactName = contact
         currentContactUin = contactUin
+        currentContactUserId = ""
         currentMessages = null
-        network?.connectChat(prefs.getString("uin", "") ?: "", contactUin)
 
         val head = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -636,9 +660,28 @@ class MainActivity : Activity() {
         messageColumn.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         currentMessages = messages
 
-        bubble(messages, contact, "Ahoj! Vítej v novém ICQ Messengeru 👋", false)
-        bubble(messages, "Ty", "Ahoj, testuju nový vzhled.", true)
-        bubble(messages, contact, "Psaní už funguje. Tohle je nové ICQ 6 rozložení.", false)
+        backend.findProfileByUin(contactUin) { found, profile, error ->
+            if (!found || profile == null) {
+                networkStatus?.text = error
+                return@findProfileByUin
+            }
+            currentContactUserId = profile.optString("user_id")
+            networkStatus?.text = if (profile.optString("last_seen").isNotBlank()) "Server připojen" else "Server připojen"
+            backend.loadMessages(currentContactUserId) { ok, arr, msg ->
+                if (!ok) {
+                    networkStatus?.text = msg
+                    return@loadMessages
+                }
+                messages.removeAllViews()
+                val myId = prefs.getString("supabase_user_id", "") ?: ""
+                for (i in 0 until arr.length()) {
+                    val m = arr.getJSONObject(i)
+                    val mine = m.optString("sender_id") == myId
+                    bubble(messages, if (mine) "Ty" else contact, m.optString("body"), mine)
+                }
+                scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
+            }
+        }
 
         val input = EditText(this).apply {
             hint = "Write a message..."
@@ -681,11 +724,22 @@ class MainActivity : Activity() {
         send.setOnClickListener {
             val msg = input.text.toString().trim()
             if (msg.isNotEmpty()) {
-                bubble(messages, "Ty", msg, true)
-                network?.sendChat(prefs.getString("uin", "") ?: "", prefs.getString("name", "Ty") ?: "Ty", msg)
-                input.text.clear()
-                beep()
-                scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
+                if (currentContactUserId.isBlank()) {
+                    Toast.makeText(this, "Kontakt ještě není načtený.", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                send.isEnabled = false
+                backend.sendMessage(currentContactUserId, msg) { ok, error ->
+                    send.isEnabled = true
+                    if (ok) {
+                        bubble(messages, "Ty", msg, true)
+                        input.text.clear()
+                        beep()
+                        scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
+                    } else {
+                        Toast.makeText(this, error, Toast.LENGTH_LONG).show()
+                    }
+                }
             }
         }
     }
@@ -716,36 +770,51 @@ class MainActivity : Activity() {
 
     private fun showAddContactDialog() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(22, 8, 22, 4) }
-        val name = EditText(this).apply { hint = "Přezdívka"; setSingleLine(true) }
-        val uin = EditText(this).apply { hint = "UIN druhého člověka"; setSingleLine(true); inputType = android.text.InputType.TYPE_CLASS_NUMBER }
-        box.addView(name, LinearLayout.LayoutParams(-1, 52))
+        val uin = EditText(this).apply {
+            hint = "UIN druhého člověka"
+            setSingleLine(true)
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        }
         box.addView(uin, LinearLayout.LayoutParams(-1, 52))
-        AlertDialog.Builder(this).setTitle("Přidat kontakt").setView(box)
-            .setPositiveButton("Přidat") { _, _ ->
-                val n = name.text.toString().trim()
+        AlertDialog.Builder(this).setTitle("Přidat kontakt podle UIN").setView(box)
+            .setPositiveButton("Hledat a přidat") { _, _ ->
                 val id = uin.text.toString().trim()
-                if (n.length >= 2 && id.length >= 5) {
-                    saveContact(n, id)
-                    showMessenger(prefs.getString("name", "Test") ?: "Test", prefs.getString("uin", "10000001") ?: "10000001")
+                if (id.length < 5) {
+                    Toast.makeText(this, "Zadej platné UIN.", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                backend.findProfileByUin(id) { found, profile, error ->
+                    if (!found || profile == null) {
+                        Toast.makeText(this, error, Toast.LENGTH_LONG).show()
+                        return@findProfileByUin
+                    }
+                    val otherId = profile.optString("user_id")
+                    backend.addContact(otherId) { ok, message ->
+                        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                        if (ok) showMessenger(prefs.getString("name", "ICQ User") ?: "ICQ User", prefs.getString("uin", "") ?: "")
+                    }
                 }
             }
             .setNegativeButton("Zrušit", null).show()
     }
 
     private fun showSettingsDialog(name: String, uin: String) {
-        val msg = "Přezdívka: $name\nUIN: $uin\n\nStav: " + (networkStatus?.text ?: "neznámý") +
-            "\n\nChat funguje přes internet v reálném čase. Účet a heslo zůstávají uložené v tomto telefonu."
+        val email = prefs.getString("supabase_email", "") ?: ""
+        val msg = "Přezdívka: $name\nUIN: $uin\nE-mail: $email\n\nStav: " + (networkStatus?.text ?: "připojeno") +
+            "\n\nÚčet, kontakty a zprávy jsou uložené na serveru."
         AlertDialog.Builder(this).setTitle("ICQ Messenger – Nastavení").setMessage(msg)
             .setPositiveButton("Přidat kontakt") { _, _ -> showAddContactDialog() }
             .setNeutralButton("Odhlásit") { _, _ ->
-                network?.close()
+                presenceHandler.removeCallbacksAndMessages(null)
+                backend.signOut()
                 showLogin()
             }
             .setNegativeButton("Zavřít", null).show()
     }
 
     override fun onDestroy() {
-        network?.close()
+        presenceHandler.removeCallbacksAndMessages(null)
+        backend.close()
         super.onDestroy()
     }
 
