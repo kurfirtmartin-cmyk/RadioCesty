@@ -1298,6 +1298,19 @@ private class RetroIconView(
         val h = height.toFloat()
         val cx = w / 2f
         val cy = h / 2f
+        val r = minOf(w, h, d(iconDp)) * 0.34f
+        paint.strokeWidth = d(1.5f)
+
+        when (kind) {
+            "flower" -> {
+                // Legacy ICQ flower: 8 petals, 7 green + 1 red, yellow center, black outline.
+                val petalR = r * 0.48f
+                val orbit = r * 0.63f
+                for (i in 0 until 8) {
+                    val a = Math.toRadians((i * 45 - 90).toDouble())
+                    val px = cx + kotlin.math.cos(a).toFloat() * orbit
+                    val py = cy + kotlin.math.sin(a).toFloat() * orbit
+                    paint.style = Paint.Style.FILL
                     paint.color = if (i == 6) Color.rgb(245, 30, 45) else Color.rgb(55, 195, 50)
                     canvas.drawCircle(px, py, petalR, paint)
                     paint.style = Paint.Style.STROKE
