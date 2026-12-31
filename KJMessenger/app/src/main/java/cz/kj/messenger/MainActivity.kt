@@ -254,10 +254,7 @@ class MainActivity : Activity() {
                 create.isEnabled = true
                 if (ok && account != null) {
                     beep()
-                    result.text = "Účet vytvořen!
-Tvoje UIN: " + account.uin + "
-
-Můžeš se přihlásit."
+                    result.text = "Účet vytvořen!\nTvoje UIN: " + account.uin + "\n\nMůžeš se přihlásit."
                     email.setText(e)
                 } else {
                     result.text = message
