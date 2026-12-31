@@ -29,6 +29,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 class MainActivity : Activity() {
+    // ICQ 6-style automatic chat polling + notification sounds
 
     private lateinit var prefs: SharedPreferences
     private lateinit var root: LinearLayout
