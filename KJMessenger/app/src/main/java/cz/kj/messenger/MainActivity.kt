@@ -382,8 +382,8 @@ class MainActivity : Activity() {
         group.addView(text("4",10f,Color.GRAY))
         list.addView(group)
 
-        val contacts = loadContacts()
-        contacts.forEach { item ->
+        val contactItems = loadContacts()
+        contactItems.forEach { item ->
             val contactName = item.optString("name")
             val contactUin = item.optString("uin")
             if (contactName.isNotBlank() && contactUin.isNotBlank()) {
@@ -403,7 +403,7 @@ class MainActivity : Activity() {
         listOf("☎","✉","▦").forEach{icon->bottom.addView(retroIcon(icon,20f),LinearLayout.LayoutParams(0,34,1f))}
         contacts.addView(bottom)
 
-        val first = contacts.firstOrNull()
+        val first = contactItems.firstOrNull()
         if (first != null) {
             renderChat(chat, first.optString("name"), first.optString("uin"))
         }
