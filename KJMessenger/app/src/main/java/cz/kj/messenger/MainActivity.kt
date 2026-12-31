@@ -93,7 +93,7 @@ class MainActivity : Activity() {
             if (ok && account != null) {
                 backend.refreshCurrentAccount { freshOk, freshAccount, freshMessage ->
                     if (freshOk && freshAccount != null) {
-                        beep()
+                        playSound(R.raw.icq_online)
                         showMessenger(freshAccount.nickname, freshAccount.uin)
                         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
                     } else {
@@ -226,7 +226,7 @@ class MainActivity : Activity() {
                 if (ok && account != null) {
                     backend.refreshCurrentAccount { freshOk, freshAccount, freshMessage ->
                         if (freshOk && freshAccount != null) {
-                            beep()
+                            playSound(R.raw.icq_online)
                             status.text = "Přihlášeno • UIN " + freshAccount.uin
                             showMessenger(freshAccount.nickname, freshAccount.uin)
                         } else {

@@ -36,8 +36,18 @@ object ClassicEmoticons {
         ClassicEmoticon("*JOKINGLY*", "joking"),
         ClassicEmoticon("8-)", "glasses"),
         ClassicEmoticon(":-/", "mad"),
+        ClassicEmoticon(":-\\", "confused"),
+        ClassicEmoticon(":o", "shocked"),
+        ClassicEmoticon(":-o", "shocked"),
+        ClassicEmoticon(":-|", "sealed"),
+        ClassicEmoticon(":-S", "confused"),
+        ClassicEmoticon(":-Z", "tired"),
+        ClassicEmoticon(":-x", "sealed"),
         ClassicEmoticon("[:-}", "music"),
-        ClassicEmoticon(">:O", "shout")
+        ClassicEmoticon(">:O", "shout"),
+        ClassicEmoticon("O_o", "shocked"),
+        ClassicEmoticon("T_T", "crying"),
+        ClassicEmoticon("xD", "biggrin")
     )
 
     fun findAt(text: String, start: Int): ClassicEmoticon? {
