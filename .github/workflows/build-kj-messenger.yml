@@ -80,3 +80,5 @@ jobs:
 # Build after ICQ 6 background notification/emoticon update
 
 # Manual rebuild trigger
+
+# Trigger build retry 2
