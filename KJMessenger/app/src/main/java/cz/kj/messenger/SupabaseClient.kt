@@ -129,7 +129,58 @@ class SupabaseClient(context: Context) {
     fun touchPresence(callback:((Boolean)->Unit)?=null){val me=prefs.getString("supabase_user_id","")?: "";if(me.isBlank()){callback?.invoke(false);return};patchJson("$BASE_URL/rest/v1/profiles?user_id=eq.$me",JSONObject().put("last_seen",java.time.Instant.now().toString()),currentAccess()){ok,_,_->callback?.invoke(ok)}}
     fun close(){http.dispatcher.executorService.shutdown()}
 
-    private fun loadOwnProfile(account:IcqAccount,callback:(String)->Unit){getProfile(account.userId,account.accessToken){ok,p,e->if(!ok||p==null)callback(e)else{val u=p.optLong("uin").toString();val n=p.optString("nickname",account.nickname);val a=account.copy(uin=u,nickname=n);saveSession(a);main.post{callback("Účet připravený. UIN: $u")}}}}
+    private fun loadOwnProfile(account:IcqAccount,callback:(String)->Unit){
+        getProfile(account.userId,account.accessToken){ok,p,e->
+            if(!ok){callback(e);return@getProfile}
+            if(p==null){
+                val body=JSONObject().put("user_id",account.userId).put("nickname",account.nickname)
+                postJson("$BASE_URL/rest/v1/profiles",body,account.accessToken){created,_,err->
+                    if(!created){callback("Profil se nepodařilo vytvořit: $err");return@postJson}
+                    getProfile(account.userId,account.accessToken){ok2,p2,e2->
+                        if(!ok2||p2==null){callback(e2.ifBlank{"Profil nebyl nalezen."});return@getProfile}
+                        finalizeOwnProfile(account,p2,callback)
+                    }
+                }
+                return@getProfile
+            }
+            finalizeOwnProfile(account,p,callback)
+        }
+    }
+
+    private fun finalizeOwnProfile(account:IcqAccount,p:JSONObject,callback:(String)->Unit){
+        val raw=p.opt("uin")
+        val existing=when(raw){
+            null,JSONObject.NULL->""
+            else->raw.toString().trim()
+        }
+        val nickname=p.optString("nickname",account.nickname)
+        if(existing.isNotBlank() && existing != "0"){
+            val a=account.copy(uin=existing,nickname=nickname)
+            saveSession(a)
+            main.post{callback("Účet připravený. UIN: $existing")}
+            return
+        }
+        assignNewUin(account,nickname,0,callback)
+    }
+
+    private fun assignNewUin(account:IcqAccount,nickname:String,attempt:Int,callback:(String)->Unit){
+        if(attempt>=10){callback("Nepodařilo se přidělit UIN. Zkus to prosím znovu.");return}
+        val candidate=(10000001L + ((System.currentTimeMillis()/37L + attempt*7919L) % 89999999L)).toString()
+        findProfileByUin(candidate){ok,found,error->
+            if(!ok){callback("Nepodařilo se ověřit UIN: $error");return@findProfileByUin}
+            val foundId=found?.optString("user_id").orEmpty()
+            if(foundId.isNotBlank() && foundId!=account.userId){
+                assignNewUin(account,nickname,attempt+1,callback)
+                return@findProfileByUin
+            }
+            patchJson("$BASE_URL/rest/v1/profiles?user_id=eq.${account.userId}",JSONObject().put("uin",candidate),account.accessToken){updated,_,err->
+                if(!updated){assignNewUin(account,nickname,attempt+1,callback);return@patchJson}
+                val a=account.copy(uin=candidate,nickname=nickname)
+                saveSession(a)
+                main.post{callback("Účet připravený. UIN: $candidate")}
+            }
+        }
+    }
     private fun getProfile(uid:String,access:String,callback:(Boolean,JSONObject?,String)->Unit){val url="$BASE_URL/rest/v1/profiles".toHttpUrl().newBuilder().addQueryParameter("select","user_id,uin,nickname,last_seen").addQueryParameter("user_id","eq.$uid").addQueryParameter("limit","1").build();getJson(url.toString(),access){ok,j,e->val a=j as? JSONArray;callback(ok,if(a!=null&&a.length()>0)a.getJSONObject(0)else null,e)}}
     private fun accountFrom(user:JSONObject,session:JSONObject,email:String):IcqAccount?{val id=user.optString("id");val access=session.optString("access_token");if(id.isBlank()||access.isBlank())return null;return IcqAccount(id,"",user.optJSONObject("user_metadata")?.optString("nickname","ICQ User")?:"ICQ User",access,session.optString("refresh_token"),email)}
     private fun saveSession(a:IcqAccount){prefs.edit().putString("supabase_user_id",a.userId).putString("supabase_access_token",a.accessToken).putString("supabase_refresh_token",a.refreshToken).putString("supabase_email",a.email).putString("uin",a.uin).putString("name",a.nickname).apply()}
