@@ -362,7 +362,7 @@ class MainActivity : Activity() {
                 if (i == 0) {
                     Toast.makeText(this, "Hlavní panel", Toast.LENGTH_SHORT).show()
                 } else {
-                    search.requestFocus()
+                    Toast.makeText(this, "Kontakty", Toast.LENGTH_SHORT).show()
                 }
             }
             mainTabs.addView(t,LinearLayout.LayoutParams(0,29,1f))
