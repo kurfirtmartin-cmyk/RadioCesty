@@ -35,7 +35,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          mkdir -p /tmp/buildbase
+          mkdir -p /tmp/buildbase KJMessenger/app/src/main/res/raw
           curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/kurfirtmartin-cmyk/RadioCesty/actions/artifacts/18331981014/zip" -o /tmp/buildbase/artifact.zip
           unzip -o /tmp/buildbase/artifact.zip -d /tmp/buildbase/artifact
           APK=$(find /tmp/buildbase/artifact -type f -name "*.apk" | head -1)
