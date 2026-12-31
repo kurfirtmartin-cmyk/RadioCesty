@@ -35,11 +35,23 @@ jobs:
           python3 - <<'PY'
           import wave, os
           os.makedirs("KJMessenger/app/src/main/res/raw", exist_ok=True)
-          names=["icq_message","icq_msgsent","icq_online","empty"]
-          for n in names:
+          import math, struct
+          names={"icq_message":(880,0.22),"icq_msgsent":(660,0.12),"icq_online":(990,0.16),"empty":(0,0.05)}
+          rate=8000
+          for n,(freq,dur) in names.items():
               with wave.open(f"KJMessenger/app/src/main/res/raw/{n}.wav","wb") as w:
-                  w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000)
-                  w.writeframes(b"\x00\x00"*800)
+                  w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
+                  frames=[]
+                  total=int(rate*dur)
+                  for i in range(total):
+                      if freq:
+                          amp=0.28
+                          fade=min(1.0, i/120, (total-i)/120)
+                          sample=int(32767*amp*fade*math.sin(2*math.pi*freq*i/rate))
+                      else:
+                          sample=0
+                      frames.append(struct.pack("<h", sample))
+                  w.writeframes(b"".join(frames))
           PY
       - name: Build signed APK
         run: gradle -p KJMessenger assembleDebug --no-daemon
