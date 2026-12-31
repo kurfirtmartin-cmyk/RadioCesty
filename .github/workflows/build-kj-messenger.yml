@@ -30,26 +30,18 @@ jobs:
             -in /tmp/icq-cert.pem \
             -name icq \
             -passout pass:changeit
-      - name: Restore exact sounds from last known-good build 93
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Install exact ICQ sounds
         run: |
           set -e
-          mkdir -p /tmp/build93
-          curl -fsSL \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/kurfirtmartin-cmyk/RadioCesty/actions/artifacts/18331981014/zip" \
-            -o /tmp/build93/artifact.zip
-          unzip -o /tmp/build93/artifact.zip -d /tmp/build93/artifact
-          APK=$(find /tmp/build93/artifact -type f -name '*.apk' | head -1)
-          test -n "$APK"
-          mkdir -p KJMessenger/app/src/main/res/raw
-          unzip -o "$APK" 'res/raw/*.wav' -d /tmp/build93/extracted
-          cp /tmp/build93/extracted/res/raw/*.wav KJMessenger/app/src/main/res/raw/
+          mkdir -p KJMessenger/app/src/main/res/raw /tmp/icq-sounds
+          curl -fsSL https://www.myinstants.com/media/sounds/icq-uh-oh.mp3 -o /tmp/icq-sounds/icq-uh-oh.mp3
+          curl -fsSL https://www.myinstants.com/media/sounds/icq2.mp3 -o /tmp/icq-sounds/icqlogin.mp3
+          echo "46ef2a3fc7a28bf186a4d0c0a9fe94fd6da71cd0810946106e94858df7a6c9ce  /tmp/icq-sounds/icq-uh-oh.mp3" | sha256sum -c -
+          echo "89e7cb35640c7a20c90a53b78a6c948b5cd692340763de595590b23533bdea0d  /tmp/icq-sounds/icqlogin.mp3" | sha256sum -c -
+          ffmpeg -y -i /tmp/icq-sounds/icq-uh-oh.mp3 -ac 1 -ar 22050 -sample_fmt s16 KJMessenger/app/src/main/res/raw/icq_message.wav
+          ffmpeg -y -i /tmp/icq-sounds/icqlogin.mp3 -ac 1 -ar 22050 -sample_fmt s16 KJMessenger/app/src/main/res/raw/icq_online.wav
           test -s KJMessenger/app/src/main/res/raw/icq_message.wav
           test -s KJMessenger/app/src/main/res/raw/icq_online.wav
-          test -s KJMessenger/app/src/main/res/raw/icq_msgsent.wav
       - name: Build signed APK
         run: gradle -p KJMessenger assembleDebug --no-daemon
       - name: Verify APK signature
