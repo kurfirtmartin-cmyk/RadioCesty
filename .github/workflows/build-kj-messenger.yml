@@ -113,3 +113,5 @@ jobs:
 # Rebuild after realtime chat integration
 
 # Rebuild after Kotlin contact list compile fix
+
+# Build after ICQ 6 background notification/emoticon update
