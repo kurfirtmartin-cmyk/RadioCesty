@@ -158,7 +158,7 @@ class MessageNotificationService : Service() {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (manager.getNotificationChannel("icq_messages_v3") == null) {
             val sound = android.net.Uri.parse(
-                "\${android.content.ContentResolver.SCHEME_ANDROID_RESOURCE}://\$packageName/\${R.raw.icq_message}"
+                "\${android.content.ContentResolver.SCHEME_ANDROID_RESOURCE}://$packageName/${R.raw.icq_message}"
             )
             val audio = android.media.AudioAttributes.Builder()
                 .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
