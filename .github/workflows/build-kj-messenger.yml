@@ -65,3 +65,5 @@ jobs:
 # Rebuild after restoring chat methods
 
 # Rebuild after realtime chat integration
+
+# Rebuild after Kotlin contact list compile fix
