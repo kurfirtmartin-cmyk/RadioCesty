@@ -58,8 +58,19 @@ class MainActivity : Activity() {
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         prefs = getSharedPreferences("kj_messenger", Context.MODE_PRIVATE)
         backend = SupabaseClient(this)
-        showLogin()
         createNotificationChannel()
+        if (prefs.getBoolean("remember_login", false) && prefs.getString("supabase_access_token", "").orEmpty().isNotBlank()) {
+            backend.refreshCurrentAccount { ok, account, _ ->
+                if (ok && account != null) {
+                    playSound(R.raw.icq_online)
+                    showMessenger(account.nickname, account.uin)
+                } else {
+                    showLogin()
+                }
+            }
+        } else {
+            showLogin()
+        }
         requestNotificationPermission()
         handleAuthIntent(intent)
     }
@@ -195,8 +206,17 @@ class MainActivity : Activity() {
         content.addView(email, LinearLayout.LayoutParams(-1,dp(56)).apply { bottomMargin = dp(10) })
         content.addView(pass, LinearLayout.LayoutParams(-1,dp(56)))
 
+        val remember = CheckBox(this).apply {
+            text = "Zapamatovat přihlášení a příště přihlásit automaticky"
+            textSize = 13f
+            setTextColor(Color.rgb(65, 95, 65))
+            isChecked = prefs.getBoolean("remember_login", false)
+            setPadding(0, 0, 0, 0)
+        }
+        content.addView(remember, LinearLayout.LayoutParams(-1,dp(42)).apply { topMargin = dp(6) })
+
         val login = button("🟢   PŘIHLÁSIT SE")
-        content.addView(login, LinearLayout.LayoutParams(-1,dp(58)).apply { topMargin = dp(14) })
+        content.addView(login, LinearLayout.LayoutParams(-1,dp(58)).apply { topMargin = dp(4) })
 
         val register = button("✚   VYTVOŘIT NOVÝ ÚČET")
         content.addView(register, LinearLayout.LayoutParams(-1,dp(58)).apply { topMargin = dp(10) })
@@ -224,6 +244,7 @@ class MainActivity : Activity() {
             backend.signIn(e, p) { ok, message, account ->
                 login.isEnabled = true
                 if (ok && account != null) {
+                    prefs.edit().putBoolean("remember_login", remember.isChecked).apply()
                     backend.refreshCurrentAccount { freshOk, freshAccount, freshMessage ->
                         if (freshOk && freshAccount != null) {
                             playSound(R.raw.icq_online)
@@ -371,6 +392,8 @@ class MainActivity : Activity() {
         titleMin.setOnClickListener { moveTaskToBack(true) }
         titleClose.setOnClickListener {
             network?.close()
+            prefs.edit().putBoolean("remember_login", false).apply()
+            backend.signOut()
             showLogin()
         }
         title.addView(titleStatus, LinearLayout.LayoutParams(dp(25),dp(42)))
@@ -725,6 +748,10 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(dp(52),dp(58)).apply { bottomMargin = dp(3) })
         profile.addView(text("✤ $contact", 9f, darkGreen, true), LinearLayout.LayoutParams(-1,dp(28)))
         profile.addView(text("Online", 8f, green, true), LinearLayout.LayoutParams(-1,dp(18)))
+        profile.isClickable = true
+        profile.isFocusable = true
+        profile.setOnClickListener { showContactInfoDialog(contact, contactUin) }
+        profile.contentDescription = "Profil kontaktu $contact"
 
         val notice = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -992,12 +1019,18 @@ class MainActivity : Activity() {
     }
 
     private fun showChatMenuDialog() {
-        AlertDialog.Builder(this).setTitle("Chat")
-            .setItems(arrayOf("Vymazat chat", "Informace o kontaktu", "Nastavení")) { _, which ->
+        AlertDialog.Builder(this).setTitle("ICQ")
+            .setItems(arrayOf("Informace o kontaktu", "Přidat do oblíbených", "Vymazat chat", "Nastavení", "Odhlásit se")) { _, which ->
                 when (which) {
-                    0 -> currentMessages?.removeAllViews()
-                    1 -> showContactInfoDialog(currentContactName, currentContactUin)
-                    2 -> showSettingsDialog(prefs.getString("name", "ICQ User") ?: "ICQ User", prefs.getString("uin", "") ?: "")
+                    0 -> showContactInfoDialog(currentContactName, currentContactUin)
+                    1 -> Toast.makeText(this, "Kontakt přidán do oblíbených.", Toast.LENGTH_SHORT).show()
+                    2 -> currentMessages?.removeAllViews()
+                    3 -> showSettingsDialog(prefs.getString("name", "ICQ User") ?: "ICQ User", prefs.getString("uin", "") ?: "")
+                    4 -> {
+                        prefs.edit().putBoolean("remember_login", false).apply()
+                        backend.signOut()
+                        showLogin()
+                    }
                 }
             }.setNegativeButton("Zavřít", null).show()
     }
