@@ -30,63 +30,25 @@ jobs:
             -in /tmp/icq-cert.pem \
             -name icq \
             -passout pass:changeit
-      - name: Prepare sound resources
+      - name: Restore exact sounds from last known-good build 93
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          python3 - <<'PY'
-          import wave, os, math, struct
-          os.makedirs("KJMessenger/app/src/main/res/raw", exist_ok=True)
-          rate = 22050
-
-          def synth(path, parts, duration, volume=0.55):
-              total = int(rate * duration)
-              data = []
-              for i in range(total):
-                  t = i / rate
-                  sample = 0.0
-                  for start, dur, f0, f1, amp in parts:
-                      if start <= t < start + dur:
-                          x = (t - start) / dur
-                          env = min(1.0, x / 0.018, (1.0-x) / 0.07)
-                          f = f0 + (f1-f0) * x
-                          phase = 2*math.pi*f*(t-start)
-                          sample += amp * env * (
-                              math.sin(phase) +
-                              0.22*math.sin(2*phase) +
-                              0.08*math.sin(3*phase)
-                          )
-                  sample = max(-1.0, min(1.0, sample * volume))
-                  data.append(struct.pack("<h", int(sample * 32767)))
-              with wave.open(path, "wb") as w:
-                  w.setnchannels(1)
-                  w.setsampwidth(2)
-                  w.setframerate(rate)
-                  w.writeframes(b"".join(data))
-
-          # ICQ-style incoming "Uh-oh" replacement.
-          synth("KJMessenger/app/src/main/res/raw/icq_message.wav", [
-              (0.00, 0.16, 620, 560, 0.90),
-              (0.18, 0.24, 470, 390, 0.95),
-          ], 0.48, 0.62)
-
-          # ICQ-style login / online confirmation.
-          synth("KJMessenger/app/src/main/res/raw/icq_online.wav", [
-              (0.00, 0.12, 700, 820, 0.90),
-              (0.13, 0.12, 900, 1040, 0.90),
-              (0.27, 0.18, 1180, 1320, 0.82),
-          ], 0.50, 0.58)
-
-          synth("KJMessenger/app/src/main/res/raw/icq_msgsent.wav", [
-              (0.00, 0.08, 1040, 1120, 0.90),
-              (0.09, 0.10, 1320, 1390, 0.85),
-          ], 0.25, 0.48)
-
-          synth("KJMessenger/app/src/main/res/raw/icq_offline.wav", [
-              (0.00, 0.12, 760, 650, 0.75),
-              (0.14, 0.16, 580, 470, 0.80),
-          ], 0.36, 0.45)
-
-          synth("KJMessenger/app/src/main/res/raw/empty.wav", [], 0.05, 0.0)
-          PY
+          set -e
+          mkdir -p /tmp/build93
+          curl -fsSL \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/kurfirtmartin-cmyk/RadioCesty/actions/artifacts/18331981014/zip" \
+            -o /tmp/build93/artifact.zip
+          unzip -o /tmp/build93/artifact.zip -d /tmp/build93/artifact
+          APK=$(find /tmp/build93/artifact -type f -name '*.apk' | head -1)
+          test -n "$APK"
+          mkdir -p KJMessenger/app/src/main/res/raw
+          unzip -p "$APK" res/raw/icq_message.wav > KJMessenger/app/src/main/res/raw/icq_message.wav
+          unzip -p "$APK" res/raw/icq_online.wav > KJMessenger/app/src/main/res/raw/icq_online.wav
+          test -s KJMessenger/app/src/main/res/raw/icq_message.wav
+          test -s KJMessenger/app/src/main/res/raw/icq_online.wav
       - name: Build signed APK
         run: gradle -p KJMessenger assembleDebug --no-daemon
       - name: Verify APK signature
