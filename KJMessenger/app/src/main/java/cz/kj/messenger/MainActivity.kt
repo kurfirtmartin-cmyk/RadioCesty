@@ -11,8 +11,15 @@ import android.graphics.RectF
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
-import android.media.ToneGenerator
-import android.media.AudioManager
+import android.content.pm.PackageManager
+import android.media.MediaPlayer
+import android.os.Build
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Notification
+import android.media.AudioAttributes
 import android.view.Gravity
 import android.view.View
 import android.widget.*
@@ -38,6 +45,10 @@ class MainActivity : Activity() {
     private val presenceHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var currentMessages: LinearLayout? = null
     private var networkStatus: TextView? = null
+    private var activeChatToken = 0
+    private val seenMessageIds = mutableSetOf<String>()
+    private var notificationId = 7000
+    private val notificationChannelId = "icq_messages_v2"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,6 +58,8 @@ class MainActivity : Activity() {
         prefs = getSharedPreferences("kj_messenger", Context.MODE_PRIVATE)
         backend = SupabaseClient(this)
         showLogin()
+        createNotificationChannel()
+        requestNotificationPermission()
         handleAuthIntent(intent)
     }
 
@@ -529,13 +542,14 @@ class MainActivity : Activity() {
         networkStatus = text("Připojeno k ICQ serveru", 9f, green)
         networkStatus?.gravity = Gravity.CENTER
         frame.addView(networkStatus, LinearLayout.LayoutParams(-1,dp(18)))
+        presenceHandler.removeCallbacksAndMessages(null)
         backend.touchPresence()
         presenceHandler.postDelayed(object : Runnable {
             override fun run() {
                 backend.touchPresence()
-                presenceHandler.postDelayed(this, 30000)
+                presenceHandler.postDelayed(this, 15000)
             }
-        }, 30000)
+        }, 15000)
     }
 
     private fun retroIcon(value: String, size: Float = 20f): View =
@@ -579,6 +593,9 @@ class MainActivity : Activity() {
     }
 
     private fun renderChat(chat: LinearLayout, contact: String, contactUin: String) {
+        activeChatToken++
+        val chatToken = activeChatToken
+        seenMessageIds.clear()
         chat.removeAllViews()
         currentContactName = contact
         currentContactUin = contactUin
@@ -714,10 +731,13 @@ class MainActivity : Activity() {
                 val myId = prefs.getString("supabase_user_id", "") ?: ""
                 for (i in 0 until arr.length()) {
                     val m = arr.getJSONObject(i)
+                    val id = m.optString("id")
+                    if (id.isNotBlank()) seenMessageIds.add(id)
                     val mine = m.optString("sender_id") == myId
                     bubble(messages, if (mine) "Ty" else contact, m.optString("body"), mine)
                 }
                 scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
+                startMessagePolling(messages, scroll, contact, chatToken)
             }
         }
 
@@ -893,9 +913,103 @@ class MainActivity : Activity() {
     }
 
     private fun beep() {
+        playSound(R.raw.icq_msgsent)
+    }
+
+    private fun playSound(resourceId: Int) {
         try {
-            ToneGenerator(AudioManager.STREAM_NOTIFICATION, 70).startTone(ToneGenerator.TONE_PROP_BEEP, 100)
+            val player = MediaPlayer.create(this, resourceId)
+            if (player != null) {
+                player.setOnCompletionListener { it.release() }
+                player.start()
+            }
         } catch (_: Exception) {}
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val sound = android.net.Uri.parse(
+            "${android.content.ContentResolver.SCHEME_ANDROID_RESOURCE}://$packageName/${R.raw.icq_message}"
+        )
+        val audio = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        val channel = NotificationChannel(
+            notificationChannelId,
+            "ICQ zprávy",
+            NotificationManager.IMPORTANCE_HIGH
+        )
+        channel.description = "Nové zprávy v ICQ Messengeru"
+        channel.setSound(sound, audio)
+        manager.createNotificationChannel(channel)
+    }
+
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 9021)
+        }
+    }
+
+    private fun showMessageNotification(sender: String, body: String) {
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val intent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pending = PendingIntent.getActivity(
+            this, notificationId, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or
+                if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0
+        )
+        val builder = if (Build.VERSION.SDK_INT >= 26) {
+            Notification.Builder(this, notificationChannelId)
+        } else {
+            Notification.Builder(this)
+        }
+        builder.setSmallIcon(R.drawable.icq_flower)
+            .setContentTitle("ICQ Messenger • $sender")
+            .setContentText(body)
+            .setAutoCancel(true)
+            .setContentIntent(pending)
+            .setCategory(Notification.CATEGORY_MESSAGE)
+            .setPriority(Notification.PRIORITY_HIGH)
+        manager.notify(notificationId++, builder.build())
+        playSound(R.raw.icq_message)
+    }
+
+    private fun startMessagePolling(
+        messages: LinearLayout,
+        scroll: ScrollView,
+        contact: String,
+        token: Int
+    ) {
+        presenceHandler.post(object : Runnable {
+            override fun run() {
+                if (token != activeChatToken || isFinishing || currentContactUserId.isBlank()) return
+                val otherId = currentContactUserId
+                backend.loadMessages(otherId) { ok, arr, _ ->
+                    if (!ok || token != activeChatToken) return@loadMessages
+                    val myId = prefs.getString("supabase_user_id", "") ?: ""
+                    var added = false
+                    for (i in 0 until arr.length()) {
+                        val m = arr.getJSONObject(i)
+                        val id = m.optString("id")
+                        if (id.isBlank() || seenMessageIds.contains(id)) continue
+                        seenMessageIds.add(id)
+                        val mine = m.optString("sender_id") == myId
+                        bubble(messages, if (mine) "Ty" else contact, m.optString("body"), mine)
+                        if (!mine) {
+                            added = true
+                            showMessageNotification(contact, m.optString("body"))
+                        }
+                    }
+                    if (added) scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
+                }
+                presenceHandler.postDelayed(this, 2500)
+            }
+        })
     }
 
 private class RetroIconView(
