@@ -569,9 +569,9 @@ public class MainActivity extends Activity {
         hero.addView(hi);
         content.addView(hero);
 
-        LinearLayout quick=panel();
-        quick.setBackground(themeWindowGradient(13,24));
-        heading(quick,"⚡ RYCHLÉ OVLÁDÁNÍ","Nejčastější akce jedním dotykem");
+        LinearLayout quickPanel=panel();
+        quickPanel.setBackground(themeWindowGradient(13,24));
+        heading(quickPanel,"⚡ RYCHLÉ OVLÁDÁNÍ","Nejčastější akce jedním dotykem");
         LinearLayout qr1=new LinearLayout(this);
         TextView qKiss=action("KISS",PURPLE,v->{station=findStation("kiss");playing=false;radio();toggle();speakVoice("Spouštím Rádio KISS");});
         TextView qMap=action("MAPY",TEAL,v->{map();speakVoice("Otevírám mapy");});
@@ -580,7 +580,7 @@ public class MainActivity extends Activity {
         qr1.addView(qMap,new LinearLayout.LayoutParams(0,dp(64),1));
         LinearLayout.LayoutParams qdp=new LinearLayout.LayoutParams(0,dp(64),1);qdp.setMargins(dp(7),0,0,0);
         qr1.addView(qDrive,qdp);
-        quick.addView(qr1);
+        quickPanel.addView(qr1);
         LinearLayout qr2=new LinearLayout(this);
         TextView qFuel=action("⛽ BENZÍN",GREEN,v->{fuel();speakVoice("Otevírám palivo");});
         TextView qWeather=action("POČASÍ",BLUE,v->{weather();speakVoice("Otevírám počasí");});
@@ -588,8 +588,8 @@ public class MainActivity extends Activity {
         qr2.addView(qFuel,new LinearLayout.LayoutParams(0,dp(64),1));
         LinearLayout.LayoutParams q2=new LinearLayout.LayoutParams(0,dp(64),1);q2.setMargins(dp(7),0,0,0);qr2.addView(qWeather,q2);
         LinearLayout.LayoutParams q3=new LinearLayout.LayoutParams(0,dp(64),1);q3.setMargins(dp(7),0,0,0);qr2.addView(qRadio,q3);
-        quick.addView(qr2);
-        content.addView(quick);
+        quickPanel.addView(qr2);
+        content.addView(quickPanel);
 
         // PROMINENT CAR NAVIGATION CARD — voice destination + route on the main dashboard.
         LinearLayout navCard=panel();
