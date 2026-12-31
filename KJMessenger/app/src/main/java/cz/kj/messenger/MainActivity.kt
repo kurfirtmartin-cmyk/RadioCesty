@@ -535,7 +535,6 @@ class MainActivity : Activity() {
         }
         body.addView(profile, LinearLayout.LayoutParams(78, -1).apply { leftMargin = 2 })
         profile.addView(retroIcon("smile", 38f).apply {
-            gravity = Gravity.CENTER
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(247, 235, 75)); setStroke(1, Color.rgb(170, 170, 80))
             }
