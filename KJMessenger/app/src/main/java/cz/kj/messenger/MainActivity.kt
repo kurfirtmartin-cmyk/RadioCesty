@@ -49,7 +49,7 @@ class MainActivity : Activity() {
     private var activeChatToken = 0
     private val seenMessageIds = mutableSetOf<String>()
     private var notificationId = 7000
-    private val notificationChannelId = "icq_messages_v2"
+    private val notificationChannelId = "icq_messages_v3"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
