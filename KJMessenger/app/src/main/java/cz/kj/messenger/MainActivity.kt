@@ -401,8 +401,9 @@ class MainActivity : Activity() {
         title.addView(titleClose, LinearLayout.LayoutParams(dp(25),dp(42)))
         frame.addView(title)
 
+        val compact = isCompactLayout()
         val split = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
+            orientation = if (compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
             setPadding(dp(3), dp(3), dp(3), dp(3))
         }
         frame.addView(split, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -423,8 +424,13 @@ class MainActivity : Activity() {
                 setStroke(1, Color.rgb(154, 195, 139))
             }
         }
-        split.addView(contacts, LinearLayout.LayoutParams(0, -1, 0.19f).apply { rightMargin = dp(3) })
-        split.addView(chat, LinearLayout.LayoutParams(0, -1, 0.81f))
+        if (compact) {
+            split.addView(contacts, LinearLayout.LayoutParams(-1, dp(205)).apply { bottomMargin = dp(3) })
+            split.addView(chat, LinearLayout.LayoutParams(-1, 0, 1f))
+        } else {
+            split.addView(contacts, LinearLayout.LayoutParams(0, -1, 0.19f).apply { rightMargin = dp(3) })
+            split.addView(chat, LinearLayout.LayoutParams(0, -1, 0.81f))
+        }
 
         val me = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -740,7 +746,12 @@ class MainActivity : Activity() {
                 setStroke(1, Color.rgb(185, 214, 169))
             }
         }
-        body.addView(profile, LinearLayout.LayoutParams(dp(78), -1).apply { leftMargin = dp(2) })
+        if (compact) {
+            body.orientation = LinearLayout.VERTICAL
+            body.addView(profile, LinearLayout.LayoutParams(-1, dp(78)).apply { topMargin = dp(2) })
+        } else {
+            body.addView(profile, LinearLayout.LayoutParams(dp(78), -1).apply { leftMargin = dp(2) })
+        }
         profile.addView(retroIcon("smile", 38f).apply {
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(247, 235, 75)); setStroke(1, Color.rgb(170, 170, 80))
@@ -1037,9 +1048,17 @@ class MainActivity : Activity() {
 
     private fun showSettingsDialog(name: String, uin: String) {
         val email = prefs.getString("supabase_email", "") ?: ""
-        val msg = "Přezdívka: $name\nUIN: $uin\nE-mail: $email\n\nStav: " + (networkStatus?.text ?: "připojeno") +
-            "\n\nÚčet, kontakty a zprávy jsou uložené na serveru."
-        AlertDialog.Builder(this).setTitle("ICQ Messenger – Nastavení").setMessage(msg)
+        val current = prefs.getString("layout_mode", "auto") ?: "auto"
+        val labels = arrayOf("Automaticky podle displeje", "Klasický telefon", "Fold / tablet / PC")
+        val checked = when (current) { "phone" -> 1; "wide" -> 2; else -> 0 }
+        AlertDialog.Builder(this).setTitle("ICQ Messenger – Nastavení")
+            .setMessage("Přezdívka: $name\nUIN: $uin\nE-mail: $email\n\nRozložení aplikace")
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                val mode = when (which) { 1 -> "phone"; 2 -> "wide"; else -> "auto" }
+                prefs.edit().putString("layout_mode", mode).apply()
+                dialog.dismiss()
+                showMessenger(name, uin)
+            }
             .setPositiveButton("Přidat kontakt") { _, _ -> showAddContactDialog() }
             .setNeutralButton("Odhlásit") { _, _ ->
                 presenceHandler.removeCallbacksAndMessages(null)
