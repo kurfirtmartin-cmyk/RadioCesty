@@ -433,7 +433,7 @@ class MainActivity : Activity() {
             }
         }
         if (compact) {
-            split.addView(contacts, LinearLayout.LayoutParams(-1, dp(205)).apply { bottomMargin = dp(3) })
+            split.addView(contacts, LinearLayout.LayoutParams(-1, dp(245)).apply { bottomMargin = dp(3) })
             split.addView(chat, LinearLayout.LayoutParams(-1, 0, 1f))
         } else {
             split.addView(contacts, LinearLayout.LayoutParams(0, -1, 0.19f).apply { rightMargin = dp(3) })
@@ -584,12 +584,12 @@ class MainActivity : Activity() {
             showContactInfoDialog(name, uin)
         }, LinearLayout.LayoutParams(0,dp(34),1f))
         bottom.addView(retroIconButton("mail",20f) {
-            currentMessages?.let { Toast.makeText(this, "Otevřený chat: $currentContactName", Toast.LENGTH_SHORT).show() }
+            if (currentContactUin.isNotBlank()) renderChat(chat, currentContactName, currentContactUin)
         }, LinearLayout.LayoutParams(0,dp(34),1f))
         bottom.addView(retroIconButton("grid",20f) {
             showSettingsDialog(name, uin)
         }, LinearLayout.LayoutParams(0,dp(34),1f))
-        contacts.addView(bottom)
+        if (!compact) contacts.addView(bottom)
 
 
         networkStatus = text("Připojeno k ICQ serveru", 9f, green)
