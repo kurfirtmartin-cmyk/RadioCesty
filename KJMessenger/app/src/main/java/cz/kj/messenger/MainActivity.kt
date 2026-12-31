@@ -353,6 +353,14 @@ class MainActivity : Activity() {
         back.setOnClickListener { showLogin() }
     }
 
+    private fun isCompactLayout(): Boolean {
+        return when (prefs.getString("layout_mode", "auto")) {
+            "phone" -> true
+            "wide" -> false
+            else -> resources.configuration.screenWidthDp < 600
+        }
+    }
+
     private fun showMessenger(name: String, uin: String) {
         startBackgroundMessageService()
         val box = base()
@@ -638,6 +646,7 @@ class MainActivity : Activity() {
     }
 
     private fun renderChat(chat: LinearLayout, contact: String, contactUin: String) {
+        val compact = isCompactLayout()
         activeChatToken++
         val chatToken = activeChatToken
         seenMessageIds.clear()
