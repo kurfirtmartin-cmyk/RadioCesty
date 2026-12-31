@@ -86,6 +86,8 @@ class MainActivity : Activity() {
         return root
     }
 
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
+
     private fun text(value: String, size: Float, color: Int = Color.DKGRAY, bold: Boolean = false): TextView =
         TextView(this).apply {
             text = value
@@ -100,7 +102,7 @@ class MainActivity : Activity() {
             textSize = 16f
             gravity = Gravity.CENTER
             setTextColor(darkGreen)
-            setPadding(12, 0, 12, 0)
+            setPadding(dp(12), 0, dp(12), 0)
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(226, 245, 213))
                 setStroke(2, border)
@@ -112,32 +114,32 @@ class MainActivity : Activity() {
 
     private fun line(height: Int = 1): View = View(this).apply {
         setBackgroundColor(border)
-        layoutParams = LinearLayout.LayoutParams(-1, height)
+        layoutParams = LinearLayout.LayoutParams(-1, dp(height))
     }
 
     private fun showLogin() {
         val box = base()
-        box.setPadding(0, 18, 0, 0)
+        box.setPadding(0, dp(18), 0, 0)
 
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(14, 8, 12, 8)
+            setPadding(dp(14), dp(8), dp(12), dp(8))
             setBackgroundColor(Color.rgb(196, 236, 178))
         }
-        header.addView(retroIcon("flower", 28f), LinearLayout.LayoutParams(52, 52))
-        header.addView(text("ICQ Messenger", 24f, darkGreen, true), LinearLayout.LayoutParams(0, 52, 1f))
-        header.addView(text("●", 20f, green, true), LinearLayout.LayoutParams(38, 52))
+        header.addView(retroIcon("flower", 28f), LinearLayout.LayoutParams(dp(52),dp(52)))
+        header.addView(text("ICQ Messenger", 24f, darkGreen, true), LinearLayout.LayoutParams(0,dp(52), 1f))
+        header.addView(text("●", 20f, green, true), LinearLayout.LayoutParams(dp(38),dp(52)))
         box.addView(header)
         box.addView(line(2))
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(20, 22, 20, 18)
+            setPadding(dp(20), dp(22), dp(20), dp(18))
         }
         content.addView(text("Přihlášení", 24f, darkGreen, true))
         content.addView(text("Skutečný účet ICQ Messengeru", 14f, Color.DKGRAY).apply {
-            setPadding(0, 4, 0, 18)
+            setPadding(0, dp(4), 0, dp(18))
         })
 
         val email = EditText(this).apply {
@@ -147,31 +149,31 @@ class MainActivity : Activity() {
             setTextColor(Color.rgb(25, 25, 25))
             setHintTextColor(Color.rgb(120, 120, 120))
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
-            setPadding(14, 0, 14, 0)
+            setPadding(dp(14), 0, dp(14), 0)
         }
         val pass = EditText(this).apply {
             hint = "Heslo"
             setSingleLine(true)
             textSize = 17f
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-            setPadding(14, 0, 14, 0)
+            setPadding(dp(14), 0, dp(14), 0)
         }
-        content.addView(email, LinearLayout.LayoutParams(-1, 56).apply { bottomMargin = 10 })
-        content.addView(pass, LinearLayout.LayoutParams(-1, 56))
+        content.addView(email, LinearLayout.LayoutParams(-1,dp(56)).apply { bottomMargin = dp(10) })
+        content.addView(pass, LinearLayout.LayoutParams(-1,dp(56)))
 
         val login = button("🟢   PŘIHLÁSIT SE")
-        content.addView(login, LinearLayout.LayoutParams(-1, 58).apply { topMargin = 14 })
+        content.addView(login, LinearLayout.LayoutParams(-1,dp(58)).apply { topMargin = dp(14) })
 
         val register = button("✚   VYTVOŘIT NOVÝ ÚČET")
-        content.addView(register, LinearLayout.LayoutParams(-1, 58).apply { topMargin = 10 })
+        content.addView(register, LinearLayout.LayoutParams(-1,dp(58)).apply { topMargin = dp(10) })
 
         val status = text("", 14f, Color.rgb(170, 50, 40))
         status.gravity = Gravity.CENTER
-        content.addView(status, LinearLayout.LayoutParams(-1, 90))
+        content.addView(status, LinearLayout.LayoutParams(-1,dp(90)))
 
-        content.addView(line(), LinearLayout.LayoutParams(-1, 1).apply { topMargin = 4 })
+        content.addView(line(), LinearLayout.LayoutParams(-1,dp(1)).apply { topMargin = dp(4) })
         content.addView(text("Účet je uložený na serveru. Po registraci dostaneš vlastní UIN, který používáš pro přidávání kontaktů.", 12f, Color.GRAY).apply {
-            setPadding(0, 12, 0, 0)
+            setPadding(0, dp(12), 0, 0)
         })
         box.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
 
@@ -203,24 +205,24 @@ class MainActivity : Activity() {
 
     private fun showRegistration() {
         val box = base()
-        box.setPadding(0, 18, 0, 0)
+        box.setPadding(0, dp(18), 0, 0)
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(16, 10, 12, 10)
+            setPadding(dp(16), dp(10), dp(12), dp(10))
             setBackgroundColor(Color.rgb(201, 239, 181))
         }
-        header.addView(retroIcon("flower", 28f), LinearLayout.LayoutParams(52, 52))
+        header.addView(retroIcon("flower", 28f), LinearLayout.LayoutParams(dp(52),dp(52)))
         header.addView(text("Nový účet ICQ", 25f, darkGreen, true), LinearLayout.LayoutParams(0, -2, 1f))
         box.addView(header)
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(22, 24, 22, 10)
+            setPadding(dp(22), dp(24), dp(22), dp(10))
         }
         content.addView(text("Registrace", 24f, darkGreen, true))
         content.addView(text("Účet bude uložený na internetu a dostane vlastní UIN.", 14f, Color.GRAY).apply {
-            setPadding(0, 4, 0, 20)
+            setPadding(0, dp(4), 0, dp(20))
         })
 
         val name = EditText(this).apply { hint = "Přezdívka"; setSingleLine(true) }
@@ -232,31 +234,35 @@ class MainActivity : Activity() {
         val pw = EditText(this).apply {
             hint = "Heslo"
             setSingleLine(true)
+            setTextColor(Color.rgb(25, 25, 25))
+            setHintTextColor(Color.rgb(120, 120, 120))
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
         val pw2 = EditText(this).apply {
             hint = "Heslo znovu"
             setSingleLine(true)
+            setTextColor(Color.rgb(25, 25, 25))
+            setHintTextColor(Color.rgb(120, 120, 120))
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
-        content.addView(name, LinearLayout.LayoutParams(-1, 54).apply { bottomMargin = 10 })
-        content.addView(email, LinearLayout.LayoutParams(-1, 54).apply { bottomMargin = 10 })
-        content.addView(pw, LinearLayout.LayoutParams(-1, 54).apply { bottomMargin = 10 })
-        content.addView(pw2, LinearLayout.LayoutParams(-1, 54))
+        content.addView(name, LinearLayout.LayoutParams(-1,dp(54)).apply { bottomMargin = dp(10) })
+        content.addView(email, LinearLayout.LayoutParams(-1,dp(54)).apply { bottomMargin = dp(10) })
+        content.addView(pw, LinearLayout.LayoutParams(-1,dp(54)).apply { bottomMargin = dp(10) })
+        content.addView(pw2, LinearLayout.LayoutParams(-1,dp(54)))
 
         val create = button("✚  ZAREGISTROVAT ÚČET").apply {
             setTextColor(Color.WHITE)
             setBackgroundColor(green)
             textSize = 17f
         }
-        content.addView(create, LinearLayout.LayoutParams(-1, 56).apply { topMargin = 18 })
+        content.addView(create, LinearLayout.LayoutParams(-1,dp(56)).apply { topMargin = dp(18) })
 
         val back = button("← Zpět na přihlášení")
-        content.addView(back, LinearLayout.LayoutParams(-1, 52))
+        content.addView(back, LinearLayout.LayoutParams(-1,dp(52)))
 
         val result = text("", 14f, darkGreen)
         result.gravity = Gravity.CENTER
-        content.addView(result, LinearLayout.LayoutParams(-1, 100))
+        content.addView(result, LinearLayout.LayoutParams(-1,dp(100)))
         box.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
 
         create.setOnClickListener {
@@ -289,7 +295,7 @@ class MainActivity : Activity() {
 
         val frame = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(5, 5, 5, 5)
+            setPadding(dp(5), dp(5), dp(5), dp(5))
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(236, 250, 232))
                 setStroke(1, Color.rgb(93, 150, 84))
@@ -300,14 +306,14 @@ class MainActivity : Activity() {
         val title = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(7, 0, 4, 0)
+            setPadding(dp(7), 0, dp(4), 0)
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(Color.rgb(170, 231, 139), Color.rgb(78, 177, 69))
             ).apply { setStroke(1, Color.rgb(58, 135, 57)) }
         }
-        title.addView(retroIcon("flower", 25f), LinearLayout.LayoutParams(38, 42))
-        title.addView(text("ICQ Messenger", 18f, Color.WHITE, true), LinearLayout.LayoutParams(0, 42, 1f))
+        title.addView(retroIcon("flower", 25f), LinearLayout.LayoutParams(dp(38),dp(42)))
+        title.addView(text("ICQ Messenger", 18f, Color.WHITE, true), LinearLayout.LayoutParams(0,dp(42), 1f))
         val titleStatus = text("●", 13f, Color.WHITE, true)
         val titleMin = text("—", 15f, Color.WHITE, true)
         val titleClose = text("×", 17f, Color.WHITE, true)
@@ -323,20 +329,20 @@ class MainActivity : Activity() {
             network?.close()
             showLogin()
         }
-        title.addView(titleStatus, LinearLayout.LayoutParams(25, 42))
-        title.addView(titleMin, LinearLayout.LayoutParams(25, 42))
-        title.addView(titleClose, LinearLayout.LayoutParams(25, 42))
+        title.addView(titleStatus, LinearLayout.LayoutParams(dp(25),dp(42)))
+        title.addView(titleMin, LinearLayout.LayoutParams(dp(25),dp(42)))
+        title.addView(titleClose, LinearLayout.LayoutParams(dp(25),dp(42)))
         frame.addView(title)
 
         val split = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(3, 3, 3, 3)
+            setPadding(dp(3), dp(3), dp(3), dp(3))
         }
         frame.addView(split, LinearLayout.LayoutParams(-1, 0, 1f))
 
         val contacts = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(2, 2, 2, 2)
+            setPadding(dp(2), dp(2), dp(2), dp(2))
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(247, 253, 245))
                 setStroke(1, Color.rgb(154, 195, 139))
@@ -344,30 +350,30 @@ class MainActivity : Activity() {
         }
         val chat = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(2, 2, 2, 2)
+            setPadding(dp(2), dp(2), dp(2), dp(2))
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.WHITE)
                 setStroke(1, Color.rgb(154, 195, 139))
             }
         }
-        split.addView(contacts, LinearLayout.LayoutParams(0, -1, 0.19f).apply { rightMargin = 3 })
+        split.addView(contacts, LinearLayout.LayoutParams(0, -1, 0.19f).apply { rightMargin = dp(3) })
         split.addView(chat, LinearLayout.LayoutParams(0, -1, 0.81f))
 
         val me = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(5, 2, 4, 2)
+            setPadding(dp(5), dp(2), dp(4), dp(2))
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(Color.rgb(235, 250, 226), Color.rgb(213, 239, 201))
             ).apply { setStroke(1, Color.rgb(180, 214, 162)) }
         }
-        me.addView(retroIcon("smile", 28f), LinearLayout.LayoutParams(39, 43))
+        me.addView(retroIcon("smile", 28f), LinearLayout.LayoutParams(dp(39),dp(43)))
         val meText=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER_VERTICAL}
         meText.addView(text(name,15f,darkGreen,true))
         meText.addView(text("Online",9f,green))
-        me.addView(meText,LinearLayout.LayoutParams(0,43,1f))
-        me.addView(text("▾",14f,darkGreen,true),LinearLayout.LayoutParams(22,43))
+        me.addView(meText,LinearLayout.LayoutParams(0,dp(43),1f))
+        me.addView(text("▾",14f,darkGreen,true),LinearLayout.LayoutParams(dp(22),dp(43)))
         contacts.addView(me)
 
         val mainTabs=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
@@ -387,7 +393,7 @@ class MainActivity : Activity() {
                     Toast.makeText(this, "Kontakty", Toast.LENGTH_SHORT).show()
                 }
             }
-            mainTabs.addView(t,LinearLayout.LayoutParams(0,29,1f))
+            mainTabs.addView(t,LinearLayout.LayoutParams(0,dp(29),1f))
         }
         contacts.addView(mainTabs)
 
@@ -410,7 +416,7 @@ class MainActivity : Activity() {
         }
         val settingsButton = retroIconButton("settings",19f) { showSettingsDialog(name, uin) }
         listOf(addContactButton, favoritesButton, alertsButton, folderButton, settingsButton).forEach {
-            quick.addView(it, LinearLayout.LayoutParams(0,35,1f))
+            quick.addView(it, LinearLayout.LayoutParams(0,dp(35),1f))
         }
         contacts.addView(quick)
 
@@ -420,12 +426,12 @@ class MainActivity : Activity() {
             textSize=12f
             setTextColor(Color.rgb(25,25,25))
             setHintTextColor(Color.GRAY)
-            setPadding(7,0,7,0)
+            setPadding(dp(7), 0, dp(7), 0)
             background=android.graphics.drawable.GradientDrawable().apply{
                 setColor(Color.WHITE); setStroke(1,Color.rgb(174,202,158))
             }
         }
-        contacts.addView(search,LinearLayout.LayoutParams(-1,36).apply{topMargin=4;bottomMargin=4})
+        contacts.addView(search,LinearLayout.LayoutParams(-1,dp(36)).apply{topMargin = dp(4);bottomMargin = dp(4)})
 
         val scrollList=ScrollView(this)
         val list=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
@@ -434,26 +440,26 @@ class MainActivity : Activity() {
 
         val group=LinearLayout(this).apply{
             orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL
-            setPadding(5,0,4,0)
+            setPadding(dp(5), 0, dp(4), 0)
             background=android.graphics.drawable.GradientDrawable().apply{
                 setColor(Color.rgb(215,240,204)); setStroke(1,Color.rgb(181,211,165))
             }
         }
-        group.addView(text("▾  General",12f,darkGreen,true),LinearLayout.LayoutParams(0,28,1f))
+        group.addView(text("▾  General",12f,darkGreen,true),LinearLayout.LayoutParams(0,dp(28),1f))
         group.addView(text("4",10f,Color.GRAY))
         list.addView(group)
 
         val loading = text("Načítám kontakty…", 11f, Color.GRAY)
-        list.addView(loading, LinearLayout.LayoutParams(-1, 36))
+        list.addView(loading, LinearLayout.LayoutParams(-1,dp(36)))
         backend.loadContacts { ok, items, error ->
             list.removeAllViews()
             list.addView(group)
             if (!ok) {
-                list.addView(text(error, 11f, Color.rgb(170, 50, 40)).apply { setPadding(6, 8, 6, 8) })
+                list.addView(text(error, 11f, Color.rgb(170, 50, 40)).apply { setPadding(dp(6), dp(8), dp(6), dp(8)) })
                 return@loadContacts
             }
             if (items.isEmpty()) {
-                list.addView(text("Zatím nemáš žádné kontakty.\nPoužij + a zadej UIN.", 11f, Color.GRAY).apply { setPadding(6, 10, 6, 10) })
+                list.addView(text("Zatím nemáš žádné kontakty.\nPoužij + a zadej UIN.", 11f, Color.GRAY).apply { setPadding(dp(6), dp(10), dp(6), dp(10)) })
             } else {
                 items.forEach { item ->
                     val contactName = item.optString("nickname")
@@ -494,19 +500,19 @@ class MainActivity : Activity() {
         }
         bottom.addView(retroIconButton("phone",20f) {
             Toast.makeText(this, "Telefonní hovor není v této testovací verzi zapojen.", Toast.LENGTH_SHORT).show()
-        }, LinearLayout.LayoutParams(0,34,1f))
+        }, LinearLayout.LayoutParams(0,dp(34),1f))
         bottom.addView(retroIconButton("mail",20f) {
             Toast.makeText(this, "Zprávy", Toast.LENGTH_SHORT).show()
-        }, LinearLayout.LayoutParams(0,34,1f))
+        }, LinearLayout.LayoutParams(0,dp(34),1f))
         bottom.addView(retroIconButton("grid",20f) {
             showSettingsDialog(name, uin)
-        }, LinearLayout.LayoutParams(0,34,1f))
+        }, LinearLayout.LayoutParams(0,dp(34),1f))
         contacts.addView(bottom)
 
 
         networkStatus = text("Připojeno k ICQ serveru", 9f, green)
         networkStatus?.gravity = Gravity.CENTER
-        frame.addView(networkStatus, LinearLayout.LayoutParams(-1, 18))
+        frame.addView(networkStatus, LinearLayout.LayoutParams(-1,dp(18)))
         backend.touchPresence()
         presenceHandler.postDelayed(object : Runnable {
             override fun run() {
@@ -536,7 +542,7 @@ class MainActivity : Activity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(5, 2, 4, 2)
+            setPadding(dp(5), dp(2), dp(4), dp(2))
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(249, 253, 247))
                 setStroke(1, Color.rgb(226, 235, 221))
@@ -545,12 +551,12 @@ class MainActivity : Activity() {
             isFocusable = true
             setOnClickListener { click() }
         }
-        row.addView(retroIcon("flower", 16f), LinearLayout.LayoutParams(25, 42))
-        row.addView(retroIcon("smile", 25f), LinearLayout.LayoutParams(32, 42))
+        row.addView(retroIcon("flower", 16f), LinearLayout.LayoutParams(dp(25),dp(42)))
+        row.addView(retroIcon("smile", 25f), LinearLayout.LayoutParams(dp(32),dp(42)))
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
         col.addView(text(name, 14f, Color.rgb(30, 30, 30), true))
         col.addView(text(status, 10f, if (online) green else Color.GRAY))
-        row.addView(col, LinearLayout.LayoutParams(0, 42, 1f))
+        row.addView(col, LinearLayout.LayoutParams(0,dp(42), 1f))
         row.addView(text("›", 23f, Color.LTGRAY))
         parent.addView(row)
         parent.addView(line(1))
@@ -566,24 +572,24 @@ class MainActivity : Activity() {
         val head = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(8, 3, 7, 3)
+            setPadding(dp(8), dp(3), dp(7), dp(3))
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(115, 193, 91))
                 setStroke(1, Color.rgb(57, 132, 53))
             }
         }
-        head.addView(retroIcon("smile", 31f), LinearLayout.LayoutParams(43, 47))
+        head.addView(retroIcon("smile", 31f), LinearLayout.LayoutParams(dp(43),dp(47)))
         val hc = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         hc.addView(text(contact, 17f, Color.WHITE, true))
         hc.addView(text((if (onlineUins.contains(contactUin)) "Online" else "Offline") + "   •   UIN " + contactUin, 10f, Color.rgb(231, 255, 224)))
-        head.addView(hc, LinearLayout.LayoutParams(0, 47, 1f))
+        head.addView(hc, LinearLayout.LayoutParams(0,dp(47), 1f))
         head.addView(text("—", 16f, Color.WHITE))
-        head.addView(text("×", 17f, Color.WHITE, true), LinearLayout.LayoutParams(28, 47))
+        head.addView(text("×", 17f, Color.WHITE, true), LinearLayout.LayoutParams(dp(28),dp(47)))
         chat.addView(head)
 
         val tabs = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(2, 2, 2, 2)
+            setPadding(dp(2), dp(2), dp(2), dp(2))
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(220, 244, 211))
                 setStroke(1, Color.rgb(184, 211, 170))
@@ -601,25 +607,25 @@ class MainActivity : Activity() {
                     cornerRadius = 8f
                 }
             }
-            tabs.addView(t, LinearLayout.LayoutParams(0, 29, 1f).apply { leftMargin = 2; rightMargin = 2 })
+            tabs.addView(t, LinearLayout.LayoutParams(0,dp(29), 1f).apply { leftMargin = dp(2); rightMargin = dp(2) })
         }
         chat.addView(tabs)
 
         val toolbar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(3, 2, 3, 2)
+            setPadding(dp(3), dp(2), dp(3), dp(2))
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(238, 248, 234))
                 setStroke(1, Color.rgb(203, 220, 195))
             }
         }
         listOf("document", "mail", "phone", "ring", "square", "search").forEach { icon ->
-            toolbar.addView(retroIcon(icon, 19f), LinearLayout.LayoutParams(0, 32, 1f).apply {
-                leftMargin = 2; rightMargin = 2
+            toolbar.addView(retroIcon(icon, 19f), LinearLayout.LayoutParams(0,dp(32), 1f).apply {
+                leftMargin = dp(2); rightMargin = dp(2)
             })
         }
-        toolbar.addView(retroIcon("⌃", 17f), LinearLayout.LayoutParams(30, 32))
+        toolbar.addView(retroIcon("⌃", 17f), LinearLayout.LayoutParams(dp(30),dp(32)))
         chat.addView(toolbar)
 
         val body = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -627,44 +633,44 @@ class MainActivity : Activity() {
 
         val messageColumn = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(3, 3, 3, 3)
+            setPadding(dp(3), dp(3), dp(3), dp(3))
         }
         body.addView(messageColumn, LinearLayout.LayoutParams(0, -1, 1f))
 
         val profile = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            setPadding(4, 5, 4, 3)
+            setPadding(dp(4), dp(5), dp(4), dp(3))
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(232, 249, 225))
                 setStroke(1, Color.rgb(185, 214, 169))
             }
         }
-        body.addView(profile, LinearLayout.LayoutParams(78, -1).apply { leftMargin = 2 })
+        body.addView(profile, LinearLayout.LayoutParams(dp(78), -1).apply { leftMargin = dp(2) })
         profile.addView(retroIcon("smile", 38f).apply {
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(247, 235, 75)); setStroke(1, Color.rgb(170, 170, 80))
             }
-        }, LinearLayout.LayoutParams(52, 58).apply { bottomMargin = 3 })
-        profile.addView(text("✤ $contact", 9f, darkGreen, true), LinearLayout.LayoutParams(-1, 28))
-        profile.addView(text("Online", 8f, green, true), LinearLayout.LayoutParams(-1, 18))
+        }, LinearLayout.LayoutParams(dp(52),dp(58)).apply { bottomMargin = dp(3) })
+        profile.addView(text("✤ $contact", 9f, darkGreen, true), LinearLayout.LayoutParams(-1,dp(28)))
+        profile.addView(text("Online", 8f, green, true), LinearLayout.LayoutParams(-1,dp(18)))
 
         val notice = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(4, 0, 4, 0)
+            setPadding(dp(4), 0, dp(4), 0)
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(230, 245, 220)); setStroke(1, Color.rgb(187, 211, 170))
             }
         }
-        notice.addView(text("⚠", 13f, Color.rgb(194, 154, 15), true), LinearLayout.LayoutParams(22, 24))
-        notice.addView(text("You have 10 SMS left.", 8f, darkGreen, true), LinearLayout.LayoutParams(0, 24, 1f))
-        notice.addView(text("Click to buy", 8f, Color.rgb(40, 110, 150), true), LinearLayout.LayoutParams(65, 24))
+        notice.addView(text("⚠", 13f, Color.rgb(194, 154, 15), true), LinearLayout.LayoutParams(dp(22),dp(24)))
+        notice.addView(text("You have 10 SMS left.", 8f, darkGreen, true), LinearLayout.LayoutParams(0,dp(24), 1f))
+        notice.addView(text("Click to buy", 8f, Color.rgb(40, 110, 150), true), LinearLayout.LayoutParams(dp(65),dp(24)))
         messageColumn.addView(notice)
 
         val messages = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(5, 4, 5, 4)
+            setPadding(dp(5), dp(4), dp(5), dp(4))
         }
         val scroll = ScrollView(this).apply {
             isFillViewport = true
@@ -709,33 +715,33 @@ class MainActivity : Activity() {
             isFocusable = true
             isFocusableInTouchMode = true
             isEnabled = true
-            setPadding(7, 0, 7, 0)
+            setPadding(dp(7), 0, dp(7), 0)
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.WHITE); setStroke(1, Color.rgb(155, 194, 132))
             }
         }
-        messageColumn.addView(input, LinearLayout.LayoutParams(-1, 52).apply { topMargin = 3 })
+        messageColumn.addView(input, LinearLayout.LayoutParams(-1,dp(52)).apply { topMargin = dp(3) })
 
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        listOf("T", "☺", "Z", "⋮").forEach { icon -> actions.addView(retroIcon(icon, 18f), LinearLayout.LayoutParams(32, 28)) }
-        val send = button("Send").apply { textSize = 12f; setPadding(7,0,7,0) }
-        actions.addView(View(this), LinearLayout.LayoutParams(0,28,1f))
-        actions.addView(send, LinearLayout.LayoutParams(60,28))
+        listOf("T", "☺", "Z", "⋮").forEach { icon -> actions.addView(retroIcon(icon, 18f), LinearLayout.LayoutParams(dp(32),dp(28))) }
+        val send = button("Send").apply { textSize = 12f; setPadding(dp(7), 0, dp(7), 0) }
+        actions.addView(View(this), LinearLayout.LayoutParams(0,dp(28),1f))
+        actions.addView(send, LinearLayout.LayoutParams(dp(60),dp(28)))
         messageColumn.addView(actions)
 
         val smiles = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(3, 1, 3, 1)
+            setPadding(dp(3), dp(1), dp(3), dp(1))
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(218,245,205)); setStroke(1,Color.rgb(168,205,147))
             }
         }
         listOf("smile","smile2","sad","dot","ring","star","heart","sun","club","spade","spark","flower").forEach { face ->
             smiles.addView(retroIcon(face, 17f),
-                LinearLayout.LayoutParams(0, 31, 1f))
+                LinearLayout.LayoutParams(0,dp(31), 1f))
         }
-        messageColumn.addView(smiles, LinearLayout.LayoutParams(-1, 34))
+        messageColumn.addView(smiles, LinearLayout.LayoutParams(-1,dp(34)))
 
         send.setOnClickListener {
             val msg = input.text.toString().trim()
@@ -785,13 +791,13 @@ class MainActivity : Activity() {
     }
 
     private fun showAddContactDialog() {
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(22, 8, 22, 4) }
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(22), dp(8), dp(22), dp(4)) }
         val uin = EditText(this).apply {
             hint = "UIN druhého člověka"
             setSingleLine(true)
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
         }
-        box.addView(uin, LinearLayout.LayoutParams(-1, 52))
+        box.addView(uin, LinearLayout.LayoutParams(-1,dp(52)))
         AlertDialog.Builder(this).setTitle("Přidat kontakt podle UIN").setView(box)
             .setPositiveButton("Hledat a přidat") { _, _ ->
                 val id = uin.text.toString().trim()
@@ -838,16 +844,16 @@ class MainActivity : Activity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(10, 6, 10, 6)
+            setPadding(dp(10), dp(6), dp(10), dp(6))
             setBackgroundColor(Color.WHITE)
             setOnClickListener { click() }
         }
-        row.addView(text(if (online) "🟢" else "🔴", 18f), LinearLayout.LayoutParams(28, 54))
-        row.addView(text("🙂", 30f), LinearLayout.LayoutParams(44, 54))
+        row.addView(text(if (online) "🟢" else "🔴", 18f), LinearLayout.LayoutParams(dp(28),dp(54)))
+        row.addView(text("🙂", 30f), LinearLayout.LayoutParams(dp(44),dp(54)))
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
         col.addView(text(name, 17f, Color.rgb(30, 30, 30), true))
         col.addView(text(message, 12f, Color.GRAY))
-        row.addView(col, LinearLayout.LayoutParams(0, 54, 1f))
+        row.addView(col, LinearLayout.LayoutParams(0,dp(54), 1f))
         row.addView(text("›", 30f, Color.LTGRAY))
         parent.addView(row)
         parent.addView(line())
@@ -857,13 +863,13 @@ class MainActivity : Activity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = if (mine) Gravity.END else Gravity.START
-            setPadding(4, 3, 4, 3)
+            setPadding(dp(4), dp(3), dp(4), dp(3))
         }
         val b = TextView(this).apply {
             text = "$who\n$msg"
             textSize = 14f
             setTextColor(Color.DKGRAY)
-            setPadding(14, 9, 14, 9)
+            setPadding(dp(14), dp(9), dp(14), dp(9))
             setBackgroundColor(if (mine) Color.rgb(215, 242, 197) else Color.WHITE)
         }
         row.addView(b, LinearLayout.LayoutParams(-2, -2))
