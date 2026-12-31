@@ -13,6 +13,7 @@ import android.net.Uri;
 import android.os.*;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
 import android.view.*;
 import android.webkit.*;
 import android.widget.*;
@@ -56,6 +57,11 @@ public class MainActivity extends Activity {
     float driveBearing=0;
     Location driveLastLocation;
     SpeechRecognizer speechRecognizer;
+    TextToSpeech tts;
+    boolean ttsReady=false;
+    TextView voiceTop, statusStrip;
+    boolean voiceAnimating=false;
+    final Handler voiceHandler=new Handler(Looper.getMainLooper());
     int satGps=0,satGlonass=0,satGalileo=0,satBeidou=0,satQzss=0,satOther=0;
     GnssStatus.Callback gnssCallback;
     long lastWeatherFetchMs=0;
@@ -156,6 +162,7 @@ public class MainActivity extends Activity {
         loadSavedBackground();
         applyTheme();
         home();
+        tts=new TextToSpeech(this,status->{ if(status==TextToSpeech.SUCCESS){ ttsReady=true; try{tts.setLanguage(new Locale("cs","CZ"));}catch(Exception ignored){} } });
         // Load saved/last-known GPS first, then fetch weather.
         startLocation();
         weatherFetch(lat,lon);
@@ -432,7 +439,7 @@ public class MainActivity extends Activity {
         }
 
         // Compact floating voice assistant button in the top navigation.
-        TextView voiceTop=tv("🎙",theme==4?40:44,Color.WHITE);
+        voiceTop=tv("🎙",theme==4?40:44,Color.WHITE);
         voiceTop.setGravity(Gravity.CENTER);
         voiceTop.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));
         voiceTop.setContentDescription("Hlasový asistent");
@@ -444,6 +451,14 @@ public class MainActivity extends Activity {
 
         navScroll.addView(nav);
         head.addView(navScroll);
+
+        statusStrip=tv("🛰 GPS • — satelitů   |   🌡 — °C   |   ○ RÁDIO",10,MUTED);
+        statusStrip.setGravity(Gravity.CENTER);
+        statusStrip.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));
+        statusStrip.setPadding(dp(8),0,dp(8),0);
+        statusStrip.setBackground(themeActionDrawable(TEAL));
+        head.addView(statusStrip,new LinearLayout.LayoutParams(-1,dp(30)));
+
         root.addView(head);
 
         ScrollView scroll=new ScrollView(this);
@@ -468,7 +483,43 @@ public class MainActivity extends Activity {
         root.requestApplyInsets();
         webOpen=false;
     }
-    void clear(String s){content.removeAllViews();title.setText(s);current=s;updateBottom();}
+    void updateStatusStrip(){
+        if(statusStrip==null)return;
+        String wt=getSharedPreferences("kj",0).getString("weather_temp","— °C");
+        String st=playing?"● "+names[Math.max(0,Math.min(station,names.length-1))]:"○ RÁDIO";
+        statusStrip.setText("🛰 GPS • "+(satGps+satGlonass+satGalileo+satBeidou)+" satelitů   |   🌡 "+wt+"   |   "+st);
+    }
+
+    void speakVoice(String text){
+        if(!ttsReady||tts==null)return;
+        try{tts.speak(text,TextToSpeech.QUEUE_FLUSH,null,"KJ");}catch(Exception ignored){}
+    }
+
+    void startVoiceAnimation(){
+        voiceAnimating=true;
+        if(voiceTop!=null){
+            voiceTop.setText("🔴");
+            voiceTop.setScaleX(1.0f);voiceTop.setScaleY(1.0f);
+            voiceTop.setAlpha(1f);
+            voiceHandler.post(new Runnable(){public void run(){
+                if(!voiceAnimating||voiceTop==null)return;
+                voiceTop.animate().scaleX(1.12f).scaleY(1.12f).alpha(.72f).setDuration(360).withEndAction(()->{
+                    if(!voiceAnimating||voiceTop==null)return;
+                    voiceTop.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(360).withEndAction(()->{
+                        if(voiceAnimating)voiceHandler.post(this);
+                    }).start();
+                }).start();
+            }});
+        }
+    }
+
+    void stopVoiceAnimation(){
+        voiceAnimating=false;
+        voiceHandler.removeCallbacksAndMessages(null);
+        if(voiceTop!=null){voiceTop.animate().cancel();voiceTop.setScaleX(1f);voiceTop.setScaleY(1f);voiceTop.setAlpha(1f);voiceTop.setText("🎙");}
+    }
+
+    void clear(String s){content.removeAllViews();title.setText(s);current=s;updateBottom();updateStatusStrip();}
 
     void updateBottom(){
         if(bottomNav==null)return;
@@ -517,6 +568,28 @@ public class MainActivity extends Activity {
         hi.addView(wr);
         hero.addView(hi);
         content.addView(hero);
+
+        LinearLayout quick=panel();
+        quick.setBackground(themeWindowGradient(13,24));
+        heading(quick,"⚡ RYCHLÉ OVLÁDÁNÍ","Nejčastější akce jedním dotykem");
+        LinearLayout qr1=new LinearLayout(this);
+        TextView qKiss=action("KISS",PURPLE,v->{station=findStation("kiss");playing=false;radio();toggle();speakVoice("Spouštím Rádio KISS");});
+        TextView qMap=action("MAPY",TEAL,v->{map();speakVoice("Otevírám mapy");});
+        TextView qDrive=action("🚗 JEDU",ORANGE,v->{driveDashboard();speakVoice("Spouštím jízdní režim");});
+        qr1.addView(qKiss,new LinearLayout.LayoutParams(0,dp(64),1));
+        qr1.addView(qMap,new LinearLayout.LayoutParams(0,dp(64),1));
+        LinearLayout.LayoutParams qdp=new LinearLayout.LayoutParams(0,dp(64),1);qdp.setMargins(dp(7),0,0,0);
+        qr1.addView(qDrive,qdp);
+        quick.addView(qr1);
+        LinearLayout qr2=new LinearLayout(this);
+        TextView qFuel=action("⛽ BENZÍN",GREEN,v->{fuel();speakVoice("Otevírám palivo");});
+        TextView qWeather=action("POČASÍ",BLUE,v->{weather();speakVoice("Otevírám počasí");});
+        TextView qRadio=action("RÁDIO",PINK,v->{radio();speakVoice("Otevírám rádio");});
+        qr2.addView(qFuel,new LinearLayout.LayoutParams(0,dp(64),1));
+        LinearLayout.LayoutParams q2=new LinearLayout.LayoutParams(0,dp(64),1);q2.setMargins(dp(7),0,0,0);qr2.addView(qWeather,q2);
+        LinearLayout.LayoutParams q3=new LinearLayout.LayoutParams(0,dp(64),1);q3.setMargins(dp(7),0,0,0);qr2.addView(qRadio,q3);
+        quick.addView(qr2);
+        content.addView(quick);
 
         // PROMINENT CAR NAVIGATION CARD — voice destination + route on the main dashboard.
         LinearLayout navCard=panel();
@@ -1092,6 +1165,7 @@ public class MainActivity extends Activity {
     }
 
     void voiceAssistant(){
+        startVoiceAnimation();
         final EditText commandTarget=new EditText(this);
         commandTarget.setSingleLine(true);
         pendingVoiceTarget=commandTarget;
@@ -1115,6 +1189,7 @@ public class MainActivity extends Activity {
         try{
             if(!SpeechRecognizer.isRecognitionAvailable(this)){
                 Toast.makeText(this,"Hlasové rozpoznávání není na tomto zařízení dostupné.",Toast.LENGTH_LONG).show();
+                stopVoiceAnimation();
                 return;
             }
             if(speechRecognizer!=null)try{speechRecognizer.destroy();}catch(Exception ignored){}
@@ -1127,10 +1202,10 @@ public class MainActivity extends Activity {
                 public void onEndOfSpeech(){}
                 public void onPartialResults(Bundle b){}
                 public void onEvent(int a,Bundle b){}
-                public void onError(int e){Toast.makeText(MainActivity.this,"Nerozuměl jsem. Zkus to znovu.",Toast.LENGTH_SHORT).show();}
+                public void onError(int e){stopVoiceAnimation();Toast.makeText(MainActivity.this,"Nerozuměl jsem. Zkus to znovu.",Toast.LENGTH_SHORT).show();}
                 public void onResults(Bundle b){
                     ArrayList<String> a=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                    if(a!=null&&!a.isEmpty())executeVoiceCommand(a.get(0));
+                    if(a!=null&&!a.isEmpty()){stopVoiceAnimation();executeVoiceCommand(a.get(0));}
                 }
             });
             Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
@@ -1148,68 +1223,62 @@ public class MainActivity extends Activity {
     void executeVoiceCommand(String raw){
         String q=raw==null?"":raw.toLowerCase(new Locale("cs","CZ")).trim();
         if(q.isEmpty())return;
-        // Remove common filler words so natural phrases work.
-        q=q.replace("prosím","").replace("prosím tě","").trim();
+        q=q.replace("prosím tě","").replace("prosím","").replace("spusť","").replace("spust","").replace("otevři","").replace("otevri","").trim();
+
         if(q.contains("kiss")){
-            station=findStation("kiss");
-            playing=false;
-            radio();
-            toggle();
-            toastVoice("Spouštím Rádio KISS");
+            station=findStation("kiss"); playing=false; radio(); toggle(); speakVoice("Spouštím Rádio KISS"); toastVoice("Spouštím Rádio KISS");
         }else if(q.contains("blaník")||q.contains("blanik")){
-            station=findStation("blaník");
-            playing=false;
-            radio();
-            toggle();
-            toastVoice("Spouštím Rádio Blaník");
+            station=findStation("blaník"); playing=false; radio(); toggle(); speakVoice("Spouštím Rádio Blaník"); toastVoice("Spouštím Rádio Blaník");
         }else if(q.contains("hej radio")||q.contains("hej rádio")||q.contains("hejradio")){
-            station=findStation("hej");
-            playing=false;
-            radio();
-            toggle();
-            toastVoice("Spouštím HEJ Radio");
-        }else if(q.contains("mapy")||q.contains("mapu")||q.contains("navigac")||q.contains("naviguj")){
-            if(q.contains("naviguj")||q.contains("navigac")||q.contains("do ")){
-                String dest=q.replace("naviguj","").replace("navigace","").replace("navigaci","").replace("do ","").trim();
-                if(!dest.isEmpty()&&!dest.equals("mapy")){startNavigation(dest);return;}
-            }
-            map();
-            toastVoice("Otevírám mapy");
-        }else if(q.contains("palub")||q.contains("palubní displej")||q.contains("dashboard")){
-            driveDashboard();
-            toastVoice("Otevírám palubní displej");
-        }else if(q.contains("benz")||q.contains("naft")||q.contains("paliv")||q.contains("tank")){
-            fuel();
-            toastVoice("Otevírám ceny a informace o palivu");
+            station=findStation("hej"); playing=false; radio(); toggle(); speakVoice("Spouštím HEJ rádio"); toastVoice("Spouštím HEJ rádio");
+        }else if(q.contains("fresh")){
+            station=findStation("fresh"); playing=false; radio(); toggle(); speakVoice("Spouštím Fresh");
+        }else if(q.contains("evropa 2")||q.contains("evropa dva")||q.contains("evropa")){
+            station=findStation("evropa"); playing=false; radio(); toggle(); speakVoice("Spouštím Evropu 2");
+        }else if(q.contains("zastav rádio")||q.contains("zastav radio")||q.contains("stop rádio")||q.contains("stop radio")||q.equals("pauza")){
+            stop(); speakVoice("Rádio zastaveno"); toastVoice("Rádio zastaveno");
+        }else if(q.contains("nejbližší benz")||q.contains("nejblizsi benz")||q.contains("benzínka")||q.contains("benzinka")||q.contains("čerpací stanice")||q.contains("cerpaci stanice")){
+            searchMap("čerpací stanice"); speakVoice("Hledám nejbližší čerpací stanice"); toastVoice("Hledám benzínku");
+        }else if(q.contains("sateli")||q.contains("gps")||q.contains("kolik mám satelit")){
+            int sat=satGps+satGlonass+satGalileo+satBeidou+satQzss+satOther;
+            String msg="Mám "+sat+" satelitů.";
+            toastVoice(msg); speakVoice(msg);
+        }else if(q.contains("rychlost")||q.contains("jak rychle")){
+            String msg=String.format(Locale.US,"Aktuální rychlost je %.0f kilometrů za hodinu.",driveLastKmh);
+            toastVoice(msg); speakVoice(msg);
+        }else if(q.contains("mapy")||q.contains("mapu")){
+            map(); speakVoice("Otevírám mapy"); toastVoice("Otevírám mapy");
+        }else if(q.contains("naviguj")||q.contains("navigace")||q.contains("navigaci")||q.contains("jeď do")||q.contains("jed do")||q.contains("vezmi mě do")||q.contains("vezmi me do")){
+            String dest=q;
+            String[] cuts={"naviguj do","naviguj","navigace do","navigaci do","jeď do","jed do","vezmi mě do","vezmi me do","do "};
+            for(String cut:cuts)if(dest.startsWith(cut)){dest=dest.substring(cut.length()).trim();break;}
+            if(dest.isEmpty()){map();return;}
+            startNavigation(dest); speakVoice("Naviguji do "+dest); toastVoice("Naviguji do "+dest);
+        }else if(q.contains("palub")||q.contains("dashboard")||q.contains("jízdní režim")||q.contains("jizdni rezim")||q.equals("jedu")){
+            driveDashboard(); speakVoice("Spouštím jízdní režim"); toastVoice("Spouštím palubní displej");
+        }else if(q.contains("paliv")||q.contains("naft")||q.contains("tank")){
+            fuel(); speakVoice("Otevírám ceny paliv"); toastVoice("Otevírám palivo");
         }else if(q.contains("počas")||q.contains("pocasi")){
-            weather();
-            toastVoice("Otevírám počasí");
+            weather(); speakVoice("Otevírám počasí"); toastVoice("Otevírám počasí");
         }else if(q.contains("dopr")||q.contains("kolona")||q.contains("zácpa")||q.contains("zaca")){
-            transport();
-            toastVoice("Otevírám dopravu");
+            transport(); speakVoice("Otevírám dopravu"); toastVoice("Otevírám dopravu");
         }else if(q.contains("kamera")||q.contains("kamery")){
-            cameras();
-            toastVoice("Otevírám kamery");
+            cameras(); speakVoice("Otevírám kamery"); toastVoice("Otevírám kamery");
         }else if(q.contains("youtube")){
-            openYouTube();
-            toastVoice("Spouštím YouTube");
+            openYouTube(); speakVoice("Spouštím YouTube"); toastVoice("Spouštím YouTube");
         }else if(q.contains("vlc")){
-            openVlc();
-            toastVoice("Spouštím VLC");
+            openVlc(); speakVoice("Spouštím VLC"); toastVoice("Spouštím VLC");
         }else if(q.contains("video")){
-            rearVideo();
-            toastVoice("Otevírám video");
+            rearVideo(); speakVoice("Otevírám video"); toastVoice("Otevírám video");
         }else if(q.contains("rádio")||q.contains("radio")){
-            radio();
-            toastVoice("Otevírám rádio");
-        }else if(q.contains("domů")||q.equals("doma")){
-            home();
+            radio(); speakVoice("Otevírám rádio"); toastVoice("Otevírám rádio");
+        }else if(q.contains("domů")||q.contains("doma")){
+            home(); speakVoice("Otevírám domovskou stránku");
         }else{
-            // Unknown phrase: treat it as a navigation destination.
             new AlertDialog.Builder(this).setTitle("Nerozuměl jsem příkazu")
                 .setMessage("Řekl jsi: „"+raw+"“\n\nChceš to použít jako cíl navigace?")
                 .setNegativeButton("ZRUŠIT",null)
-                .setPositiveButton("NAVIGOVAT",(d,w)->startNavigation(raw.trim())).show();
+                .setPositiveButton("NAVIGOVAT",(d,w)->{startNavigation(raw.trim());speakVoice("Naviguji do "+raw.trim());}).show();
         }
     }
 
@@ -1292,7 +1361,7 @@ public class MainActivity extends Activity {
             player.setDataSource(urls[station]);
             player.setOnPreparedListener(m->{
                 if(token!=playToken || requestedPlayer!=player){try{m.release();}catch(Exception e){}return;}
-                m.start(); startVisualizer(requestedPlayer); playing=true;refreshPage();
+                m.start(); startVisualizer(requestedPlayer); playing=true;updateStatusStrip();refreshPage();
             });
             player.setOnErrorListener((m,w,e)->{
                 if(token==playToken){playing=false;if(m==player)player=null;Toast.makeText(this,"Stream se nepodařilo načíst.",Toast.LENGTH_LONG).show();refreshPage();}
@@ -1324,7 +1393,7 @@ public class MainActivity extends Activity {
 
     void stop(){
         playToken++;
-        MediaPlayer p=player;player=null;playing=false; stopVisualizer();
+        MediaPlayer p=player;player=null;playing=false; stopVisualizer(); updateStatusStrip();
         if(p!=null){try{p.setOnPreparedListener(null);p.setOnErrorListener(null);}catch(Exception e){}try{p.stop();}catch(Exception e){}try{p.release();}catch(Exception e){}}
         refreshPage();
     }
@@ -1366,6 +1435,7 @@ public class MainActivity extends Activity {
     }
     void applyLocationValues(){
         if(location!=null)location.setText(String.format(Locale.US,"●  %.4f, %.4f  •  GPS aktivní\n🛰 %s",lat,lon,satelliteSummary()));
+        updateStatusStrip();
         if("DOMŮ".equals(current)){
             long now=System.currentTimeMillis();
             float[] d=new float[1];
@@ -1445,6 +1515,7 @@ public class MainActivity extends Activity {
                 runOnUiThread(()->{
                     String tempText=String.format(Locale.US,"%.1f °C",ft);
                     if(temp!=null)temp.setText(tempText);
+                    updateStatusStrip();
                     if(condition!=null)condition.setText(fd);
                     if(weatherMiniTemp!=null)weatherMiniTemp.setText(tempText);
                     if(weatherMiniCondition!=null)weatherMiniCondition.setText(fd);
@@ -1950,6 +2021,7 @@ public class MainActivity extends Activity {
     @Override public void onBackPressed(){if(webOpen){shell();home();return;}if(!"DOMŮ".equals(current)){home();return;}super.onBackPressed();}
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==REQ_VOICE)stopVoiceAnimation();
         if(requestCode==REQ_BACKGROUND && resultCode==RESULT_OK && data!=null && data.getData()!=null){
             try{
                 Uri u=data.getData(); getContentResolver().takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -1977,7 +2049,7 @@ public class MainActivity extends Activity {
         if(r==78 && g!=null && g.length>0 && g[0]==PackageManager.PERMISSION_GRANTED)
             voiceAssistant();
     }
-    @Override protected void onDestroy(){try{if(lm!=null&&listener!=null)lm.removeUpdates(listener);}catch(Exception ignored){}stop();super.onDestroy();}
+    @Override protected void onDestroy(){try{if(lm!=null&&listener!=null)lm.removeUpdates(listener);}catch(Exception ignored){}stop();stopVoiceAnimation();try{if(tts!=null)tts.shutdown();}catch(Exception ignored){}super.onDestroy();}
 
     class ReorderLayout extends LinearLayout{
         String prefKey="homeOrder";
