@@ -430,6 +430,18 @@ public class MainActivity extends Activity {
             if(i>0)bp.setMargins(dp(8),0,0,0);
             nav.addView(b,bp);
         }
+
+        // Compact floating voice assistant button in the top navigation.
+        TextView voiceTop=tv("🎙",theme==4?20:22,Color.WHITE);
+        voiceTop.setGravity(Gravity.CENTER);
+        voiceTop.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));
+        voiceTop.setContentDescription("Hlasový asistent");
+        voiceTop.setBackground(themeNavDrawable(PURPLE));
+        voiceTop.setOnClickListener(v->voiceAssistant());
+        LinearLayout.LayoutParams voiceLp=new LinearLayout.LayoutParams(dp(54),dp(54));
+        voiceLp.setMargins(dp(10),0,0,0);
+        nav.addView(voiceTop,voiceLp);
+
         navScroll.addView(nav);
         head.addView(navScroll);
         root.addView(head);
@@ -505,19 +517,6 @@ public class MainActivity extends Activity {
         hi.addView(wr);
         hero.addView(hi);
         content.addView(hero);
-
-        // ONE-TAP VOICE ASSISTANT — understands natural Czech commands.
-        LinearLayout voiceCard=panel();
-        voiceCard.setBackground(themeWindowGradient(8,28));
-        heading(voiceCard,"🎙 CO CHCEŠ?","Řekni příkaz přirozeně – nemusíš používat přesnou frázi.");
-        TextView voiceBig=action("🎙  ŘÍCT PŘÍKAZ",PURPLE,v->voiceAssistant());
-        voiceBig.setTextSize(22);
-        voiceBig.setMinHeight(dp(92));
-        voiceCard.addView(voiceBig);
-        TextView voiceExamples=tv("„Spusť Kiss“ • „Spusť Blaník“ • „Spusť mapy“ • „Palubní displej“ • „Kolik stojí benzín?“",13,MUTED);
-        voiceExamples.setPadding(dp(4),dp(9),dp(4),0);
-        voiceCard.addView(voiceExamples);
-        content.addView(voiceCard);
 
         // PROMINENT CAR NAVIGATION CARD — voice destination + route on the main dashboard.
         LinearLayout navCard=panel();
