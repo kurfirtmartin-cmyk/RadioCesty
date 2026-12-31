@@ -432,13 +432,13 @@ public class MainActivity extends Activity {
         }
 
         // Compact floating voice assistant button in the top navigation.
-        TextView voiceTop=tv("🎙",theme==4?20:22,Color.WHITE);
+        TextView voiceTop=tv("🎙",theme==4?40:44,Color.WHITE);
         voiceTop.setGravity(Gravity.CENTER);
         voiceTop.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));
         voiceTop.setContentDescription("Hlasový asistent");
         voiceTop.setBackground(themeNavDrawable(PURPLE));
         voiceTop.setOnClickListener(v->voiceAssistant());
-        LinearLayout.LayoutParams voiceLp=new LinearLayout.LayoutParams(dp(54),dp(54));
+        LinearLayout.LayoutParams voiceLp=new LinearLayout.LayoutParams(dp(108),dp(108));
         voiceLp.setMargins(dp(10),0,0,0);
         nav.addView(voiceTop,voiceLp);
 
