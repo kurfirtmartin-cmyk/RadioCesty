@@ -367,8 +367,8 @@ class MainActivity : Activity() {
         titleStatus.isClickable = true
         titleMin.isClickable = true
         titleClose.isClickable = true
-        titleStatus.setOnClickListener { Toast.makeText(this, "Připojeno", Toast.LENGTH_SHORT).show() }
-        titleMin.setOnClickListener { Toast.makeText(this, "ICQ Messenger", Toast.LENGTH_SHORT).show() }
+        titleStatus.setOnClickListener { showContactInfoDialog(name, uin) }
+        titleMin.setOnClickListener { moveTaskToBack(true) }
         titleClose.setOnClickListener {
             network?.close()
             showLogin()
@@ -451,13 +451,13 @@ class MainActivity : Activity() {
         }
         val addContactButton = retroIconButton("add",19f) { showAddContactDialog() }
         val favoritesButton = retroIconButton("heart",19f) {
-            Toast.makeText(this, "Oblíbené kontakty", Toast.LENGTH_SHORT).show()
+            showFavoritesDialog()
         }
         val alertsButton = retroIconButton("star",19f) {
-            Toast.makeText(this, "Oznámení", Toast.LENGTH_SHORT).show()
+            showNotificationSettingsDialog()
         }
         val folderButton = retroIconButton("folder",19f) {
-            Toast.makeText(this, "Skupiny kontaktů", Toast.LENGTH_SHORT).show()
+            showGroupsDialog()
         }
         val settingsButton = retroIconButton("settings",19f) { showSettingsDialog(name, uin) }
         listOf(addContactButton, favoritesButton, alertsButton, folderButton, settingsButton).forEach {
@@ -544,10 +544,10 @@ class MainActivity : Activity() {
             }
         }
         bottom.addView(retroIconButton("phone",20f) {
-            Toast.makeText(this, "Telefonní hovor není v této testovací verzi zapojen.", Toast.LENGTH_SHORT).show()
+            showContactInfoDialog(name, uin)
         }, LinearLayout.LayoutParams(0,dp(34),1f))
         bottom.addView(retroIconButton("mail",20f) {
-            Toast.makeText(this, "Zprávy", Toast.LENGTH_SHORT).show()
+            currentMessages?.let { Toast.makeText(this, "Otevřený chat: $currentContactName", Toast.LENGTH_SHORT).show() }
         }, LinearLayout.LayoutParams(0,dp(34),1f))
         bottom.addView(retroIconButton("grid",20f) {
             showSettingsDialog(name, uin)
@@ -655,6 +655,15 @@ class MainActivity : Activity() {
                     setStroke(1, Color.rgb(154, 198, 139))
                     cornerRadius = 8f
                 }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    if (label == contact) {
+                        renderChat(chat, contact, contactUin)
+                    } else {
+                        showContactInfoDialog(label, "—")
+                    }
+                }
             }
             tabs.addView(t, LinearLayout.LayoutParams(0,dp(29), 1f).apply { leftMargin = dp(2); rightMargin = dp(2) })
         }
@@ -669,12 +678,23 @@ class MainActivity : Activity() {
                 setStroke(1, Color.rgb(203, 220, 195))
             }
         }
-        listOf("document", "mail", "phone", "ring", "square", "search").forEach { icon ->
-            toolbar.addView(retroIcon(icon, 19f), LinearLayout.LayoutParams(0,dp(32), 1f).apply {
+        val toolbarActions = listOf<() -> Unit>(
+            { showAttachmentChooser() },
+            { input.requestFocus(); (getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showSoftInput(input, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT) },
+            { showContactInfoDialog(contact, contactUin) },
+            { playSound(R.raw.icq_msgsent); Toast.makeText(this, "Zvuk zprávy", Toast.LENGTH_SHORT).show() },
+            { messages.removeAllViews(); seenMessageIds.clear(); Toast.makeText(this, "Chat vyčištěn", Toast.LENGTH_SHORT).show() },
+            { showChatSearchDialog(messages) }
+        )
+        listOf("document", "mail", "phone", "ring", "square", "search").forEachIndexed { index, icon ->
+            toolbar.addView(retroIconButton(icon, 19f, toolbarActions[index]), LinearLayout.LayoutParams(0,dp(32),1f).apply {
                 leftMargin = dp(2); rightMargin = dp(2)
             })
         }
-        toolbar.addView(retroIcon("⌃", 17f), LinearLayout.LayoutParams(dp(30),dp(32)))
+        val collapse = retroIconButton("dot", 17f) {
+            toolbar.visibility = if (toolbar.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        }
+        toolbar.addView(collapse, LinearLayout.LayoutParams(dp(30),dp(32)))
         chat.addView(toolbar)
 
         val body = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -775,7 +795,10 @@ class MainActivity : Activity() {
         messageColumn.addView(input, LinearLayout.LayoutParams(-1,dp(52)).apply { topMargin = dp(3) })
 
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        listOf("T", "☺", "Z", "⋮").forEach { icon -> actions.addView(retroIcon(icon, 18f), LinearLayout.LayoutParams(dp(32),dp(28))) }
+        actions.addView(retroIconButton("text", 18f) { input.append(" ") }, LinearLayout.LayoutParams(dp(32),dp(28)))
+        actions.addView(retroIconButton("smile", 18f) { input.append(" :-) ") }, LinearLayout.LayoutParams(dp(32),dp(28)))
+        actions.addView(retroIconButton("ring", 18f) { playSound(R.raw.icq_msgsent) }, LinearLayout.LayoutParams(dp(32),dp(28)))
+        actions.addView(retroIconButton("dot", 18f) { showChatMenuDialog() }, LinearLayout.LayoutParams(dp(32),dp(28)))
         val send = button("Send").apply { textSize = 12f; setPadding(dp(7), 0, dp(7), 0) }
         actions.addView(View(this), LinearLayout.LayoutParams(0,dp(28),1f))
         actions.addView(send, LinearLayout.LayoutParams(dp(60),dp(28)))
@@ -891,6 +914,90 @@ class MainActivity : Activity() {
                 }
             }
             .setNegativeButton("Zrušit", null).show()
+    }
+
+    private fun showFavoritesDialog() {
+        backend.loadContacts { ok, items, error ->
+            if (!ok) {
+                AlertDialog.Builder(this).setTitle("Oblíbené").setMessage(error).setPositiveButton("OK", null).show()
+                return@loadContacts
+            }
+            val names = items.map { "★ " + it.optString("nickname") + "  •  " + it.optLong("uin") }.toTypedArray()
+            AlertDialog.Builder(this).setTitle("Oblíbené kontakty")
+                .setItems(if (names.isEmpty()) arrayOf("Zatím žádné kontakty") else names, null)
+                .setPositiveButton("Zavřít", null).show()
+        }
+    }
+
+    private fun showGroupsDialog() {
+        AlertDialog.Builder(this).setTitle("Skupiny kontaktů")
+            .setItems(arrayOf("General", "Oblíbené", "Práce", "Ostatní")) { _, which ->
+                Toast.makeText(this, "Skupina: " + arrayOf("General", "Oblíbené", "Práce", "Ostatní")[which], Toast.LENGTH_SHORT).show()
+            }.setNegativeButton("Zavřít", null).show()
+    }
+
+    private fun showNotificationSettingsDialog() {
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val enabled = Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        AlertDialog.Builder(this).setTitle("Oznámení ICQ")
+            .setMessage(if (enabled) "Oznámení jsou povolena." else "Oznámení nejsou povolena.")
+            .setPositiveButton("Povolit") { _, _ -> requestNotificationPermission() }
+            .setNeutralButton("Nastavení telefonu") { _, _ ->
+                startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                    putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+                })
+            }
+            .setNegativeButton("Zavřít", null).show()
+    }
+
+    private fun showContactInfoDialog(name: String, uin: String) {
+        AlertDialog.Builder(this).setTitle(name)
+            .setMessage("UIN: $uin\n\nStav: " + (if (onlineUins.contains(uin)) "Online" else "Offline"))
+            .setPositiveButton("Zavřít", null).show()
+    }
+
+    private fun showSmsInfoDialog() {
+        AlertDialog.Builder(this).setTitle("SMS")
+            .setMessage("Tato verze ICQ Messengeru pracuje s internetovými zprávami. SMS nákup není napojený na skutečnou platební službu.")
+            .setPositiveButton("OK", null).show()
+    }
+
+    private fun showAttachmentChooser() {
+        try {
+            startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                type = "*/*"
+                addCategory(Intent.CATEGORY_OPENABLE)
+            }, 4101)
+        } catch (_: Exception) {
+            Toast.makeText(this, "Výběr souboru není v telefonu dostupný.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun showChatSearchDialog(messages: LinearLayout) {
+        val input = EditText(this).apply { hint = "Hledat ve zprávách"; setSingleLine(true) }
+        AlertDialog.Builder(this).setTitle("Hledat ve zprávách").setView(input)
+            .setPositiveButton("Hledat") { _, _ ->
+                val q = input.text.toString().trim().lowercase(Locale.getDefault())
+                var found = false
+                for (i in 0 until messages.childCount) {
+                    val v = messages.getChildAt(i)
+                    val hit = q.isNotEmpty() && v.toString().lowercase(Locale.getDefault()).contains(q)
+                    if (hit) found = true
+                }
+                Toast.makeText(this, if (found) "Zpráva nalezena." else "Nic nenalezeno.", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Zavřít", null).show()
+    }
+
+    private fun showChatMenuDialog() {
+        AlertDialog.Builder(this).setTitle("Chat")
+            .setItems(arrayOf("Vymazat chat", "Informace o kontaktu", "Nastavení")) { _, which ->
+                when (which) {
+                    0 -> currentMessages?.removeAllViews()
+                    1 -> showContactInfoDialog(currentContactName, currentContactUin)
+                    2 -> showSettingsDialog(prefs.getString("name", "ICQ User") ?: "ICQ User", prefs.getString("uin", "") ?: "")
+                }
+            }.setNegativeButton("Zavřít", null).show()
     }
 
     private fun showSettingsDialog(name: String, uin: String) {
@@ -1120,15 +1227,28 @@ private class RetroIconView(
 
         when (kind) {
             "flower" -> {
-                paint.style = Paint.Style.FILL
-                paint.color = Color.rgb(80, 190, 65)
-                for (i in 0 until 6) {
-                    val a = Math.toRadians((i * 60 - 90).toDouble())
-                    canvas.drawCircle(cx + kotlin.math.cos(a).toFloat() * r * 0.72f,
-                        cy + kotlin.math.sin(a).toFloat() * r * 0.72f, r * 0.55f, paint)
+                // Legacy ICQ flower: 8 petals, 7 green + 1 red, yellow center, black outline.
+                val petalR = r * 0.48f
+                val orbit = r * 0.63f
+                for (i in 0 until 8) {
+                    val a = Math.toRadians((i * 45 - 90).toDouble())
+                    val px = cx + kotlin.math.cos(a).toFloat() * orbit
+                    val py = cy + kotlin.math.sin(a).toFloat() * orbit
+                    paint.style = Paint.Style.FILL
+                    paint.color = if (i == 6) Color.rgb(245, 30, 45) else Color.rgb(55, 195, 50)
+                    canvas.drawCircle(px, py, petalR, paint)
+                    paint.style = Paint.Style.STROKE
+                    paint.color = Color.BLACK
+                    paint.strokeWidth = d(3.0f)
+                    canvas.drawCircle(px, py, petalR, paint)
                 }
-                paint.color = Color.rgb(250, 225, 45)
-                canvas.drawCircle(cx, cy, r * 0.48f, paint)
+                paint.style = Paint.Style.FILL
+                paint.color = Color.rgb(255, 235, 20)
+                canvas.drawCircle(cx, cy, r * 0.43f, paint)
+                paint.style = Paint.Style.STROKE
+                paint.color = Color.BLACK
+                paint.strokeWidth = d(3.0f)
+                canvas.drawCircle(cx, cy, r * 0.43f, paint)
             }
             "smile", "smile2", "sad" -> {
                 paint.style = Paint.Style.FILL
