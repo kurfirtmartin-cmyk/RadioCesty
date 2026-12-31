@@ -31,7 +31,7 @@ class SupabaseClient(context: Context) {
     private val http = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).build()
 
     fun signUp(email: String, password: String, nickname: String, callback: (Boolean, String, IcqAccount?) -> Unit) {
-        val body = JSONObject().put("email", email).put("password", password).put("data", JSONObject().put("nickname", nickname))
+        val body = JSONObject().put("email", email).put("password", password).put("data", JSONObject().put("nickname", nickname)).put("options", JSONObject().put("email_redirect_to", "icqmessenger://auth/callback"))
         authRequest("signup", body) { ok, json, error ->
             if (!ok) { callback(false, error, null); return@authRequest }
             val session=json.optJSONObject("session"); val user=json.optJSONObject("user")
