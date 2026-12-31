@@ -225,10 +225,12 @@ class MainActivity : Activity() {
             setPadding(0, dp(4), 0, dp(20))
         })
 
-        val name = EditText(this).apply { hint = "Přezdívka"; setSingleLine(true) }
+        val name = EditText(this).apply { hint = "Přezdívka"; setSingleLine(true); setTextColor(Color.rgb(25, 25, 25)); setHintTextColor(Color.rgb(120, 120, 120)) }
         val email = EditText(this).apply {
             hint = "E-mail"
             setSingleLine(true)
+            setTextColor(Color.rgb(25, 25, 25))
+            setHintTextColor(Color.rgb(120, 120, 120))
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
         }
         val pw = EditText(this).apply {
