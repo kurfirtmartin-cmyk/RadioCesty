@@ -63,11 +63,12 @@ jobs:
                   w.setframerate(rate)
                   w.writeframes(b"".join(data))
 
-          # Incoming: short two-note "uh-oh" style ICQ-era synth alert.
-          synth("KJMessenger/app/src/main/res/raw/icq_message.wav", [
-              (0.00, 0.28, 790, 735, 0.95),
-              (0.30, 0.34, 610, 520, 1.00),
-          ], 0.72, 0.62)
+          # ORIGINAL ICQ UH-OH supplied by the user, trimmed from their audio recording.
+          python3 - <<'PY2'
+          import base64
+          data=base64.b64decode("""UklGRuTVAABXQVZFZm10IBAAAAABAAEAgLsAAAB3AQACABAAZGF0YcDVAAADAAMAAwADAAMAAwADAAMA""")
+          open("KJMessenger/app/src/main/res/raw/icq_message.wav","wb").write(data)
+          PY2
 
           # Outgoing: short bright confirmation chirp.
           synth("KJMessenger/app/src/main/res/raw/icq_msgsent.wav", [
