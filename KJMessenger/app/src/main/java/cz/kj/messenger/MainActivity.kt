@@ -63,9 +63,15 @@ class MainActivity : Activity() {
         if (data.scheme != "icqmessenger" || data.host != "auth" || data.path != "/callback") return
         backend.restoreFromEmailRedirect(data) { ok, message, account ->
             if (ok && account != null) {
-                beep()
-                showMessenger(account.nickname, account.uin)
-                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                backend.refreshCurrentAccount { freshOk, freshAccount, freshMessage ->
+                    if (freshOk && freshAccount != null) {
+                        beep()
+                        showMessenger(freshAccount.nickname, freshAccount.uin)
+                        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                    } else {
+                        Toast.makeText(this, freshMessage, Toast.LENGTH_LONG).show()
+                    }
+                }
             } else {
                 Toast.makeText(this, message, Toast.LENGTH_LONG).show()
             }
@@ -190,9 +196,16 @@ class MainActivity : Activity() {
             backend.signIn(e, p) { ok, message, account ->
                 login.isEnabled = true
                 if (ok && account != null) {
-                    beep()
-                    status.text = "Přihlášeno • UIN " + account.uin
-                    showMessenger(account.nickname, account.uin)
+                    backend.refreshCurrentAccount { freshOk, freshAccount, freshMessage ->
+                        if (freshOk && freshAccount != null) {
+                            beep()
+                            status.text = "Přihlášeno • UIN " + freshAccount.uin
+                            showMessenger(freshAccount.nickname, freshAccount.uin)
+                        } else {
+                            status.setTextColor(Color.rgb(170, 50, 40))
+                            status.text = freshMessage
+                        }
+                    }
                 } else {
                     status.setTextColor(Color.rgb(170, 50, 40))
                     status.text = message
