@@ -45,10 +45,11 @@ jobs:
           APK=$(find /tmp/build93/artifact -type f -name '*.apk' | head -1)
           test -n "$APK"
           mkdir -p KJMessenger/app/src/main/res/raw
-          unzip -p "$APK" res/raw/icq_message.wav > KJMessenger/app/src/main/res/raw/icq_message.wav
-          unzip -p "$APK" res/raw/icq_online.wav > KJMessenger/app/src/main/res/raw/icq_online.wav
+          unzip -o "$APK" 'res/raw/*.wav' -d /tmp/build93/extracted
+          cp /tmp/build93/extracted/res/raw/*.wav KJMessenger/app/src/main/res/raw/
           test -s KJMessenger/app/src/main/res/raw/icq_message.wav
           test -s KJMessenger/app/src/main/res/raw/icq_online.wav
+          test -s KJMessenger/app/src/main/res/raw/icq_msgsent.wav
       - name: Build signed APK
         run: gradle -p KJMessenger assembleDebug --no-daemon
       - name: Verify APK signature
