@@ -373,6 +373,7 @@ class MainActivity : Activity() {
         me.addView(retroIcon("smile", 28f), LinearLayout.LayoutParams(dp(39),dp(43)))
         val meText=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER_VERTICAL}
         meText.addView(text(name,15f,darkGreen,true))
+        meText.addView(text("UIN: $uin",10f,darkGreen,true))
         meText.addView(text("Online",9f,green))
         me.addView(meText,LinearLayout.LayoutParams(0,dp(43),1f))
         me.addView(text("▾",14f,darkGreen,true),LinearLayout.LayoutParams(dp(22),dp(43)))
