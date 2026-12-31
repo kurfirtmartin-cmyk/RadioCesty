@@ -64,6 +64,20 @@ class MainActivity : Activity() {
         handleAuthIntent(intent)
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (::prefs.isInitialized) {
+            prefs.edit().putBoolean("app_foreground", true).apply()
+        }
+    }
+
+    override fun onPause() {
+        if (::prefs.isInitialized) {
+            prefs.edit().putBoolean("app_foreground", false).apply()
+        }
+        super.onPause()
+    }
+
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
         if (intent != null) {
@@ -319,6 +333,7 @@ class MainActivity : Activity() {
     }
 
     private fun showMessenger(name: String, uin: String) {
+        startBackgroundMessageService()
         val box = base()
         box.setBackgroundColor(Color.rgb(222, 241, 252))
 
@@ -766,19 +781,40 @@ class MainActivity : Activity() {
         actions.addView(send, LinearLayout.LayoutParams(dp(60),dp(28)))
         messageColumn.addView(actions)
 
-        val smiles = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(3), dp(1), dp(3), dp(1))
+        val smiles = android.widget.GridLayout(this).apply {
+            columnCount = 7
+            rowCount = 4
+            setPadding(dp(3), dp(2), dp(3), dp(2))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(218,245,205)); setStroke(1,Color.rgb(168,205,147))
+                setColor(Color.rgb(218,245,205))
+                setStroke(1,Color.rgb(168,205,147))
             }
         }
-        listOf("smile","smile2","sad","dot","ring","star","heart","sun","club","spade","spark","flower").forEach { face ->
-            smiles.addView(retroIcon(face, 17f),
-                LinearLayout.LayoutParams(0,dp(31), 1f))
+        ClassicEmoticons.items.forEach { item ->
+            val cell = FrameLayout(this).apply {
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    val start = input.selectionStart.coerceAtLeast(0)
+                    val end = input.selectionEnd.coerceAtLeast(0)
+                    input.text.replace(minOf(start,end), maxOf(start,end), item.code)
+                    input.setSelection(minOf(start,end) + item.code.length)
+                }
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Color.TRANSPARENT)
+                }
+                contentDescription = "Emotikon " + item.code
+            }
+            cell.addView(
+                ClassicEmoticonView(this@MainActivity, item.kind, 25f),
+                FrameLayout.LayoutParams(dp(36), dp(34)).apply { gravity = Gravity.CENTER }
+            )
+            smiles.addView(cell, android.widget.GridLayout.LayoutParams().apply {
+                width = dp(40)
+                height = dp(36)
+            })
         }
-        messageColumn.addView(smiles, LinearLayout.LayoutParams(-1,dp(34)))
+        messageColumn.addView(smiles, LinearLayout.LayoutParams(-1,dp(148)))
 
         send.setOnClickListener {
             val msg = input.text.toString().trim()
@@ -865,10 +901,22 @@ class MainActivity : Activity() {
             .setPositiveButton("Přidat kontakt") { _, _ -> showAddContactDialog() }
             .setNeutralButton("Odhlásit") { _, _ ->
                 presenceHandler.removeCallbacksAndMessages(null)
+                stopService(Intent(this, MessageNotificationService::class.java))
                 backend.signOut()
                 showLogin()
             }
             .setNegativeButton("Zavřít", null).show()
+    }
+
+    private fun startBackgroundMessageService() {
+        try {
+            val intent = Intent(this, MessageNotificationService::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(intent)
+            } else {
+                startService(intent)
+            }
+        } catch (_: Exception) {}
     }
 
     override fun onDestroy() {
@@ -902,15 +950,48 @@ class MainActivity : Activity() {
             gravity = if (mine) Gravity.END else Gravity.START
             setPadding(dp(4), dp(3), dp(4), dp(3))
         }
-        val b = TextView(this).apply {
-            text = "$who\n$msg"
-            textSize = 14f
-            setTextColor(Color.DKGRAY)
-            setPadding(dp(14), dp(9), dp(14), dp(9))
+        val bubbleBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(8), dp(14), dp(8))
             setBackgroundColor(if (mine) Color.rgb(215, 242, 197) else Color.WHITE)
         }
-        row.addView(b, LinearLayout.LayoutParams(-2, -2))
+        bubbleBox.addView(text(who, 11f, darkGreen, true), LinearLayout.LayoutParams(-2,dp(18)))
+        addClassicMessageContent(bubbleBox, msg)
+        row.addView(bubbleBox, LinearLayout.LayoutParams(-2, -2))
         parent.addView(row)
+    }
+
+    private fun addClassicMessageContent(parent: LinearLayout, msg: String) {
+        val line = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        var pos = 0
+        while (pos < msg.length) {
+            val item = ClassicEmoticons.findAt(msg, pos)
+            if (item != null) {
+                line.addView(
+                    ClassicEmoticonView(this, item.kind, 27f),
+                    LinearLayout.LayoutParams(dp(31), dp(31)).apply { leftMargin = dp(2); rightMargin = dp(2) }
+                )
+                pos += item.code.length
+            } else {
+                val next = ClassicEmoticons.items
+                    .map { msg.indexOf(it.code, pos) }
+                    .filter { it >= 0 }
+                    .minOrNull() ?: msg.length
+                if (next > pos) {
+                    line.addView(text(msg.substring(pos, next), 14f, Color.DKGRAY))
+                    pos = next
+                } else {
+                    pos++
+                }
+            }
+        }
+        if (msg.isEmpty()) {
+            line.addView(text("", 14f, Color.DKGRAY))
+        }
+        parent.addView(line, LinearLayout.LayoutParams(-2,dp(34)))
     }
 
     private fun beep() {
@@ -1003,7 +1084,9 @@ class MainActivity : Activity() {
                         bubble(messages, if (mine) "Ty" else contact, m.optString("body"), mine)
                         if (!mine) {
                             added = true
-                            showMessageNotification(contact, m.optString("body"))
+                            if (prefs.getBoolean("app_foreground", true)) {
+                                showMessageNotification(contact, m.optString("body"))
+                            }
                         }
                     }
                     if (added) scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
