@@ -135,7 +135,28 @@ class SupabaseClient(context: Context) {
         getJson(url.toString(),currentAccess()){ok,json,error->val a=if(ok)json as? JSONArray else null;callback(ok,if(a!=null&&a.length()>0)a.getJSONObject(0)else null,if(ok&&a!=null&&a.length()==0)"UIN nebylo nalezeno." else error)}
     }
 
-    fun addContact(contactUserId:String,callback:(Boolean,String)->Unit){val me=prefs.getString("supabase_user_id","")?: "";if(me.isBlank()){callback(false,"Nejsi přihlášený.");return};postJson("$BASE_URL/rest/v1/contacts",JSONObject().put("user_id",me).put("contact_user_id",contactUserId),currentAccess()){ok,_,e->callback(ok,if(ok)"Kontakt přidán." else e)}}
+    fun addContact(contactUserId:String,callback:(Boolean,String)->Unit){
+        val access=currentAccess()
+        if(access.isBlank()){callback(false,"Nejsi přihlášený.");return}
+        // Vždy vezmeme skutečné ID z aktuálního Supabase JWT, ne starou hodnotu z telefonu.
+        val req=Request.Builder().url("$BASE_URL/auth/v1/user").get().headers(baseHeaders(access)).build()
+        http.newCall(req).enqueue(object:Callback{
+            override fun onFailure(c:Call,e:java.io.IOException){main.post{callback(false,e.message?:"Síťová chyba.")}}
+            override fun onResponse(c:Call,r:Response){
+                val t=r.body?.string().orEmpty(); val code=r.code; r.close()
+                val j=try{JSONObject(t)}catch(_:Exception){JSONObject()}
+                val me=j.optString("id")
+                main.post{
+                    if(code !in 200..299 || me.isBlank()){callback(false,"Nepodařilo se ověřit přihlášený účet.");return@post}
+                    prefs.edit().putString("supabase_user_id",me).apply()
+                    if(me==contactUserId){callback(false,"Nemůžeš přidat sám sebe.");return@post}
+                    postJson("$BASE_URL/rest/v1/contacts",
+                        JSONObject().put("user_id",me).put("contact_user_id",contactUserId),
+                        access){ok,_,e->callback(ok,if(ok)"Kontakt přidán." else e)}
+                }
+            }
+        })
+    }
 
     fun loadContacts(callback:(Boolean,List<JSONObject>,String)->Unit){
         val me=prefs.getString("supabase_user_id","")?: "";if(me.isBlank()){callback(false,emptyList(),"Nejsi přihlášený.");return}
