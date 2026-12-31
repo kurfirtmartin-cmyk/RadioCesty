@@ -1398,3 +1398,110 @@ private class RetroIconView(
                 paint.color = Color.rgb(246, 180, 35)
                 paint.style = Paint.Style.FILL
                 canvas.drawCircle(cx, cy, r * 0.55f, paint)
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = d(2f)
+                for (i in 0 until 8) {
+                    val a = Math.toRadians((i * 45).toDouble())
+                    canvas.drawLine(cx + kotlin.math.cos(a).toFloat() * r * 0.78f,
+                        cy + kotlin.math.sin(a).toFloat() * r * 0.78f,
+                        cx + kotlin.math.cos(a).toFloat() * r * 1.08f,
+                        cy + kotlin.math.sin(a).toFloat() * r * 1.08f, paint)
+                }
+            }
+            "club", "spade" -> {
+                paint.color = Color.rgb(50, 105, 55)
+                paint.style = Paint.Style.FILL
+                if (kind == "club") {
+                    canvas.drawCircle(cx, cy - r * 0.35f, r * 0.48f, paint)
+                    canvas.drawCircle(cx - r * 0.48f, cy + r * 0.05f, r * 0.48f, paint)
+                    canvas.drawCircle(cx + r * 0.48f, cy + r * 0.05f, r * 0.48f, paint)
+                    canvas.drawRect(cx - r * 0.12f, cy, cx + r * 0.12f, cy + r * 0.92f, paint)
+                } else {
+                    val p = android.graphics.Path()
+                    p.moveTo(cx, cy - r)
+                    p.cubicTo(cx - r * 1.05f, cy - r * 0.15f, cx - r * 0.72f, cy + r * 0.50f, cx, cy + r * 0.12f)
+                    p.cubicTo(cx + r * 0.72f, cy + r * 0.50f, cx + r * 1.05f, cy - r * 0.15f, cx, cy - r)
+                    p.close()
+                    canvas.drawPath(p, paint)
+                    canvas.drawRect(cx - r * 0.12f, cy + r * 0.08f, cx + r * 0.12f, cy + r * 0.92f, paint)
+                }
+            }
+            "folder" -> {
+                paint.color = Color.rgb(225, 190, 65)
+                paint.style = Paint.Style.FILL
+                canvas.drawRoundRect(RectF(cx - r, cy - r * 0.45f, cx + r, cy + r * 0.75f), d(2f), d(2f), paint)
+                canvas.drawRect(RectF(cx - r * 0.75f, cy - r * 0.70f, cx, cy - r * 0.28f), paint)
+            }
+            "add" -> {
+                paint.color = Color.rgb(50, 130, 60)
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = d(2.5f)
+                canvas.drawCircle(cx, cy, r * 0.8f, paint)
+                canvas.drawLine(cx - r * 0.45f, cy, cx + r * 0.45f, cy, paint)
+                canvas.drawLine(cx, cy - r * 0.45f, cx, cy + r * 0.45f, paint)
+            }
+            "dot" -> {
+                paint.color = Color.rgb(65, 145, 75)
+                paint.style = Paint.Style.FILL
+                canvas.drawCircle(cx, cy, r * 0.55f, paint)
+            }
+            "ring" -> {
+                paint.color = Color.rgb(70, 140, 80)
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = d(2f)
+                canvas.drawCircle(cx, cy, r * 0.62f, paint)
+            }
+            "grid" -> {
+                paint.color = Color.rgb(60, 125, 65)
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = d(1.8f)
+                canvas.drawRect(RectF(cx-r*0.7f,cy-r*0.7f,cx+r*0.7f,cy+r*0.7f),paint)
+                canvas.drawLine(cx,cy-r*0.7f,cx,cy+r*0.7f,paint)
+                canvas.drawLine(cx-r*0.7f,cy,cx+r*0.7f,cy,paint)
+            }
+            "document" -> {
+                paint.color = Color.rgb(65, 125, 70)
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = d(2f)
+                canvas.drawRect(RectF(cx-r*0.72f,cy-r*0.9f,cx+r*0.72f,cy+r*0.9f),paint)
+                canvas.drawLine(cx-r*0.42f,cy-r*0.25f,cx+r*0.42f,cy-r*0.25f,paint)
+                canvas.drawLine(cx-r*0.42f,cy+r*0.15f,cx+r*0.42f,cy+r*0.15f,paint)
+            }
+            "call" -> {
+                paint.color = Color.rgb(60, 130, 70)
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = d(2.4f)
+                canvas.drawCircle(cx, cy, r * 0.75f, paint)
+                canvas.drawCircle(cx, cy, r * 0.22f, paint)
+            }
+            "square" -> {
+                paint.color = Color.rgb(60, 125, 65)
+                paint.style = Paint.Style.FILL
+                canvas.drawRect(RectF(cx-r*0.55f,cy-r*0.55f,cx+r*0.55f,cy+r*0.55f),paint)
+            }
+            "text" -> {
+                paint.color = Color.rgb(60, 125, 65)
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = d(2f)
+                canvas.drawLine(cx-r*0.75f,cy-r*0.55f,cx+r*0.75f,cy-r*0.55f,paint)
+                canvas.drawLine(cx,cy-r*0.55f,cx,cy+r*0.65f,paint)
+                canvas.drawLine(cx-r*0.35f,cy+r*0.65f,cx+r*0.35f,cy+r*0.65f,paint)
+            }
+            else -> {
+                paint.color = Color.rgb(55, 125, 65)
+                paint.style = Paint.Style.FILL
+                canvas.drawCircle(cx, cy, r * 0.55f, paint)
+            }
+        }
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val wanted = d(iconDp * 1.8f).toInt().coerceAtLeast(d(24f).toInt())
+        setMeasuredDimension(
+            resolveSize(wanted, widthMeasureSpec),
+            resolveSize(wanted, heightMeasureSpec)
+        )
+    }
+}
+
+}
