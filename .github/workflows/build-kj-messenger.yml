@@ -34,8 +34,8 @@ jobs:
         run: |
           set -e
           mkdir -p KJMessenger/app/src/main/res/raw /tmp/icq-sounds
-          curl -fsSL https://www.myinstants.com/media/sounds/icq-uh-oh.mp3 -o /tmp/icq-sounds/icq-uh-oh.mp3
-          curl -fsSL https://www.myinstants.com/media/sounds/icq2.mp3 -o /tmp/icq-sounds/icqlogin.mp3
+          curl -fsSL -A "Mozilla/5.0" -e "https://www.myinstants.com/" https://www.myinstants.com/media/sounds/icq-uh-oh.mp3 -o /tmp/icq-sounds/icq-uh-oh.mp3
+          curl -fsSL -A "Mozilla/5.0" -e "https://www.myinstants.com/" https://www.myinstants.com/media/sounds/icq2.mp3 -o /tmp/icq-sounds/icqlogin.mp3
           sha256sum /tmp/icq-sounds/icq-uh-oh.mp3 /tmp/icq-sounds/icqlogin.mp3
           ffmpeg -y -i /tmp/icq-sounds/icq-uh-oh.mp3 -ac 1 -ar 22050 -sample_fmt s16 KJMessenger/app/src/main/res/raw/icq_message.wav
           ffmpeg -y -i /tmp/icq-sounds/icqlogin.mp3 -ac 1 -ar 22050 -sample_fmt s16 KJMessenger/app/src/main/res/raw/icq_online.wav
