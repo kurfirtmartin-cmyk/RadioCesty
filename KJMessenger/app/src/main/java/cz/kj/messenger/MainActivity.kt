@@ -676,6 +676,8 @@ class MainActivity : Activity() {
         head.addView(text("×", 17f, Color.WHITE, true), LinearLayout.LayoutParams(dp(28),dp(47)))
         chat.addView(head)
 
+        // Jediná skutečná záložka právě otevřeného chatu.
+        // Falešné Gregory/Beth/Ami záložky jsou odstraněné.
         val tabs = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(2), dp(2), dp(2), dp(2))
@@ -684,29 +686,37 @@ class MainActivity : Activity() {
                 setStroke(1, Color.rgb(184, 211, 170))
             }
         }
-        listOf(contact, "Gregory", "Beth", "Ami").forEachIndexed { i, label ->
-            val t = TextView(this).apply {
-                text = "✤ $label   ×"
-                textSize = 10f
-                gravity = Gravity.CENTER
-                setTextColor(if (i == 0) darkGreen else Color.rgb(70, 105, 70))
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(if (i == 0) Color.rgb(184, 231, 157) else Color.rgb(221, 244, 212))
-                    setStroke(1, Color.rgb(154, 198, 139))
-                    cornerRadius = 8f
-                }
-                isClickable = true
-                isFocusable = true
-                setOnClickListener {
-                    if (label == contact) {
-                        renderChat(chat, contact, contactUin)
-                    } else {
-                        showContactInfoDialog(label, "—")
-                    }
-                }
+        val activeTab = TextView(this).apply {
+            text = "✤ $contact   ×"
+            textSize = 10f
+            gravity = Gravity.CENTER
+            setTextColor(darkGreen)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(184, 231, 157))
+                setStroke(1, Color.rgb(154, 198, 139))
+                cornerRadius = 8f
             }
-            tabs.addView(t, LinearLayout.LayoutParams(0,dp(29), 1f).apply { leftMargin = dp(2); rightMargin = dp(2) })
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                activeChatToken++
+                currentContactUin = ""
+                currentContactName = ""
+                currentContactUserId = ""
+                currentMessages = null
+                chat.removeAllViews()
+                val empty = LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    addView(retroIcon("flower", 34f), LinearLayout.LayoutParams(dp(58), dp(58)))
+                    addView(text("Vyber kontakt ze seznamu", 14f, darkGreen, true))
+                }
+                chat.addView(empty, LinearLayout.LayoutParams(-1, 0, 1f))
+            }
         }
+        tabs.addView(activeTab, LinearLayout.LayoutParams(-1,dp(29)).apply {
+            leftMargin = dp(2); rightMargin = dp(2)
+        })
         chat.addView(tabs)
 
         val toolbar = LinearLayout(this).apply {
@@ -756,7 +766,10 @@ class MainActivity : Activity() {
             }
         }
         if (compact) {
+            // V kompaktním režimu musí mít messageColumn plnou šířku.
+            // Původně zůstalo 0dp z horizontálního režimu, takže chat byl neviditelný.
             body.orientation = LinearLayout.VERTICAL
+            messageColumn.layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
             body.addView(profile, LinearLayout.LayoutParams(-1, dp(78)).apply { topMargin = dp(2) })
         } else {
             body.addView(profile, LinearLayout.LayoutParams(dp(78), -1).apply { leftMargin = dp(2) })
@@ -1298,210 +1311,3 @@ private class RetroIconView(
                     val px = cx + kotlin.math.cos(a).toFloat() * orbit
                     val py = cy + kotlin.math.sin(a).toFloat() * orbit
                     paint.style = Paint.Style.FILL
-                    paint.color = if (i == 6) Color.rgb(245, 30, 45) else Color.rgb(55, 195, 50)
-                    canvas.drawCircle(px, py, petalR, paint)
-                    paint.style = Paint.Style.STROKE
-                    paint.color = Color.BLACK
-                    paint.strokeWidth = d(3.0f)
-                    canvas.drawCircle(px, py, petalR, paint)
-                }
-                paint.style = Paint.Style.FILL
-                paint.color = Color.rgb(255, 235, 20)
-                canvas.drawCircle(cx, cy, r * 0.43f, paint)
-                paint.style = Paint.Style.STROKE
-                paint.color = Color.BLACK
-                paint.strokeWidth = d(3.0f)
-                canvas.drawCircle(cx, cy, r * 0.43f, paint)
-            }
-            "smile", "smile2", "sad" -> {
-                paint.style = Paint.Style.FILL
-                paint.color = Color.rgb(249, 225, 58)
-                canvas.drawCircle(cx, cy, r * 1.05f, paint)
-                paint.style = Paint.Style.STROKE
-                paint.color = Color.rgb(130, 130, 55)
-                canvas.drawCircle(cx, cy, r * 1.05f, paint)
-                paint.style = Paint.Style.FILL
-                paint.color = Color.DKGRAY
-                canvas.drawCircle(cx - r * 0.35f, cy - r * 0.25f, r * 0.10f, paint)
-                canvas.drawCircle(cx + r * 0.35f, cy - r * 0.25f, r * 0.10f, paint)
-                paint.style = Paint.Style.STROKE
-                paint.strokeWidth = d(1.8f)
-                if (kind == "sad") {
-                    canvas.drawArc(RectF(cx - r * 0.42f, cy + r * 0.05f, cx + r * 0.42f, cy + r * 0.58f), 200f, 140f, false, paint)
-                } else {
-                    canvas.drawArc(RectF(cx - r * 0.42f, cy - r * 0.02f, cx + r * 0.42f, cy + r * 0.48f), 20f, 140f, false, paint)
-                }
-            }
-            "phone" -> {
-                paint.color = Color.rgb(205, 45, 45)
-                paint.style = Paint.Style.STROKE
-                paint.strokeWidth = d(3.2f)
-                val p = android.graphics.Path()
-                p.moveTo(cx - r * 0.75f, cy - r * 0.55f)
-                p.cubicTo(cx - r * 1.05f, cy - r * 0.05f, cx - r * 0.35f, cy + r * 0.72f, cx + r * 0.65f, cy + r * 0.70f)
-                p.cubicTo(cx + r * 0.95f, cy + r * 0.60f, cx + r * 0.95f, cy + r * 0.25f, cx + r * 0.65f, cy + r * 0.12f)
-                canvas.drawPath(p, paint)
-            }
-            "mail", "message" -> {
-                paint.color = Color.rgb(55, 135, 65)
-                paint.style = Paint.Style.STROKE
-                paint.strokeWidth = d(2f)
-                val rect = RectF(cx - r, cy - r * 0.62f, cx + r, cy + r * 0.62f)
-                canvas.drawRect(rect, paint)
-                canvas.drawLine(rect.left, rect.top, cx, cy + r * 0.15f, paint)
-                canvas.drawLine(cx, cy + r * 0.15f, rect.right, rect.top, paint)
-            }
-            "search" -> {
-                paint.color = Color.rgb(45, 120, 55)
-                paint.style = Paint.Style.STROKE
-                paint.strokeWidth = d(2.4f)
-                canvas.drawCircle(cx - r * 0.18f, cy - r * 0.18f, r * 0.62f, paint)
-                canvas.drawLine(cx + r * 0.28f, cy + r * 0.28f, cx + r * 0.82f, cy + r * 0.82f, paint)
-            }
-            "settings" -> {
-                paint.color = Color.rgb(45, 120, 55)
-                paint.style = Paint.Style.STROKE
-                paint.strokeWidth = d(2.6f)
-                canvas.drawCircle(cx, cy, r * 0.55f, paint)
-                for (i in 0 until 8) {
-                    val a = Math.toRadians((i * 45).toDouble())
-                    canvas.drawLine(cx + kotlin.math.cos(a).toFloat() * r * 0.75f,
-                        cy + kotlin.math.sin(a).toFloat() * r * 0.75f,
-                        cx + kotlin.math.cos(a).toFloat() * r * 1.02f,
-                        cy + kotlin.math.sin(a).toFloat() * r * 1.02f, paint)
-                }
-            }
-            "heart" -> {
-                paint.color = Color.rgb(225, 35, 65)
-                paint.style = Paint.Style.FILL
-                val p = android.graphics.Path()
-                p.moveTo(cx, cy + r)
-                p.cubicTo(cx - r * 1.5f, cy, cx - r * 0.8f, cy - r * 1.2f, cx, cy - r * 0.35f)
-                p.cubicTo(cx + r * 0.8f, cy - r * 1.2f, cx + r * 1.5f, cy, cx, cy + r)
-                canvas.drawPath(p, paint)
-            }
-            "star", "spark" -> {
-                paint.color = if (kind == "star") Color.rgb(75, 135, 65) else Color.rgb(35, 130, 65)
-                paint.style = Paint.Style.FILL
-                val p = android.graphics.Path()
-                for (i in 0 until 10) {
-                    val a = Math.toRadians((-90 + i * 36).toDouble())
-                    val rr = if (i % 2 == 0) r else r * 0.42f
-                    val x = cx + kotlin.math.cos(a).toFloat() * rr
-                    val y = cy + kotlin.math.sin(a).toFloat() * rr
-                    if (i == 0) p.moveTo(x, y) else p.lineTo(x, y)
-                }
-                p.close()
-                canvas.drawPath(p, paint)
-            }
-            "sun" -> {
-                paint.color = Color.rgb(246, 180, 35)
-                paint.style = Paint.Style.FILL
-                canvas.drawCircle(cx, cy, r * 0.55f, paint)
-                paint.style = Paint.Style.STROKE
-                paint.strokeWidth = d(2f)
-                for (i in 0 until 8) {
-                    val a = Math.toRadians((i * 45).toDouble())
-                    canvas.drawLine(cx + kotlin.math.cos(a).toFloat() * r * 0.78f,
-                        cy + kotlin.math.sin(a).toFloat() * r * 0.78f,
-                        cx + kotlin.math.cos(a).toFloat() * r * 1.08f,
-                        cy + kotlin.math.sin(a).toFloat() * r * 1.08f, paint)
-                }
-            }
-            "club", "spade" -> {
-                paint.color = Color.rgb(50, 105, 55)
-                paint.style = Paint.Style.FILL
-                if (kind == "club") {
-                    canvas.drawCircle(cx, cy - r * 0.35f, r * 0.48f, paint)
-                    canvas.drawCircle(cx - r * 0.48f, cy + r * 0.05f, r * 0.48f, paint)
-                    canvas.drawCircle(cx + r * 0.48f, cy + r * 0.05f, r * 0.48f, paint)
-                    canvas.drawRect(cx - r * 0.12f, cy, cx + r * 0.12f, cy + r * 0.92f, paint)
-                } else {
-                    val p = android.graphics.Path()
-                    p.moveTo(cx, cy - r)
-                    p.cubicTo(cx - r * 1.05f, cy - r * 0.15f, cx - r * 0.72f, cy + r * 0.50f, cx, cy + r * 0.12f)
-                    p.cubicTo(cx + r * 0.72f, cy + r * 0.50f, cx + r * 1.05f, cy - r * 0.15f, cx, cy - r)
-                    p.close()
-                    canvas.drawPath(p, paint)
-                    canvas.drawRect(cx - r * 0.12f, cy + r * 0.08f, cx + r * 0.12f, cy + r * 0.92f, paint)
-                }
-            }
-            "folder" -> {
-                paint.color = Color.rgb(225, 190, 65)
-                paint.style = Paint.Style.FILL
-                canvas.drawRoundRect(RectF(cx - r, cy - r * 0.45f, cx + r, cy + r * 0.75f), d(2f), d(2f), paint)
-                canvas.drawRect(RectF(cx - r * 0.75f, cy - r * 0.70f, cx, cy - r * 0.28f), paint)
-            }
-            "add" -> {
-                paint.color = Color.rgb(50, 130, 60)
-                paint.style = Paint.Style.STROKE
-                paint.strokeWidth = d(2.5f)
-                canvas.drawCircle(cx, cy, r * 0.8f, paint)
-                canvas.drawLine(cx - r * 0.45f, cy, cx + r * 0.45f, cy, paint)
-                canvas.drawLine(cx, cy - r * 0.45f, cx, cy + r * 0.45f, paint)
-            }
-            "dot" -> {
-                paint.color = Color.rgb(65, 145, 75)
-                paint.style = Paint.Style.FILL
-                canvas.drawCircle(cx, cy, r * 0.55f, paint)
-            }
-            "ring" -> {
-                paint.color = Color.rgb(70, 140, 80)
-                paint.style = Paint.Style.STROKE
-                paint.strokeWidth = d(2f)
-                canvas.drawCircle(cx, cy, r * 0.62f, paint)
-            }
-            "grid" -> {
-                paint.color = Color.rgb(60, 125, 65)
-                paint.style = Paint.Style.STROKE
-                paint.strokeWidth = d(1.8f)
-                canvas.drawRect(RectF(cx-r*0.7f,cy-r*0.7f,cx+r*0.7f,cy+r*0.7f),paint)
-                canvas.drawLine(cx,cy-r*0.7f,cx,cy+r*0.7f,paint)
-                canvas.drawLine(cx-r*0.7f,cy,cx+r*0.7f,cy,paint)
-            }
-            "document" -> {
-                paint.color = Color.rgb(65, 125, 70)
-                paint.style = Paint.Style.STROKE
-                paint.strokeWidth = d(2f)
-                canvas.drawRect(RectF(cx-r*0.72f,cy-r*0.9f,cx+r*0.72f,cy+r*0.9f),paint)
-                canvas.drawLine(cx-r*0.42f,cy-r*0.25f,cx+r*0.42f,cy-r*0.25f,paint)
-                canvas.drawLine(cx-r*0.42f,cy+r*0.15f,cx+r*0.42f,cy+r*0.15f,paint)
-            }
-            "call" -> {
-                paint.color = Color.rgb(60, 130, 70)
-                paint.style = Paint.Style.STROKE
-                paint.strokeWidth = d(2.4f)
-                canvas.drawCircle(cx, cy, r * 0.75f, paint)
-                canvas.drawCircle(cx, cy, r * 0.22f, paint)
-            }
-            "square" -> {
-                paint.color = Color.rgb(60, 125, 65)
-                paint.style = Paint.Style.FILL
-                canvas.drawRect(RectF(cx-r*0.55f,cy-r*0.55f,cx+r*0.55f,cy+r*0.55f),paint)
-            }
-            "text" -> {
-                paint.color = Color.rgb(60, 125, 65)
-                paint.style = Paint.Style.STROKE
-                paint.strokeWidth = d(2f)
-                canvas.drawLine(cx-r*0.75f,cy-r*0.55f,cx+r*0.75f,cy-r*0.55f,paint)
-                canvas.drawLine(cx,cy-r*0.55f,cx,cy+r*0.65f,paint)
-                canvas.drawLine(cx-r*0.35f,cy+r*0.65f,cx+r*0.35f,cy+r*0.65f,paint)
-            }
-            else -> {
-                paint.color = Color.rgb(55, 125, 65)
-                paint.style = Paint.Style.FILL
-                canvas.drawCircle(cx, cy, r * 0.55f, paint)
-            }
-        }
-    }
-
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val wanted = d(iconDp * 1.8f).toInt().coerceAtLeast(d(24f).toInt())
-        setMeasuredDimension(
-            resolveSize(wanted, widthMeasureSpec),
-            resolveSize(wanted, heightMeasureSpec)
-        )
-    }
-}
-
-}
