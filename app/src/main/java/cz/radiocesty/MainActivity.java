@@ -506,6 +506,19 @@ public class MainActivity extends Activity {
         hero.addView(hi);
         content.addView(hero);
 
+        // ONE-TAP VOICE ASSISTANT — understands natural Czech commands.
+        LinearLayout voiceCard=panel();
+        voiceCard.setBackground(themeWindowGradient(8,28));
+        heading(voiceCard,"🎙 CO CHCEŠ?","Řekni příkaz přirozeně – nemusíš používat přesnou frázi.");
+        TextView voiceBig=action("🎙  ŘÍCT PŘÍKAZ",PURPLE,v->voiceAssistant());
+        voiceBig.setTextSize(22);
+        voiceBig.setMinHeight(dp(92));
+        voiceCard.addView(voiceBig);
+        TextView voiceExamples=tv("„Spusť Kiss“ • „Spusť Blaník“ • „Spusť mapy“ • „Palubní displej“ • „Kolik stojí benzín?“",13,MUTED);
+        voiceExamples.setPadding(dp(4),dp(9),dp(4),0);
+        voiceCard.addView(voiceExamples);
+        content.addView(voiceCard);
+
         // PROMINENT CAR NAVIGATION CARD — voice destination + route on the main dashboard.
         LinearLayout navCard=panel();
         navCard.setBackground(themeWindowGradient(0,26));
@@ -1077,6 +1090,140 @@ public class MainActivity extends Activity {
         TextView v=action("🎙  ŘÍCT CÍL HLASem",PURPLE,x->voiceDestination(e));box.addView(v,new LinearLayout.LayoutParams(-1,60));
         new AlertDialog.Builder(this).setTitle("Naplánovat cestu").setMessage("Zadej cíl nebo ho řekni nahlas.").setView(box)
             .setNegativeButton("ZRUŠIT",null).setPositiveButton("NAVIGOVAT",(d,w)->{String q=e.getText().toString().trim();searchMap(q.isEmpty()?"Ostrava":q);}).show();
+    }
+
+    void voiceAssistant(){
+        final EditText commandTarget=new EditText(this);
+        commandTarget.setSingleLine(true);
+        pendingVoiceTarget=commandTarget;
+        try{
+            if(Build.VERSION.SDK_INT>=23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
+                requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},78);
+                Toast.makeText(this,"Povol mikrofon a hlasový asistent se spustí automaticky.",Toast.LENGTH_LONG).show();
+                return;
+            }
+            Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"cs-CZ");
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,"cs-CZ");
+            i.putExtra(RecognizerIntent.EXTRA_PROMPT,"Co chceš spustit?");
+            if(i.resolveActivity(getPackageManager())!=null){
+                startActivityForResult(i,REQ_VOICE);
+                voiceAssistantPending=true;
+                return;
+            }
+        }catch(Exception ignored){}
+        try{
+            if(!SpeechRecognizer.isRecognitionAvailable(this)){
+                Toast.makeText(this,"Hlasové rozpoznávání není na tomto zařízení dostupné.",Toast.LENGTH_LONG).show();
+                return;
+            }
+            if(speechRecognizer!=null)try{speechRecognizer.destroy();}catch(Exception ignored){}
+            speechRecognizer=SpeechRecognizer.createSpeechRecognizer(this);
+            speechRecognizer.setRecognitionListener(new android.speech.RecognitionListener(){
+                public void onReadyForSpeech(Bundle p){}
+                public void onBeginningOfSpeech(){}
+                public void onRmsChanged(float r){}
+                public void onBufferReceived(byte[] b){}
+                public void onEndOfSpeech(){}
+                public void onPartialResults(Bundle b){}
+                public void onEvent(int a,Bundle b){}
+                public void onError(int e){Toast.makeText(MainActivity.this,"Nerozuměl jsem. Zkus to znovu.",Toast.LENGTH_SHORT).show();}
+                public void onResults(Bundle b){
+                    ArrayList<String> a=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if(a!=null&&!a.isEmpty())executeVoiceCommand(a.get(0));
+                }
+            });
+            Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"cs-CZ");
+            i.putExtra(RecognizerIntent.EXTRA_PROMPT,"Co chceš spustit?");
+            speechRecognizer.startListening(i);
+        }catch(Exception e){
+            Toast.makeText(this,"Hlasové ovládání není dostupné.",Toast.LENGTH_LONG).show();
+        }
+    }
+
+    boolean voiceAssistantPending=false;
+
+    void executeVoiceCommand(String raw){
+        String q=raw==null?"":raw.toLowerCase(new Locale("cs","CZ")).trim();
+        if(q.isEmpty())return;
+        // Remove common filler words so natural phrases work.
+        q=q.replace("prosím","").replace("prosím tě","").trim();
+        if(q.contains("kiss")){
+            station=findStation("kiss");
+            playing=false;
+            radio();
+            toggle();
+            toastVoice("Spouštím Rádio KISS");
+        }else if(q.contains("blaník")||q.contains("blanik")){
+            station=findStation("blaník");
+            playing=false;
+            radio();
+            toggle();
+            toastVoice("Spouštím Rádio Blaník");
+        }else if(q.contains("hej radio")||q.contains("hej rádio")||q.contains("hejradio")){
+            station=findStation("hej");
+            playing=false;
+            radio();
+            toggle();
+            toastVoice("Spouštím HEJ Radio");
+        }else if(q.contains("mapy")||q.contains("mapu")||q.contains("navigac")||q.contains("naviguj")){
+            if(q.contains("naviguj")||q.contains("navigac")||q.contains("do ")){
+                String dest=q.replace("naviguj","").replace("navigace","").replace("navigaci","").replace("do ","").trim();
+                if(!dest.isEmpty()&&!dest.equals("mapy")){startNavigation(dest);return;}
+            }
+            map();
+            toastVoice("Otevírám mapy");
+        }else if(q.contains("palub")||q.contains("palubní displej")||q.contains("dashboard")){
+            driveDashboard();
+            toastVoice("Otevírám palubní displej");
+        }else if(q.contains("benz")||q.contains("naft")||q.contains("paliv")||q.contains("tank")){
+            fuel();
+            toastVoice("Otevírám ceny a informace o palivu");
+        }else if(q.contains("počas")||q.contains("pocasi")){
+            weather();
+            toastVoice("Otevírám počasí");
+        }else if(q.contains("dopr")||q.contains("kolona")||q.contains("zácpa")||q.contains("zaca")){
+            transport();
+            toastVoice("Otevírám dopravu");
+        }else if(q.contains("kamera")||q.contains("kamery")){
+            cameras();
+            toastVoice("Otevírám kamery");
+        }else if(q.contains("youtube")){
+            openYouTube();
+            toastVoice("Spouštím YouTube");
+        }else if(q.contains("vlc")){
+            openVlc();
+            toastVoice("Spouštím VLC");
+        }else if(q.contains("video")){
+            rearVideo();
+            toastVoice("Otevírám video");
+        }else if(q.contains("rádio")||q.contains("radio")){
+            radio();
+            toastVoice("Otevírám rádio");
+        }else if(q.contains("domů")||q.equals("doma")){
+            home();
+        }else{
+            // Unknown phrase: treat it as a navigation destination.
+            new AlertDialog.Builder(this).setTitle("Nerozuměl jsem příkazu")
+                .setMessage("Řekl jsi: „"+raw+"“\n\nChceš to použít jako cíl navigace?")
+                .setNegativeButton("ZRUŠIT",null)
+                .setPositiveButton("NAVIGOVAT",(d,w)->startNavigation(raw.trim())).show();
+        }
+    }
+
+    int findStation(String wanted){
+        for(int i=0;i<names.length;i++){
+            String n=names[i].toLowerCase(new Locale("cs","CZ"));
+            if(n.contains(wanted)||wanted.contains(n))return i;
+        }
+        return 0;
+    }
+
+    void toastVoice(String s){
+        Toast.makeText(this,s,Toast.LENGTH_SHORT).show();
     }
 
     void voiceDestination(final EditText target){
@@ -1814,8 +1961,11 @@ public class MainActivity extends Activity {
         }else if(requestCode==REQ_VOICE && resultCode==RESULT_OK && data!=null && pendingVoiceTarget!=null){
             ArrayList<String> a=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
             if(a!=null&&!a.isEmpty()){
-                pendingVoiceTarget.setText(a.get(0));
-                pendingVoiceTarget.setSelection(pendingVoiceTarget.length());
+                if(voiceAssistantPending){ voiceAssistantPending=false; executeVoiceCommand(a.get(0)); }
+                else{
+                    pendingVoiceTarget.setText(a.get(0));
+                    pendingVoiceTarget.setSelection(pendingVoiceTarget.length());
+                }
             }
         }
     }
@@ -1825,6 +1975,8 @@ public class MainActivity extends Activity {
         if(r==55 && g!=null && g.length>0 && g[0]==PackageManager.PERMISSION_GRANTED)startLocation();
         if(r==77 && g!=null && g.length>0 && g[0]==PackageManager.PERMISSION_GRANTED && pendingVoiceTarget!=null)
             voiceDestination(pendingVoiceTarget);
+        if(r==78 && g!=null && g.length>0 && g[0]==PackageManager.PERMISSION_GRANTED)
+            voiceAssistant();
     }
     @Override protected void onDestroy(){try{if(lm!=null&&listener!=null)lm.removeUpdates(listener);}catch(Exception ignored){}stop();super.onDestroy();}
 
