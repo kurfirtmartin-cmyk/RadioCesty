@@ -99,6 +99,31 @@ class SupabaseClient(context: Context) {
         }
     }
 
+    fun refreshCurrentAccount(callback:(Boolean,IcqAccount?,String)->Unit){
+        val uid=prefs.getString("supabase_user_id","") ?: ""
+        val access=prefs.getString("supabase_access_token","") ?: ""
+        val email=prefs.getString("supabase_email","") ?: ""
+        if(uid.isBlank() || access.isBlank()){
+            callback(false,null,"Nejsi přihlášený.")
+            return
+        }
+        getProfile(uid,access){ok,p,error->
+            if(!ok || p==null){
+                callback(false,null,error.ifBlank{"Profil účtu nebyl nalezen."})
+                return@getProfile
+            }
+            val uin=p.opt("uin")?.toString()?.trim().orEmpty()
+            val nickname=p.optString("nickname",prefs.getString("name","ICQ User") ?: "ICQ User")
+            if(uin.isBlank() || uin=="0"){
+                callback(false,null,"Účet existuje, ale nemá UIN.")
+                return@getProfile
+            }
+            val account=IcqAccount(uid,uin,nickname,access,prefs.getString("supabase_refresh_token","") ?: "",email)
+            saveSession(account)
+            callback(true,account,"")
+        }
+    }
+
     fun signOut(){
         val access=prefs.getString("supabase_access_token","")?: ""
         if(access.isNotBlank()) http.newCall(Request.Builder().url("$BASE_URL/auth/v1/logout").delete().headers(baseHeaders(access)).build()).enqueue(object:Callback{override fun onFailure(c:Call,e:java.io.IOException){};override fun onResponse(c:Call,r:Response){r.close()}})
