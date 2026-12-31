@@ -31,6 +31,7 @@ class MessageNotificationService : Service() {
     override fun onCreate() {
         super.onCreate()
         backend = SupabaseClient(this)
+        createMessageChannel()
         loadSeen()
         createServiceChannel()
         startAsForeground()
@@ -149,6 +150,26 @@ class MessageNotificationService : Service() {
                     }
                 }
             }
+        }
+    }
+
+    private fun createMessageChannel() {
+        if (Build.VERSION.SDK_INT < 26) return
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (manager.getNotificationChannel("icq_messages_v3") == null) {
+            val sound = android.net.Uri.parse(
+                "\${android.content.ContentResolver.SCHEME_ANDROID_RESOURCE}://\$packageName/\${R.raw.icq_message}"
+            )
+            val audio = android.media.AudioAttributes.Builder()
+                .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            manager.createNotificationChannel(
+                NotificationChannel("icq_messages_v3", "ICQ zprávy", NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "Nové zprávy v ICQ Messengeru"
+                    setSound(sound, audio)
+                }
+            )
         }
     }
 
