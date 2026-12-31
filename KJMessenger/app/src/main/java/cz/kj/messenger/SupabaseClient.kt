@@ -38,7 +38,7 @@ class SupabaseClient(context: Context) {
             val session=json.optJSONObject("session"); val user=json.optJSONObject("user")
             if (session==null || user==null || session.optString("access_token").isBlank()) { callback(true,"Účet je vytvořený. Pokud je zapnuté potvrzení e-mailu, potvrď e-mail a potom se přihlas.",null); return@authRequest }
             val account=accountFrom(user,session,email)
-            if(account==null) callback(false,"Supabase nevrátil platný účet.",null) else { saveSession(account); loadOwnProfile(account){callback(true,it,account)} }
+            if(account==null) callback(false,"Supabase nevrátil platný účet.",null) else { saveSession(account); loadOwnProfile(account){ message -> val uin=prefs.getString("uin","") ?: ""; val name=prefs.getString("name",account.nickname) ?: account.nickname; callback(true,message,account.copy(uin=uin,nickname=name)) } }
         }
     }
 
@@ -95,7 +95,7 @@ class SupabaseClient(context: Context) {
             val user=json.optJSONObject("user");val access=json.optString("access_token");val refresh=json.optString("refresh_token")
             if(user==null||access.isBlank()){callback(false,"Přihlášení nevrátilo platnou relaci.",null);return@authRequest}
             val account=accountFrom(user,JSONObject().put("access_token",access).put("refresh_token",refresh),email)
-            if(account==null)callback(false,"Neplatná odpověď serveru.",null) else {saveSession(account);loadOwnProfile(account){callback(true,it,account)}}
+            if(account==null)callback(false,"Neplatná odpověď serveru.",null) else {saveSession(account);loadOwnProfile(account){message -> val uin=prefs.getString("uin","") ?: ""; val name=prefs.getString("name",account.nickname) ?: account.nickname; callback(true,message,account.copy(uin=uin,nickname=name))}}
         }
     }
 
