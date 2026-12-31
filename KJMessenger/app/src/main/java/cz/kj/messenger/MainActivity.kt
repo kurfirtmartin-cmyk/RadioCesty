@@ -13,6 +13,8 @@ import android.view.View
 import android.widget.*
 import java.util.Locale
 import kotlin.random.Random
+import org.json.JSONArray
+import org.json.JSONObject
 
 class MainActivity : Activity() {
 
@@ -22,6 +24,12 @@ class MainActivity : Activity() {
     private val darkGreen = Color.rgb(36, 119, 49)
     private val pale = Color.rgb(235, 250, 224)
     private val border = Color.rgb(161, 210, 135)
+    private var network: NetworkClient? = null
+    private val onlineUins = mutableSetOf<String>()
+    private var currentContactUin = ""
+    private var currentContactName = ""
+    private var currentMessages: LinearLayout? = null
+    private var networkStatus: TextView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -225,6 +233,23 @@ class MainActivity : Activity() {
     }
 
     private fun showMessenger(name: String, uin: String) {
+        network?.close()
+        network = NetworkClient(
+            onPresence = { contactUin, contactName, online ->
+                if (online) onlineUins.add(contactUin) else onlineUins.remove(contactUin)
+                if (contactUin == currentContactUin) {
+                    networkStatus?.text = if (online) "Online" else "Offline"
+                }
+            },
+            onChat = { fromUin, fromName, message ->
+                if (fromUin != uin && fromUin == currentContactUin) {
+                    currentMessages?.let { bubble(it, fromName, message, false) }
+                }
+            },
+            onStatus = { status -> networkStatus?.text = status }
+        )
+        network?.connectPresence(uin, name)
+
         val box = base()
         box.setBackgroundColor(Color.rgb(222, 241, 252))
 
@@ -315,9 +340,16 @@ class MainActivity : Activity() {
                 setColor(Color.rgb(238,247,233)); setStroke(1,Color.rgb(196,214,187))
             }
         }
-        listOf("♟","♥","♟","□","⚙").forEach{ icon->
-            quick.addView(retroIcon(icon,19f),LinearLayout.LayoutParams(0,35,1f))
+        val addContactButton = retroIcon("♟",19f)
+        val favoritesButton = retroIcon("♥",19f)
+        val alertsButton = retroIcon("♟",19f)
+        val folderButton = retroIcon("□",19f)
+        val settingsButton = retroIcon("⚙",19f)
+        listOf(addContactButton, favoritesButton, alertsButton, folderButton, settingsButton).forEach {
+            quick.addView(it, LinearLayout.LayoutParams(0,35,1f))
         }
+        addContactButton.setOnClickListener { showAddContactDialog() }
+        settingsButton.setOnClickListener { showSettingsDialog(name, uin) }
         contacts.addView(quick)
 
         val search=EditText(this).apply{
@@ -349,10 +381,17 @@ class MainActivity : Activity() {
         group.addView(text("4",10f,Color.GRAY))
         list.addView(group)
 
-        addContactClassic(list,"Irina","Online",true){renderChat(chat,"Irina")}
-        addContactClassic(list,"Marie","Online",true){renderChat(chat,"Marie")}
-        addContactClassic(list,"Tom","Offline",false){renderChat(chat,"Tom")}
-        addContactClassic(list,"Karel","Offline",false){renderChat(chat,"Karel")}
+        val contacts = loadContacts()
+        contacts.forEach { item ->
+            val contactName = item.optString("name")
+            val contactUin = item.optString("uin")
+            if (contactName.isNotBlank() && contactUin.isNotBlank()) {
+                val online = onlineUins.contains(contactUin)
+                addContactClassic(list, contactName, contactUin, if (online) "Online" else "Offline", online) {
+                    renderChat(chat, contactName, contactUin)
+                }
+            }
+        }
 
         val bottom=LinearLayout(this).apply{
             orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER
@@ -363,7 +402,14 @@ class MainActivity : Activity() {
         listOf("☎","✉","▦").forEach{icon->bottom.addView(retroIcon(icon,20f),LinearLayout.LayoutParams(0,34,1f))}
         contacts.addView(bottom)
 
-        renderChat(chat,"Irina")
+        val first = contacts.firstOrNull()
+        if (first != null) {
+            renderChat(chat, first.optString("name"), first.optString("uin"))
+        }
+
+        networkStatus = text("Připojuji…", 9f, green)
+        networkStatus?.gravity = Gravity.CENTER
+        frame.addView(networkStatus, LinearLayout.LayoutParams(-1, 18))
     }
 
     private fun retroIcon(value: String, size: Float = 20f): TextView =
@@ -376,7 +422,7 @@ class MainActivity : Activity() {
             setPadding(1, 1, 1, 1)
         }
 
-    private fun addContactClassic(parent: LinearLayout, name: String, status: String, online: Boolean, click: () -> Unit) {
+    private fun addContactClassic(parent: LinearLayout, name: String, uin: String, status: String, online: Boolean, click: () -> Unit) {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -398,8 +444,12 @@ class MainActivity : Activity() {
         parent.addView(line(1))
     }
 
-    private fun renderChat(chat: LinearLayout, contact: String) {
+    private fun renderChat(chat: LinearLayout, contact: String, contactUin: String) {
         chat.removeAllViews()
+        currentContactName = contact
+        currentContactUin = contactUin
+        currentMessages = null
+        network?.connectChat(prefs.getString("uin", "") ?: "", contactUin)
 
         val head = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -413,7 +463,7 @@ class MainActivity : Activity() {
         head.addView(text("☺", 30f, Color.rgb(255, 242, 80), true), LinearLayout.LayoutParams(43, 47))
         val hc = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         hc.addView(text(contact, 17f, Color.WHITE, true))
-        hc.addView(text("Online   •   UIN 10000002", 10f, Color.rgb(231, 255, 224)))
+        hc.addView(text((if (onlineUins.contains(contactUin)) "Online" else "Offline") + "   •   UIN " + contactUin, 10f, Color.rgb(231, 255, 224)))
         head.addView(hc, LinearLayout.LayoutParams(0, 47, 1f))
         head.addView(text("—", 16f, Color.WHITE))
         head.addView(text("×", 17f, Color.WHITE, true), LinearLayout.LayoutParams(28, 47))
@@ -513,6 +563,7 @@ class MainActivity : Activity() {
             }
         }
         messageColumn.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        currentMessages = messages
 
         bubble(messages, contact, "Ahoj! Vítej v novém ICQ Messengeru 👋", false)
         bubble(messages, "Ty", "Ahoj, testuju nový vzhled.", true)
@@ -560,11 +611,71 @@ class MainActivity : Activity() {
             val msg = input.text.toString().trim()
             if (msg.isNotEmpty()) {
                 bubble(messages, "Ty", msg, true)
+                network?.sendChat(prefs.getString("uin", "") ?: "", prefs.getString("name", "Ty") ?: "Ty", msg)
                 input.text.clear()
                 beep()
                 scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
             }
         }
+    }
+
+    private fun loadContacts(): List<JSONObject> {
+        val raw = prefs.getString("contacts", "") ?: ""
+        if (raw.isBlank()) {
+            val seed = JSONArray()
+            seed.put(JSONObject().put("name", "Marie").put("uin", "10000002"))
+            seed.put(JSONObject().put("name", "Irina").put("uin", "10000003"))
+            prefs.edit().putString("contacts", seed.toString()).apply()
+            return (0 until seed.length()).map { seed.getJSONObject(it) }
+        }
+        return try {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map { arr.getJSONObject(it) }
+        } catch (_: Exception) { emptyList() }
+    }
+
+    private fun saveContact(name: String, uin: String) {
+        val arr = JSONArray()
+        loadContacts().forEach { arr.put(it) }
+        if ((0 until arr.length()).none { arr.getJSONObject(it).optString("uin") == uin }) {
+            arr.put(JSONObject().put("name", name).put("uin", uin))
+        }
+        prefs.edit().putString("contacts", arr.toString()).apply()
+    }
+
+    private fun showAddContactDialog() {
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(22, 8, 22, 4) }
+        val name = EditText(this).apply { hint = "Přezdívka"; setSingleLine(true) }
+        val uin = EditText(this).apply { hint = "UIN druhého člověka"; setSingleLine(true); inputType = android.text.InputType.TYPE_CLASS_NUMBER }
+        box.addView(name, LinearLayout.LayoutParams(-1, 52))
+        box.addView(uin, LinearLayout.LayoutParams(-1, 52))
+        AlertDialog.Builder(this).setTitle("Přidat kontakt").setView(box)
+            .setPositiveButton("Přidat") { _, _ ->
+                val n = name.text.toString().trim()
+                val id = uin.text.toString().trim()
+                if (n.length >= 2 && id.length >= 5) {
+                    saveContact(n, id)
+                    showMessenger(prefs.getString("name", "Test") ?: "Test", prefs.getString("uin", "10000001") ?: "10000001")
+                }
+            }
+            .setNegativeButton("Zrušit", null).show()
+    }
+
+    private fun showSettingsDialog(name: String, uin: String) {
+        val msg = "Přezdívka: $name\nUIN: $uin\n\nStav: " + (networkStatus?.text ?: "neznámý") +
+            "\n\nChat funguje přes internet v reálném čase. Účet a heslo zůstávají uložené v tomto telefonu."
+        AlertDialog.Builder(this).setTitle("ICQ Messenger – Nastavení").setMessage(msg)
+            .setPositiveButton("Přidat kontakt") { _, _ -> showAddContactDialog() }
+            .setNeutralButton("Odhlásit") { _, _ ->
+                network?.close()
+                showLogin()
+            }
+            .setNegativeButton("Zavřít", null).show()
+    }
+
+    override fun onDestroy() {
+        network?.close()
+        super.onDestroy()
     }
 
     private fun addContact(parent: LinearLayout, name: String, message: String, online: Boolean, click: () -> Unit) {
