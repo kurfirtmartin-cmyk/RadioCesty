@@ -63,7 +63,7 @@ class ClassicEmoticonView(
         super.onDraw(canvas)
         val cx = width / 2f
         val cy = height / 2f
-        val r = minOf(width, height, d(sizeDp)) * 0.39f
+        val r = minOf(width.toFloat(), height.toFloat(), d(sizeDp)) * 0.39f
 
         if (kind == "bomb") {
             paint.shader = null
