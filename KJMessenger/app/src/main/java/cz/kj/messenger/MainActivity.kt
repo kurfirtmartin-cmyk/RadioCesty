@@ -286,9 +286,24 @@ class MainActivity : Activity() {
         }
         title.addView(retroIcon("flower", 25f), LinearLayout.LayoutParams(38, 42))
         title.addView(text("ICQ Messenger", 18f, Color.WHITE, true), LinearLayout.LayoutParams(0, 42, 1f))
-        title.addView(text("●", 13f, Color.WHITE, true), LinearLayout.LayoutParams(25, 42))
-        title.addView(text("—", 15f, Color.WHITE, true), LinearLayout.LayoutParams(25, 42))
-        title.addView(text("×", 17f, Color.WHITE, true), LinearLayout.LayoutParams(25, 42))
+        val titleStatus = text("●", 13f, Color.WHITE, true)
+        val titleMin = text("—", 15f, Color.WHITE, true)
+        val titleClose = text("×", 17f, Color.WHITE, true)
+        titleStatus.gravity = Gravity.CENTER
+        titleMin.gravity = Gravity.CENTER
+        titleClose.gravity = Gravity.CENTER
+        titleStatus.isClickable = true
+        titleMin.isClickable = true
+        titleClose.isClickable = true
+        titleStatus.setOnClickListener { Toast.makeText(this, "Připojeno", Toast.LENGTH_SHORT).show() }
+        titleMin.setOnClickListener { Toast.makeText(this, "ICQ Messenger", Toast.LENGTH_SHORT).show() }
+        titleClose.setOnClickListener {
+            network?.close()
+            showLogin()
+        }
+        title.addView(titleStatus, LinearLayout.LayoutParams(25, 42))
+        title.addView(titleMin, LinearLayout.LayoutParams(25, 42))
+        title.addView(titleClose, LinearLayout.LayoutParams(25, 42))
         frame.addView(title)
 
         val split = LinearLayout(this).apply {
@@ -337,9 +352,18 @@ class MainActivity : Activity() {
         listOf("Main","Contacts").forEachIndexed{i,label->
             val t=text(label,12f,if(i==0)darkGreen else Color.GRAY,i==0)
             t.gravity=Gravity.CENTER
+            t.isClickable = true
+            t.isFocusable = true
             t.background=android.graphics.drawable.GradientDrawable().apply{
                 setColor(if(i==0)Color.rgb(225,246,216) else Color.rgb(245,249,243))
                 setStroke(1,Color.rgb(190,211,179))
+            }
+            t.setOnClickListener {
+                if (i == 0) {
+                    Toast.makeText(this, "Hlavní panel", Toast.LENGTH_SHORT).show()
+                } else {
+                    search.requestFocus()
+                }
             }
             mainTabs.addView(t,LinearLayout.LayoutParams(0,29,1f))
         }
@@ -352,16 +376,20 @@ class MainActivity : Activity() {
                 setColor(Color.rgb(238,247,233)); setStroke(1,Color.rgb(196,214,187))
             }
         }
-        val addContactButton = retroIcon("♟",19f)
-        val favoritesButton = retroIcon("♥",19f)
-        val alertsButton = retroIcon("♟",19f)
-        val folderButton = retroIcon("□",19f)
-        val settingsButton = retroIcon("⚙",19f)
+        val addContactButton = retroIconButton("add",19f) { showAddContactDialog() }
+        val favoritesButton = retroIconButton("heart",19f) {
+            Toast.makeText(this, "Oblíbené kontakty", Toast.LENGTH_SHORT).show()
+        }
+        val alertsButton = retroIconButton("star",19f) {
+            Toast.makeText(this, "Oznámení", Toast.LENGTH_SHORT).show()
+        }
+        val folderButton = retroIconButton("folder",19f) {
+            Toast.makeText(this, "Skupiny kontaktů", Toast.LENGTH_SHORT).show()
+        }
+        val settingsButton = retroIconButton("settings",19f) { showSettingsDialog(name, uin) }
         listOf(addContactButton, favoritesButton, alertsButton, folderButton, settingsButton).forEach {
             quick.addView(it, LinearLayout.LayoutParams(0,35,1f))
         }
-        addContactButton.setOnClickListener { showAddContactDialog() }
-        settingsButton.setOnClickListener { showSettingsDialog(name, uin) }
         contacts.addView(quick)
 
         val search=EditText(this).apply{
@@ -405,13 +433,37 @@ class MainActivity : Activity() {
             }
         }
 
+        search.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) {
+                val q = text?.toString()?.trim()?.lowercase(Locale.getDefault()) ?: ""
+                for (i in 0 until list.childCount) {
+                    val child = list.getChildAt(i)
+                    if (child is LinearLayout && child.childCount >= 3) {
+                        val label = (child.getChildAt(2) as? LinearLayout)?.getChildAt(0) as? TextView
+                        val n = label?.text?.toString()?.lowercase(Locale.getDefault()) ?: ""
+                        child.visibility = if (q.isEmpty() || n.contains(q)) View.VISIBLE else View.GONE
+                    }
+                }
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+
         val bottom=LinearLayout(this).apply{
             orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER
             background=android.graphics.drawable.GradientDrawable().apply{
                 setColor(Color.rgb(225,242,218)); setStroke(1,Color.rgb(190,211,179))
             }
         }
-        listOf("phone","mail","grid").forEach{icon->bottom.addView(retroIcon(icon,20f),LinearLayout.LayoutParams(0,34,1f))}
+        bottom.addView(retroIconButton("phone",20f) {
+            Toast.makeText(this, "Telefonní hovor není v této testovací verzi zapojen.", Toast.LENGTH_SHORT).show()
+        }, LinearLayout.LayoutParams(0,34,1f))
+        bottom.addView(retroIconButton("mail",20f) {
+            Toast.makeText(this, "Zprávy", Toast.LENGTH_SHORT).show()
+        }, LinearLayout.LayoutParams(0,34,1f))
+        bottom.addView(retroIconButton("grid",20f) {
+            showSettingsDialog(name, uin)
+        }, LinearLayout.LayoutParams(0,34,1f))
         contacts.addView(bottom)
 
         val first = contactItems.firstOrNull()
@@ -427,6 +479,19 @@ class MainActivity : Activity() {
     private fun retroIcon(value: String, size: Float = 20f): View =
         RetroIconView(this, value, size)
 
+    private fun retroIconButton(value: String, size: Float = 20f, action: () -> Unit): FrameLayout =
+        FrameLayout(this).apply {
+            isClickable = true
+            isFocusable = true
+            foreground = null
+            setOnClickListener { action() }
+            addView(RetroIconView(this@MainActivity, value, size),
+                FrameLayout.LayoutParams(-1, -1).apply { gravity = Gravity.CENTER })
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.TRANSPARENT)
+            }
+        }
+
     private fun addContactClassic(parent: LinearLayout, name: String, uin: String, status: String, online: Boolean, click: () -> Unit) {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -436,6 +501,8 @@ class MainActivity : Activity() {
                 setColor(Color.rgb(249, 253, 247))
                 setStroke(1, Color.rgb(226, 235, 221))
             }
+            isClickable = true
+            isFocusable = true
             setOnClickListener { click() }
         }
         row.addView(retroIcon("flower", 16f), LinearLayout.LayoutParams(25, 42))
