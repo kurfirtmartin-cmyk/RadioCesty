@@ -9,6 +9,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.media.ToneGenerator
 import android.media.AudioManager
@@ -46,6 +47,29 @@ class MainActivity : Activity() {
         prefs = getSharedPreferences("kj_messenger", Context.MODE_PRIVATE)
         backend = SupabaseClient(this)
         showLogin()
+        handleAuthIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        if (intent != null) {
+            setIntent(intent)
+            handleAuthIntent(intent)
+        }
+    }
+
+    private fun handleAuthIntent(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme != "icqmessenger" || data.host != "auth" || data.path != "/callback") return
+        backend.restoreFromEmailRedirect(data) { ok, message, account ->
+            if (ok && account != null) {
+                beep()
+                showMessenger(account.nickname, account.uin)
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+            } else {
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun base(): LinearLayout {
