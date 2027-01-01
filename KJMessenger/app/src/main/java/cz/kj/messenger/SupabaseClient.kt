@@ -189,6 +189,7 @@ class SupabaseClient(context: Context) {
     }
     fun sendMessage(otherUserId:String,bodyText:String,callback:(Boolean,String)->Unit){val me=prefs.getString("supabase_user_id","")?: "";if(me.isBlank()){callback(false,"Nejsi přihlášený.");return};postJson("$BASE_URL/rest/v1/messages",JSONObject().put("sender_id",me).put("receiver_id",otherUserId).put("body",bodyText),currentAccess()){ok,_,e->callback(ok,if(ok)"" else e)}}
     fun touchPresence(callback:((Boolean)->Unit)?=null){val me=prefs.getString("supabase_user_id","")?: "";if(me.isBlank()){callback?.invoke(false);return};patchJson("$BASE_URL/rest/v1/profiles?user_id=eq.$me",JSONObject().put("last_seen",java.time.Instant.now().toString()),currentAccess()){ok,_,_->callback?.invoke(ok)}}
+    fun setOffline(callback:((Boolean)->Unit)?=null){val me=prefs.getString("supabase_user_id","")?: "";if(me.isBlank()){callback?.invoke(false);return};patchJson("$BASE_URL/rest/v1/profiles?user_id=eq.$me",JSONObject().put("last_seen",java.time.Instant.now().minusSeconds(3600).toString()),currentAccess()){ok,_,_->callback?.invoke(ok)}}
     fun close(){http.dispatcher.executorService.shutdown()}
 
     private fun loadOwnProfile(account:IcqAccount,callback:(String)->Unit){
