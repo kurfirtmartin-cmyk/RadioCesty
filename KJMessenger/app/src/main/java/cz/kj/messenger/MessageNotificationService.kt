@@ -150,8 +150,8 @@ class MessageNotificationService : Service() {\n\n    // BUILD 161: notification
                             } else if (seen.add(id)) {
                                 saveSeen()
                                 val contactUin = contact.optString("uin", "")
-                                val muted = prefs.getBoolean("mute_" + contactUin, false)
-                                if (!muted && !prefs.getBoolean("app_foreground", false)) {
+                                val muted = getSharedPreferences("kj_messenger", Context.MODE_PRIVATE).getBoolean("mute_" + contactUin, false)
+                                if (!muted && !getSharedPreferences("kj_messenger", Context.MODE_PRIVATE).getBoolean("app_foreground", false)) {
                                     showMessageNotification(name, m.optString("body"))
                                 }
                             }
