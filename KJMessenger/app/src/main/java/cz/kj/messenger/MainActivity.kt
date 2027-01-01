@@ -472,11 +472,11 @@ class MainActivity : Activity() {
                 intArrayOf(Color.rgb(235, 250, 226), Color.rgb(213, 239, 201))
             ).apply { setStroke(1, Color.rgb(180, 214, 162)) }
         }
-        // Všechno v jednom řádku: avatar | jméno | UIN | Online | šipka | funkční ikony.
+        // Všechno v jednom řádku: kytička | jméno | UIN | stav | šipka | funkční ikony.
+        myPresenceStatus = prefs.getString("presence_status", "Online").orEmpty().ifBlank { "Online" }
         me.addView(retroIcon(presenceFlower(myPresenceStatus), 19f), LinearLayout.LayoutParams(dp(29),dp(31)))
         me.addView(text(name,13f,darkGreen,true), LinearLayout.LayoutParams(0,dp(31),1f))
         me.addView(text("UIN: $uin",8f,darkGreen,true), LinearLayout.LayoutParams(-2,dp(31)))
-        myPresenceStatus = prefs.getString("presence_status", "Online").orEmpty().ifBlank { "Online" }
         val myStatusView = text(myPresenceStatus,8f, if (myPresenceStatus == "Offline") Color.GRAY else green,true).apply {
             gravity = Gravity.CENTER
             isClickable = true
