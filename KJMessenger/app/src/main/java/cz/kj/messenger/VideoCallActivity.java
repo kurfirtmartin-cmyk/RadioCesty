@@ -128,11 +128,20 @@ public class VideoCallActivity extends Activity {
             peer=factory.createPeerConnection(cfg,new Observer());
             if(peer==null) throw new Exception("Nelze vytvořit WebRTC spojení");
 
-            // Use the standard Unified Plan addTrack flow. WebRTC creates one
-            // send/receive media section for each local track; this avoids the
-            // duplicate/mismatched m-lines that caused negotiation failures.
-            peer.addTrack(localAudio, Arrays.asList("ICQ"));
-            peer.addTrack(localVideo, Arrays.asList("ICQ"));
+            // Create exactly one Unified Plan transceiver per media type and
+            // attach our local track to its sender. This avoids duplicate m-lines
+            // and also guarantees that the offer contains a valid send/receive
+            // video section on QuickBlox WebRTC m105.
+            RtpTransceiver.RtpTransceiverInit init =
+                    new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.SEND_RECV);
+            RtpTransceiver audioTransceiver = peer.addTransceiver(
+                    MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO, init);
+            RtpTransceiver videoTransceiver = peer.addTransceiver(
+                    MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, init);
+            if (audioTransceiver == null || videoTransceiver == null)
+                throw new Exception("Nelze vytvořit audio/video transceiver");
+            audioTransceiver.getSender().setTrack(localAudio, false);
+            videoTransceiver.getSender().setTrack(localVideo, false);
 
             if(incoming) {
                 // IMPORTANT: createAnswer is legal only after the remote OFFER has
