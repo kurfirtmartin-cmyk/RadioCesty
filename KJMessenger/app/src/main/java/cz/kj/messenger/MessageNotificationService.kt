@@ -13,7 +13,10 @@ import android.os.IBinder
 import android.os.Looper
 import android.content.pm.ServiceInfo
 import android.graphics.Color
+import okhttp3.*
+import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 
 class MessageNotificationService : Service() {
 
@@ -21,6 +24,16 @@ class MessageNotificationService : Service() {
     private lateinit var backend: SupabaseClient
     private val seen = ConcurrentHashMap.newKeySet<String>()
     private var primed = false
+    private var realtimeSocket: WebSocket? = null
+    private var realtimeConnected = false
+    private var realtimeRetryMs = 2000L
+    private var heartbeatRef = 100
+    private val realtimeHandler = Handler(Looper.getMainLooper())
+    private val realtimeClient = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(0, TimeUnit.MILLISECONDS)
+        .pingInterval(20, TimeUnit.SECONDS)
+        .build()
 
     private val poller = object : Runnable {
         override fun run() {
@@ -35,6 +48,7 @@ class MessageNotificationService : Service() {
         loadSeen()
         createServiceChannel()
         startAsForeground()
+        connectRealtime()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -100,13 +114,13 @@ class MessageNotificationService : Service() {
         val access = getSharedPreferences("kj_messenger", Context.MODE_PRIVATE)
             .getString("supabase_access_token", "") ?: ""
         if (access.isBlank()) {
-            handler.postDelayed(poller, 5000)
+            handler.postDelayed(poller, 30000)
             return
         }
 
         backend.loadContacts { ok, contacts, _ ->
             if (!ok) {
-                handler.postDelayed(poller, 7000)
+                handler.postDelayed(poller, 30000)
                 return@loadContacts
             }
 
@@ -151,6 +165,118 @@ class MessageNotificationService : Service() {
                 }
             }
         }
+    }
+
+    private fun connectRealtime() {
+        val prefs = getSharedPreferences("kj_messenger", Context.MODE_PRIVATE)
+        val access = prefs.getString("supabase_access_token", "") ?: ""
+        val me = prefs.getString("supabase_user_id", "") ?: ""
+        if (access.isBlank() || me.isBlank()) {
+            realtimeHandler.postDelayed({ connectRealtime() }, 5000)
+            return
+        }
+
+        realtimeSocket?.close(1000, "reconnect")
+        realtimeSocket = null
+        realtimeConnected = false
+
+        val realtimeUrl = SupabaseClient.BASE_URL + "/realtime/v1/websocket?apikey=" +
+            SupabaseClient.PUBLISHABLE_KEY + "&vsn=1.0.0"
+        val request = Request.Builder().url(realtimeUrl).build()
+        realtimeSocket = realtimeClient.newWebSocket(request, object : WebSocketListener() {
+            override fun onOpen(webSocket: WebSocket, response: Response) {
+                realtimeConnected = true
+                realtimeRetryMs = 2000L
+                val payload = JSONObject()
+                    .put("config", JSONObject()
+                        .put("broadcast", JSONObject().put("self", false))
+                        .put("presence", JSONObject().put("key", ""))
+                        .put("postgres_changes", org.json.JSONArray()
+                            .put(JSONObject()
+                                .put("event", "INSERT")
+                                .put("schema", "public")
+                                .put("table", "messages")
+                                .put("filter", "receiver_id=eq.$me"))))
+                    .put("access_token", access)
+
+                val join = JSONObject()
+                    .put("topic", "realtime:icq_messages_$me")
+                    .put("event", "phx_join")
+                    .put("payload", payload)
+                    .put("ref", "1")
+                webSocket.send(join.toString())
+                scheduleRealtimeHeartbeat()
+            }
+
+            override fun onMessage(webSocket: WebSocket, text: String) {
+                try {
+                    val root = JSONObject(text)
+                    if (root.optString("event") == "postgres_changes") {
+                        val data = root.optJSONObject("payload")
+                            ?.optJSONObject("data")
+                        val record = data?.optJSONObject("record") ?: return
+                        handleRealtimeMessage(record)
+                    }
+                } catch (_: Exception) {
+                    // Polling remains as a fallback if a realtime payload is malformed.
+                }
+            }
+
+            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                realtimeConnected = false
+                webSocket.close(1000, null)
+            }
+
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                realtimeConnected = false
+                scheduleRealtimeReconnect()
+            }
+
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                realtimeConnected = false
+                scheduleRealtimeReconnect()
+            }
+        })
+    }
+
+    private fun handleRealtimeMessage(record: JSONObject) {
+        val prefs = getSharedPreferences("kj_messenger", Context.MODE_PRIVATE)
+        val me = prefs.getString("supabase_user_id", "") ?: ""
+        val id = record.optString("id")
+        val senderId = record.optString("sender_id")
+        if (id.isBlank() || senderId.isBlank() || senderId == me) return
+        if (!seen.add(id)) return
+
+        saveSeen()
+        val name = prefs.getString("name_for_$senderId", "")?.takeIf { it.isNotBlank() } ?: "ICQ"
+        if (!prefs.getBoolean("app_foreground", false)) {
+            showMessageNotification(name, record.optString("body"))
+        }
+    }
+
+    private fun scheduleRealtimeHeartbeat() {
+        realtimeHandler.removeCallbacksAndMessages(null)
+        realtimeHandler.postDelayed(object : Runnable {
+            override fun run() {
+                val socket = realtimeSocket
+                if (!realtimeConnected || socket == null) return
+                heartbeatRef++
+                socket.send(JSONObject()
+                    .put("topic", "phoenix")
+                    .put("event", "heartbeat")
+                    .put("payload", JSONObject())
+                    .put("ref", heartbeatRef.toString())
+                    .toString())
+                realtimeHandler.postDelayed(this, 25000)
+            }
+        }, 25000)
+    }
+
+    private fun scheduleRealtimeReconnect() {
+        realtimeHandler.removeCallbacksAndMessages(null)
+        val delay = realtimeRetryMs.coerceAtMost(30000L)
+        realtimeRetryMs = (realtimeRetryMs * 2).coerceAtMost(30000L)
+        realtimeHandler.postDelayed({ connectRealtime() }, delay)
     }
 
     private fun createMessageChannel() {
@@ -220,6 +346,10 @@ class MessageNotificationService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        realtimeHandler.removeCallbacksAndMessages(null)
+        realtimeSocket?.close(1000, "service stopped")
+        realtimeSocket = null
+        realtimeClient.dispatcher.executorService.shutdown()
         backend.close()
         super.onDestroy()
     }
