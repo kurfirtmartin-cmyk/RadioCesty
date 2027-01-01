@@ -54,6 +54,8 @@ class MainActivity : Activity() {
     private var notificationId = 7000
     private val notificationChannelId = "icq_messages_v3"
     private var myPresenceStatus = "Online"
+    private val contactStatusViews = mutableMapOf<String, TextView>()
+    private val contactFlowerViews = mutableMapOf<String, RetroIconView>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -636,6 +638,7 @@ class MainActivity : Activity() {
         }
         presenceHandler.postDelayed(object : Runnable {
             override fun run() {
+                refreshVisibleContactPresence()
                 val ps = prefs.getString("presence_status", "Online")
                 if (ps != "Offline" && ps != "Neviditelný") {
                     backend.touchPresence()
@@ -724,15 +727,48 @@ class MainActivity : Activity() {
             isFocusable = true
             setOnClickListener { click() }
         }
-        row.addView(retroIcon(presenceFlower(status), 16f), LinearLayout.LayoutParams(dp(25),dp(42)))
+        val flower = retroIcon(presenceFlower(status), 16f) as RetroIconView
+        contactFlowerViews[uin] = flower
+        row.addView(flower, LinearLayout.LayoutParams(dp(25),dp(42)))
         row.addView(retroIcon("smile", 25f), LinearLayout.LayoutParams(dp(32),dp(42)))
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
         col.addView(text(name, 14f, Color.rgb(30, 30, 30), true))
-        col.addView(text(status, 10f, if (online) green else Color.GRAY))
+        val statusView = text(status, 10f, if (online) presenceColor(status) else Color.GRAY)
+        contactStatusViews[uin] = statusView
+        col.addView(statusView)
         row.addView(col, LinearLayout.LayoutParams(0,dp(42), 1f))
         row.addView(text("›", 23f, Color.LTGRAY))
         parent.addView(row)
         parent.addView(line(1))
+    }
+
+    private fun refreshVisibleContactPresence() {
+        if (contactStatusViews.isEmpty()) return
+        val entries = contactStatusViews.keys.toList()
+        for (uin in entries) {
+            backend.findProfileByUin(uin) { ok, profile, _ ->
+                if (!ok || profile == null) return@findProfileByUin
+                val uid = profile.optString("user_id")
+                if (uid.isBlank()) return@findProfileByUin
+                backend.loadPresenceStatus(uid) { serverStatus ->
+                    val fallbackOnline = try {
+                        java.time.Instant.parse(profile.optString("last_seen")).isAfter(java.time.Instant.now().minusSeconds(120))
+                    } catch (_: Exception) { false }
+                    val effective = when (serverStatus) {
+                        "Online", "Pryč", "Nerušit" -> serverStatus
+                        "Neviditelný", "Offline" -> "Offline"
+                        else -> if (fallbackOnline) "Online" else "Offline"
+                    }
+                    runOnUiThread {
+                        contactStatusViews[uin]?.apply {
+                            text = effective
+                            setTextColor(presenceColor(effective))
+                        }
+                        contactFlowerViews[uin]?.setKind(presenceFlower(effective))
+                    }
+                }
+            }
+        }
     }
 
     private fun renderChat(chat: LinearLayout, contact: String, contactUin: String) {
@@ -861,15 +897,39 @@ class MainActivity : Activity() {
             setOnClickListener {
                 AlertDialog.Builder(this@MainActivity)
                     .setTitle("Vymazat chat")
-                    .setMessage("Vymazat zprávy zobrazené v tomto chatu?")
-                    .setNegativeButton("Zrušit", null)
-                    .setPositiveButton("Vymazat") { _, _ ->
-                        // Mažeme pouze zobrazení. ID již zpracovaných zpráv ponecháváme,
-                        // aby polling po vyčištění znovu neposlal upozornění na staré zprávy.
-                        displayCleared = true
-                        messages.removeAllViews()
-                        Toast.makeText(this@MainActivity, "Chat vyčištěn – staré zprávy se znovu nenačtou", Toast.LENGTH_SHORT).show()
+                    .setItems(arrayOf("Jen vyčistit zobrazení", "Smazat celou konverzaci")) { dialog, which ->
+                        if (which == 0) {
+                            displayCleared = true
+                            messages.removeAllViews()
+                            Toast.makeText(this@MainActivity, "Chat vyčištěn – historie zůstává uložená", Toast.LENGTH_SHORT).show()
+                        } else {
+                            if (currentContactUserId.isBlank()) {
+                                Toast.makeText(this@MainActivity, "Kontakt ještě není načtený.", Toast.LENGTH_SHORT).show()
+                                return@setItems
+                            }
+                            AlertDialog.Builder(this@MainActivity)
+                                .setTitle("Smazat celou konverzaci?")
+                                .setMessage("Tím se ze serveru smažou všechny zprávy mezi tebou a tímto kontaktem. Tuto akci nelze vrátit.")
+                                .setNegativeButton("Zrušit", null)
+                                .setPositiveButton("Smazat vše") { _, _ ->
+                                    backend.deleteConversation(currentContactUserId) { ok, error ->
+                                        runOnUiThread {
+                                            if (ok) {
+                                                displayCleared = true
+                                                seenMessageIds.clear()
+                                                messages.removeAllViews()
+                                                Toast.makeText(this@MainActivity, "Celá konverzace byla smazána.", Toast.LENGTH_LONG).show()
+                                            } else {
+                                                Toast.makeText(this@MainActivity, error.ifBlank { "Konverzaci se nepodařilo smazat." }, Toast.LENGTH_LONG).show()
+                                            }
+                                        }
+                                    }
+                                }
+                                .show()
+                        }
+                        dialog.dismiss()
                     }
+                    .setNegativeButton("Zrušit", null)
                     .show()
             }
         }
@@ -1468,7 +1528,7 @@ class MainActivity : Activity() {
 
 private class RetroIconView(
     context: Context,
-    private val kind: String,
+    private var kind: String,
     private val iconDp: Float
 ) : View(context) {
 
@@ -1698,6 +1758,10 @@ private class RetroIconView(
                 canvas.drawCircle(cx, cy, r * 0.55f, paint)
             }
         }
+    }
+
+    fun setKind(newKind: String) {
+        if (kind != newKind) { kind = newKind; invalidate() }
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
