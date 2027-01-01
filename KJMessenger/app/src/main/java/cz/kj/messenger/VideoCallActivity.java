@@ -17,8 +17,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.annotation.Nullable;
-
 import org.json.JSONObject;
 import org.webrtc.*;
 
@@ -39,14 +37,14 @@ public class VideoCallActivity extends Activity {
     private SurfaceViewRenderer remoteView, localView;
     private VideoTrack localVideo;
     private AudioTrack localAudio;
-    private CameraVideoCapturer capturer;
+    private VideoCapturer capturer;
     private String otherId, otherName, session;
     private boolean incoming, accepted, finished;
     private String incomingOffer;
     private final List<String> seen = new ArrayList<>();
     private final PeerConnection.IceServer stun = PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer();
 
-    @Override public void onCreate(@Nullable Bundle b) {
+    @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         active = true;
         otherId = getIntent().getStringExtra("other_user_id");
@@ -240,7 +238,6 @@ public class VideoCallActivity extends Activity {
         public void onAddTrack(RtpReceiver r,MediaStream[] streams){ MediaStreamTrack t=r.track(); if(t instanceof VideoTrack)((VideoTrack)t).addSink(remoteView); }
         public void onRemoveTrack(RtpReceiver r){}
         public void onTrack(RtpTransceiver t){ if(t.getReceiver().track() instanceof VideoTrack)((VideoTrack)t.getReceiver().track()).addSink(remoteView); }
-        public void onSelectedCandidatePairChanged(PeerConnection.CandidatePairChangeEvent e){}
         public void onStandardizedIceConnectionChange(PeerConnection.IceConnectionState s){}
         public void onConnectionChange(PeerConnection.PeerConnectionState s){}
     }
