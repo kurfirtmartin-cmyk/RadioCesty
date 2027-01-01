@@ -140,6 +140,32 @@ public class VideoCallActivity extends Activity {
                     MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO, init);
             if (audioTransceiver == null || videoTransceiver == null)
                 throw new Exception("Nelze vytvořit audio/video transceiver");
+
+            // QuickBlox WebRTC m105 can advertise H264 in the generic local
+            // capability list even when the receive side cannot accept it.
+            // That produces exactly: "Failed to set local video description
+            // recv parameters". Restrict the video offer to the common VP8
+            // codec, which is supported by both sides and avoids the H264
+            // receiver-parameter failure.
+            List<RtpCapabilities.CodecCapability> senderCodecs =
+                    factory.getRtpSenderCapabilities(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO).getCodecs();
+            List<RtpCapabilities.CodecCapability> receiverCodecs =
+                    factory.getRtpReceiverCapabilities(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO).getCodecs();
+            boolean receiverHasVp8 = false;
+            for (RtpCapabilities.CodecCapability codec : receiverCodecs) {
+                if ("VP8".equalsIgnoreCase(codec.name)) {
+                    receiverHasVp8 = true;
+                    break;
+                }
+            }
+            if (receiverHasVp8) {
+                List<RtpCapabilities.CodecCapability> safeCodecs = new ArrayList<>();
+                for (RtpCapabilities.CodecCapability codec : senderCodecs) {
+                    if ("VP8".equalsIgnoreCase(codec.name)) safeCodecs.add(codec);
+                }
+                if (!safeCodecs.isEmpty()) videoTransceiver.setCodecPreferences(safeCodecs);
+            }
+
             audioTransceiver.getSender().setTrack(localAudio, false);
             videoTransceiver.getSender().setTrack(localVideo, false);
 
