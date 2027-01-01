@@ -42,6 +42,8 @@ public class VideoCallActivity extends Activity {
     private boolean incoming, accepted, finished;
     private String incomingOffer;
     private final List<String> seen = new ArrayList<>();
+    private final List<IceCandidate> pendingIce = new ArrayList<>();
+    private boolean remoteDescriptionSet = false;
     private final PeerConnection.IceServer stun = PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer();
 
     @Override public void onCreate(Bundle b) {
@@ -115,6 +117,11 @@ public class VideoCallActivity extends Activity {
             egl=EglBase.create();
             remoteView.init(egl.getEglBaseContext(),null);
             localView.init(egl.getEglBaseContext(),null);
+            remoteView.setEnableHardwareScaler(true);
+            localView.setEnableHardwareScaler(true);
+            remoteView.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FIT);
+            localView.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL);
+            localView.setZOrderMediaOverlay(true);
             localView.setMirror(true);
             startMedia();
             PeerConnection.RTCConfiguration cfg=new PeerConnection.RTCConfiguration(Arrays.asList(stun));
@@ -162,7 +169,16 @@ public class VideoCallActivity extends Activity {
 
     private void setRemote(String s, SessionDescription.Type t) {
         if(s==null)return;
-        peer.setRemoteDescription(new SimpleSdp(),new SessionDescription(t,s));
+        peer.setRemoteDescription(new SdpObserver(){
+            public void onCreateSuccess(SessionDescription d){}
+            public void onSetSuccess(){
+                remoteDescriptionSet = true;
+                for(IceCandidate ice : pendingIce) peer.addIceCandidate(ice);
+                pendingIce.clear();
+            }
+            public void onCreateFailure(String s){}
+            public void onSetFailure(String s){}
+        },new SessionDescription(t,s));
     }
 
     private void send(String type,String data) {
@@ -189,7 +205,8 @@ public class VideoCallActivity extends Activity {
                         if("answer".equals(p[1])) setRemote(dec(p[3]),SessionDescription.Type.ANSWER);
                         else if("ice".equals(p[1])) {
                             JSONObject j=new JSONObject(dec(p[3]));
-                            peer.addIceCandidate(new IceCandidate(j.optString("mid"),j.optInt("index"),j.optString("candidate")));
+                            IceCandidate ice = new IceCandidate(j.optString("mid"),j.optInt("index"),j.optString("candidate"));
+                            if (remoteDescriptionSet) peer.addIceCandidate(ice); else pendingIce.add(ice);
                         } else if("end".equals(p[1])) finishCall(false);
                     }catch(Exception ignored){}
                 }
@@ -224,7 +241,12 @@ public class VideoCallActivity extends Activity {
 
     private class Observer implements PeerConnection.Observer {
         public void onSignalingChange(PeerConnection.SignalingState s){}
-        public void onIceConnectionChange(PeerConnection.IceConnectionState s){}
+        public void onIceConnectionChange(PeerConnection.IceConnectionState s){
+            runOnUiThread(() -> {
+                if(s == PeerConnection.IceConnectionState.CONNECTED || s == PeerConnection.IceConnectionState.COMPLETED)
+                    Toast.makeText(VideoCallActivity.this,"Videohovor připojen",Toast.LENGTH_SHORT).show();
+            });
+        }
         public void onIceConnectionReceivingChange(boolean b){}
         public void onIceGatheringChange(PeerConnection.IceGatheringState s){}
         public void onIceCandidate(IceCandidate c){
