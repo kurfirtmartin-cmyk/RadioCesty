@@ -151,9 +151,24 @@ class SupabaseClient(context: Context) {
                     if(code !in 200..299 || me.isBlank()){callback(false,"Nepodařilo se ověřit přihlášený účet.");return@post}
                     prefs.edit().putString("supabase_user_id",me).apply()
                     if(me==contactUserId){callback(false,"Nemůžeš přidat sám sebe.");return@post}
-                    postJson("$BASE_URL/rest/v1/contacts",
-                        JSONObject().put("user_id",me).put("contact_user_id",contactUserId),
-                        access){ok,_,e->callback(ok,if(ok)"Kontakt přidán." else e)}
+
+                    // Kontakt už může být uložený. Nezkoušej ho vložit znovu,
+                    // protože contacts má primární klíč (user_id, contact_user_id).
+                    val existingUrl="$BASE_URL/rest/v1/contacts".toHttpUrl().newBuilder()
+                        .addQueryParameter("select","contact_user_id")
+                        .addQueryParameter("user_id","eq.$me")
+                        .addQueryParameter("contact_user_id","eq.$contactUserId")
+                        .addQueryParameter("limit","1")
+                        .build()
+                    getJson(existingUrl.toString(),access){foundOk,json,_->
+                        if(foundOk && json is JSONArray && json.length()>0){
+                            main.post{callback(true,"Kontakt už je přidaný.")}
+                        }else{
+                            postJson("$BASE_URL/rest/v1/contacts",
+                                JSONObject().put("user_id",me).put("contact_user_id",contactUserId),
+                                access){ok,_,e->callback(ok,if(ok)"Kontakt přidán." else e)}
+                        }
+                    }
                 }
             }
         })
