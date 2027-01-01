@@ -655,7 +655,7 @@ class MainActivity : Activity() {
                     Toast.makeText(this@MainActivity, "Kontakt ještě není načtený.", Toast.LENGTH_SHORT).show()
                 } else {
                     val session = java.util.UUID.randomUUID().toString()
-                    val myUin = prefs.getString("supabase_uin", "") ?: uin
+                    val myUin = prefs.getString("uin", "") ?: uin
                     val otherUin = currentContactUin
                     val a = listOf(myUin, otherUin).sorted().joinToString("-")
                     val room = "ICQ-" + a + "-" + session.replace("-", "")
