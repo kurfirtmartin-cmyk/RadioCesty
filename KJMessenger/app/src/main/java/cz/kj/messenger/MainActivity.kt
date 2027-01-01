@@ -485,7 +485,7 @@ class MainActivity : Activity() {
         }
         contacts.addView(quick)
 
-        search=EditText(this).apply{
+        val search=EditText(this).apply{
             hint="Search contacts"
             setSingleLine(true)
             textSize=12f
@@ -498,7 +498,7 @@ class MainActivity : Activity() {
         }
         contacts.addView(search,LinearLayout.LayoutParams(-1,dp(36)).apply{topMargin = dp(4);bottomMargin = dp(4)})
 
-        scrollList=ScrollView(this)
+        val scrollList=ScrollView(this)
         val list=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
         scrollList.addView(list)
         contacts.addView(scrollList,LinearLayout.LayoutParams(-1,0,1f))
