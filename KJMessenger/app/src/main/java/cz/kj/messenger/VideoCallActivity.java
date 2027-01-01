@@ -141,31 +141,6 @@ public class VideoCallActivity extends Activity {
             if (audioTransceiver == null || videoTransceiver == null)
                 throw new Exception("Nelze vytvořit audio/video transceiver");
 
-            // QuickBlox WebRTC m105 can advertise H264 in the generic local
-            // capability list even when the receive side cannot accept it.
-            // That produces exactly: "Failed to set local video description
-            // recv parameters". Restrict the video offer to the common VP8
-            // codec, which is supported by both sides and avoids the H264
-            // receiver-parameter failure.
-            List<RtpCapabilities.CodecCapability> senderCodecs =
-                    factory.getRtpSenderCapabilities(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO).getCodecs();
-            List<RtpCapabilities.CodecCapability> receiverCodecs =
-                    factory.getRtpReceiverCapabilities(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO).getCodecs();
-            boolean receiverHasVp8 = false;
-            for (RtpCapabilities.CodecCapability codec : receiverCodecs) {
-                if ("VP8".equalsIgnoreCase(codec.name)) {
-                    receiverHasVp8 = true;
-                    break;
-                }
-            }
-            if (receiverHasVp8) {
-                List<RtpCapabilities.CodecCapability> safeCodecs = new ArrayList<>();
-                for (RtpCapabilities.CodecCapability codec : senderCodecs) {
-                    if ("VP8".equalsIgnoreCase(codec.name)) safeCodecs.add(codec);
-                }
-                if (!safeCodecs.isEmpty()) videoTransceiver.setCodecPreferences(safeCodecs);
-            }
-
             audioTransceiver.getSender().setTrack(localAudio, false);
             videoTransceiver.getSender().setTrack(localVideo, false);
 
@@ -182,7 +157,7 @@ public class VideoCallActivity extends Activity {
                                 public void onSetSuccess(){ send("answer",enc(d.description)); }
                                 public void onCreateFailure(String s){ showError("SDP create: "+s); }
                                 public void onSetFailure(String s){ showError("SDP set: "+s); }
-                            },d);
+                            },new SessionDescription(d.type, sanitizeVideoSdp(d.description)));
                         }
                         public void onSetSuccess(){}
                         public void onCreateFailure(String s){ showError("SDP create: "+s); }
@@ -234,6 +209,7 @@ public class VideoCallActivity extends Activity {
 
     private void setRemote(String s, SessionDescription.Type t, Runnable afterSet) {
         if(s==null || s.isEmpty()) { showError("Chybí vzdálené SDP"); return; }
+        s = sanitizeVideoSdp(s);
         peer.setRemoteDescription(new SdpObserver(){
             public void onCreateSuccess(SessionDescription d){}
             public void onSetSuccess(){
@@ -245,6 +221,113 @@ public class VideoCallActivity extends Activity {
             public void onCreateFailure(String s){ showError("Remote SDP: "+s); }
             public void onSetFailure(String s){ showError("Remote SDP set: "+s); }
         },new SessionDescription(t,s));
+    }
+
+    // QuickBlox WebRTC m105 may advertise H264 in the generated SDP even
+    // when the bundled receiver cannot accept H264. That causes:
+    // "Failed to set local video description recv parameters".
+    // Keep VP8 (and its RTX) for the video m-section on both sides.
+    private String sanitizeVideoSdp(String sdp) {
+        try {
+            String[] lines = sdp.split("\\r\\n", -1);
+            StringBuilder out = new StringBuilder();
+            boolean inVideo = false;
+            java.util.HashSet<String> keepPts = new java.util.HashSet<>();
+            java.util.HashSet<String> rtxPts = new java.util.HashSet<>();
+            for (String line : lines) {
+                if (line.startsWith("m=")) {
+                    inVideo = line.startsWith("m=video ");
+                    keepPts.clear();
+                    rtxPts.clear();
+                    if (inVideo) {
+                        String[] parts = line.split(" ");
+                        for (int i = 3; i < parts.length; i++) keepPts.add(parts[i]);
+                    }
+                    out.append(line).append("\\r\\n");
+                    continue;
+                }
+                if (!inVideo) {
+                    out.append(line).append("\\r\\n");
+                    continue;
+                }
+                if (line.startsWith("a=rtpmap:")) {
+                    int colon=line.indexOf(':');
+                    int space=line.indexOf(' ',colon+1);
+                    String pt=line.substring(colon+1,space);
+                    String codec=line.substring(space+1).toUpperCase(java.util.Locale.US);
+                    if (codec.startsWith("H264/")) {
+                        keepPts.remove(pt);
+                        continue;
+                    }
+                    if (codec.startsWith("RTX/")) {
+                        String[] kv=codec.split(" ");
+                        // handled below from fmtp; keep candidate until fmtp tells us its apt
+                    }
+                }
+                if (line.startsWith("a=fmtp:") && line.toLowerCase(java.util.Locale.US).contains("apt=")) {
+                    int colon=line.indexOf(':');
+                    int space=line.indexOf(' ',colon+1);
+                    String pt=line.substring(colon+1,space);
+                    String low=line.toLowerCase(java.util.Locale.US);
+                    int apt=low.indexOf("apt=");
+                    String aptPt=low.substring(apt+4).split("[; ]")[0];
+                    if (!keepPts.contains(aptPt)) {
+                        rtxPts.add(pt);
+                        continue;
+                    }
+                }
+                if (line.startsWith("a=rtpmap:")) {
+                    int colon=line.indexOf(':');
+                    int space=line.indexOf(' ',colon+1);
+                    String pt=line.substring(colon+1,space);
+                    if (rtxPts.contains(pt)) continue;
+                }
+                if (line.startsWith("a=fmtp:")) {
+                    int colon=line.indexOf(':');
+                    int space=line.indexOf(' ',colon+1);
+                    String pt=line.substring(colon+1,space);
+                    if (rtxPts.contains(pt)) continue;
+                }
+                if (line.startsWith("a=rtcp-fb:")) {
+                    int colon=line.indexOf(':');
+                    int space=line.indexOf(' ',colon+1);
+                    String pt=line.substring(colon+1,space);
+                    if (!keepPts.contains(pt)) continue;
+                }
+                out.append(line).append("\\r\\n");
+            }
+            // Rebuild video m-line using only VP8/RTX payloads that survived.
+            String result=out.toString();
+            String[] sec=result.split("(?=m=video )");
+            StringBuilder rebuilt=new StringBuilder();
+            for(String section:sec){
+                if(!section.startsWith("m=video ")){rebuilt.append(section);continue;}
+                String[] ls=section.split("\\r\\n",-1);
+                StringBuilder sb=new StringBuilder();
+                String m=ls[0];
+                String[] mp=m.split(" ");
+                sb.append(mp[0]).append(" ").append(mp[1]).append(" ").append(mp[2]);
+                for(int i=3;i<mp.length;i++){
+                    if(keepPts.contains(mp[i])) sb.append(" ").append(mp[i]);
+                }
+                sb.append("\\r\\n");
+                for(int i=1;i<ls.length;i++){
+                    String l=ls[i];
+                    if(l.startsWith("a=rtpmap:")||l.startsWith("a=fmtp:")||l.startsWith("a=rtcp-fb:")){
+                        int colon=l.indexOf(':'); int space=l.indexOf(' ',colon+1);
+                        if(colon>0&&space>colon){
+                            String pt=l.substring(colon+1,space);
+                            if(!keepPts.contains(pt)) continue;
+                        }
+                    }
+                    sb.append(l).append("\\r\\n");
+                }
+                rebuilt.append(sb);
+            }
+            return rebuilt.toString();
+        } catch(Exception e) {
+            return sdp;
+        }
     }
 
     private void send(String type,String data) {
