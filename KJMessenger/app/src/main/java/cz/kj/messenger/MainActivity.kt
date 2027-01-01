@@ -766,21 +766,25 @@ class MainActivity : Activity() {
             }
         }
         if (compact) {
-            // V kompaktním režimu musí mít messageColumn plnou šířku.
-            // Původně zůstalo 0dp z horizontálního režimu, takže chat byl neviditelný.
+            // Telefon: chat zabere maximum místa a profilová žlutá ikona je úplně dole.
             body.orientation = LinearLayout.VERTICAL
             messageColumn.layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
-            body.addView(profile, LinearLayout.LayoutParams(-1, dp(78)).apply { topMargin = dp(2) })
         } else {
             body.addView(profile, LinearLayout.LayoutParams(dp(78), -1).apply { leftMargin = dp(2) })
         }
-        profile.addView(retroIcon("smile", 38f).apply {
+        val profileIconSize = if (compact) 24f else 38f
+        val profileBox = if (compact) dp(34) else dp(52)
+        val profileHeight = if (compact) dp(34) else dp(58)
+        profile.addView(retroIcon("smile", profileIconSize).apply {
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(247, 235, 75)); setStroke(1, Color.rgb(170, 170, 80))
             }
-        }, LinearLayout.LayoutParams(dp(52),dp(58)).apply { bottomMargin = dp(3) })
-        profile.addView(text("✤ $contact", 9f, darkGreen, true), LinearLayout.LayoutParams(-1,dp(28)))
-        profile.addView(text("Online", 8f, green, true), LinearLayout.LayoutParams(-1,dp(18)))
+        }, LinearLayout.LayoutParams(profileBox, profileHeight).apply { bottomMargin = if (compact) 0 else dp(3) })
+        profile.addView(text("✤ $contact", if (compact) 8f else 9f, darkGreen, true), LinearLayout.LayoutParams(-1,if (compact) dp(14) else dp(28)))
+        profile.addView(text("Online", if (compact) 7f else 8f, green, true), LinearLayout.LayoutParams(-1,if (compact) dp(10) else dp(18)))
+        if (compact) {
+            body.addView(profile, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(2) })
+        }
         profile.isClickable = true
         profile.isFocusable = true
         profile.setOnClickListener { showContactInfoDialog(contact, contactUin) }
@@ -867,15 +871,20 @@ class MainActivity : Activity() {
         actions.addView(send, LinearLayout.LayoutParams(dp(64),dp(30)))
         messageColumn.addView(actions)
 
-        val smiles = android.widget.GridLayout(this).apply {
-            columnCount = 7
-            rowCount = 4
-            setPadding(dp(3), dp(2), dp(3), dp(2))
+        val smileScroll = android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            isFillViewport = false
+            setPadding(dp(2), dp(1), dp(2), dp(1))
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(218,245,205))
                 setStroke(1,Color.rgb(168,205,147))
             }
         }
+        val smiles = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        smileScroll.addView(smiles, android.widget.HorizontalScrollView.LayoutParams(-2, dp(40)))
         ClassicEmoticons.items.take(28).forEach { item ->
             val cell = FrameLayout(this).apply {
                 isClickable = true
@@ -892,15 +901,12 @@ class MainActivity : Activity() {
                 contentDescription = "Emotikon " + item.code
             }
             cell.addView(
-                ClassicEmoticonView(this@MainActivity, item.kind, 18f),
-                FrameLayout.LayoutParams(dp(27), dp(25)).apply { gravity = Gravity.CENTER }
+                ClassicEmoticonView(this@MainActivity, item.kind, 15f),
+                FrameLayout.LayoutParams(dp(22), dp(21)).apply { gravity = Gravity.CENTER }
             )
-            smiles.addView(cell, android.widget.GridLayout.LayoutParams().apply {
-                width = dp(29)
-                height = dp(27)
-            })
+            smiles.addView(cell, LinearLayout.LayoutParams(dp(30), dp(34)))
         }
-        messageColumn.addView(smiles, LinearLayout.LayoutParams(-1,dp(112)))
+        messageColumn.addView(smileScroll, LinearLayout.LayoutParams(-1,dp(42)))
 
         fun doSendMessage() {
             val msg = input.text.toString().trim()
