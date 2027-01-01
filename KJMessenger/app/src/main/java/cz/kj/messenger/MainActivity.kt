@@ -701,7 +701,7 @@ class MainActivity : Activity() {
             { input.requestFocus(); (getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showSoftInput(input, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT) },
             { showContactInfoDialog(contact, contactUin) },
             { playSound(R.raw.icq_msgsent); Toast.makeText(this, "Zvuk zprávy", Toast.LENGTH_SHORT).show() },
-            { messages.removeAllViews(); seenMessageIds.clear(); Toast.makeText(this, "Chat vyčištěn", Toast.LENGTH_SHORT).show() },
+            { messages.removeAllViews(); Toast.makeText(this, "Chat vyčištěn", Toast.LENGTH_SHORT).show() },
             { showChatSearchDialog(messages) }
         )
         listOf("document", "mail", "phone", "ring", "square", "search").forEachIndexed { index, icon ->
@@ -728,8 +728,9 @@ class MainActivity : Activity() {
                     .setMessage("Vymazat zprávy zobrazené v tomto chatu?")
                     .setNegativeButton("Zrušit", null)
                     .setPositiveButton("Vymazat") { _, _ ->
+                        // Mažeme pouze zobrazení. ID již zpracovaných zpráv ponecháváme,
+                        // aby polling po vyčištění znovu neposlal upozornění na staré zprávy.
                         messages.removeAllViews()
-                        seenMessageIds.clear()
                         Toast.makeText(this@MainActivity, "Chat vyčištěn", Toast.LENGTH_SHORT).show()
                     }
                     .show()
