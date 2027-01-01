@@ -1095,7 +1095,8 @@ class MainActivity : Activity() {
             .setMessage("Globální oznámení: " + if (enabled) "povolena" else "zakázána" +
                 "\nKontakt " + if (uin.isBlank()) "" else uin + ": " + if (muted) "ztlumen" else "zvuk zapnutý")
             .setPositiveButton(if (muted) "Zapnout pro tento kontakt" else "Vypnout pro tento kontakt") { _, _ ->
-                prefs.edit().putBoolean(muteKey(uin), !muted).apply()
+                prefs.edit().putBoolean(muteKey(uin), !muted)
+                    .putBoolean("mute_uid_" + currentContactUserId, !muted).apply()
                 Toast.makeText(this, if (muted) "Oznámení pro kontakt zapnuto." else "Oznámení pro kontakt ztlumeno.", Toast.LENGTH_SHORT).show()
             }
             .setNeutralButton("Povolit") { _, _ -> requestNotificationPermission() }
