@@ -583,7 +583,8 @@ class MainActivity : Activity() {
         backend.touchPresence()
         presenceHandler.postDelayed(object : Runnable {
             override fun run() {
-                if (prefs.getString("presence_status", "Online") != "Offline") {
+                val ps = prefs.getString("presence_status", "Online")
+                if (ps != "Offline" && ps != "Neviditelný") {
                     backend.touchPresence()
                 }
                 presenceHandler.postDelayed(this, 15000)
@@ -592,7 +593,7 @@ class MainActivity : Activity() {
     }
 
     private fun showPresenceMenu(statusView: TextView) {
-        val options = arrayOf("Online", "Away", "Offline")
+        val options = arrayOf("Online", "Pryč", "Nerušit", "Neviditelný", "Offline")
         val current = options.indexOf(prefs.getString("presence_status", "Online")).coerceAtLeast(0)
         AlertDialog.Builder(this)
             .setTitle("Můj stav")
@@ -601,8 +602,14 @@ class MainActivity : Activity() {
                 myPresenceStatus = selected
                 prefs.edit().putString("presence_status", selected).apply()
                 statusView.text = selected
-                statusView.setTextColor(if (selected == "Offline") Color.GRAY else green)
-                if (selected == "Offline") {
+                statusView.setTextColor(when (selected) {
+                    "Online" -> green
+                    "Pryč" -> Color.rgb(210, 170, 30)
+                    "Nerušit" -> Color.rgb(200, 60, 50)
+                    "Neviditelný", "Offline" -> Color.GRAY
+                    else -> green
+                })
+                if (selected == "Offline" || selected == "Neviditelný") {
                     backend.setOffline()
                 } else {
                     backend.touchPresence()
