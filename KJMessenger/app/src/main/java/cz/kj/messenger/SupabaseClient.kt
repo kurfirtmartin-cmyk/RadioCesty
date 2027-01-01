@@ -132,7 +132,7 @@ class SupabaseClient(context: Context) {
     }
 
     fun findProfileByUin(uin:String,callback:(Boolean,JSONObject?,String)->Unit){
-        val url="$BASE_URL/rest/v1/profiles".toHttpUrl().newBuilder().addQueryParameter("select","user_id,uin,nickname,last_seen").addQueryParameter("uin","eq.$uin").addQueryParameter("limit","1").build()
+        val url="$BASE_URL/rest/v1/profiles".toHttpUrl().newBuilder().addQueryParameter("select","user_id,uin,nickname,last_seen,presence_status").addQueryParameter("uin","eq.$uin").addQueryParameter("limit","1").build()
         getJson(url.toString(),currentAccess()){ok,json,error->val a=if(ok)json as? JSONArray else null;callback(ok,if(a!=null&&a.length()>0)a.getJSONObject(0)else null,if(ok&&a!=null&&a.length()==0)"UIN nebylo nalezeno." else error)}
     }
 
@@ -238,26 +238,45 @@ class SupabaseClient(context: Context) {
     // BUILD 161: optional richer ICQ presence. If the SQL migration has not been applied,
     // the request simply fails and the app continues using last_seen.
     fun setPresenceStatus(status:String, callback:((Boolean)->Unit)?=null){
-        val me=prefs.getString("supabase_user_id","")?: ""
-        if(me.isBlank()){ callback?.invoke(false); return }
-        patchJson("$BASE_URL/rest/v1/profiles?user_id=eq.$me",
-            JSONObject().put("presence_status",status)
-                .put("online_since",if(status == "Online") java.time.Instant.now().toString() else JSONObject.NULL),
-            currentAccess()){ok,_,_->callback?.invoke(ok)}
+        val access=currentAccess()
+        if(access.isBlank()){ callback?.invoke(false); return }
+        // Vždy vezmeme skutečné ID z aktuálního Supabase JWT.
+        val req=Request.Builder().url("$BASE_URL/auth/v1/user").get().headers(baseHeaders(access)).build()
+        http.newCall(req).enqueue(object:Callback{
+            override fun onFailure(c:Call,e:java.io.IOException){main.post{callback?.invoke(false)}}
+            override fun onResponse(c:Call,r:Response){
+                val t=r.body?.string().orEmpty(); val code=r.code; r.close()
+                val uid=try{JSONObject(t).optString("id")}catch(_:Exception){""}
+                if(code !in 200..299 || uid.isBlank()){main.post{callback?.invoke(false)};return}
+                prefs.edit().putString("supabase_user_id",uid).apply()
+                val payload=JSONObject()
+                    .put("presence_status",status)
+                    .put("last_seen",java.time.Instant.now().toString())
+                    .put("online_since",if(status == "Online") java.time.Instant.now().toString() else JSONObject.NULL)
+                patchJson("$BASE_URL/rest/v1/profiles?user_id=eq.$uid",payload,access){ok,_,_->callback?.invoke(ok)}
+            }
+        })
     }
 
     fun loadPresenceStatus(userId:String, callback:(String)->Unit){
         val url="$BASE_URL/rest/v1/profiles".toHttpUrl().newBuilder()
-            .addQueryParameter("select","presence_status,status_message,online_since")
+            .addQueryParameter("select","presence_status")
             .addQueryParameter("user_id","eq.$userId").addQueryParameter("limit","1").build()
         getJson(url.toString(),currentAccess()){ok,json,_->
             val a=json as? JSONArray
-            val p=if(ok && a!=null && a.length()>0) a.getJSONObject(0) else null
+            val p=if(ok && a!=null && a.length()>0)a.getJSONObject(0)else null
             callback(p?.optString("presence_status").orEmpty())
         }
     }
 
-    fun touchPresence(callback:((Boolean)->Unit)?=null){val me=prefs.getString("supabase_user_id","")?: "";if(me.isBlank()){callback?.invoke(false);return};patchJson("$BASE_URL/rest/v1/profiles?user_id=eq.$me",JSONObject().put("last_seen",java.time.Instant.now().toString()),currentAccess()){ok,_,_->callback?.invoke(ok)}}
+    fun touchPresence(callback:((Boolean)->Unit)?=null){
+        val me=prefs.getString("supabase_user_id","")?: ""
+        if(me.isBlank()){callback?.invoke(false);return}
+        // Heartbeat pouze obnovuje last_seen. Nikdy nemění presence_status.
+        patchJson("$BASE_URL/rest/v1/profiles?user_id=eq.$me",
+            JSONObject().put("last_seen",java.time.Instant.now().toString()),
+            currentAccess()){ok,_,_->callback?.invoke(ok)}
+    }
     fun setOffline(callback:((Boolean)->Unit)?=null){val me=prefs.getString("supabase_user_id","")?: "";if(me.isBlank()){callback?.invoke(false);return};patchJson("$BASE_URL/rest/v1/profiles?user_id=eq.$me",JSONObject().put("last_seen",java.time.Instant.now().minusSeconds(3600).toString()),currentAccess()){ok,_,_->callback?.invoke(ok)}}
     fun close(){http.dispatcher.executorService.shutdown()}
 
