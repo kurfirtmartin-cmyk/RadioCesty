@@ -187,7 +187,19 @@ class SupabaseClient(context: Context) {
         val url="$BASE_URL/rest/v1/messages".toHttpUrl().newBuilder().addQueryParameter("select","id,sender_id,receiver_id,body,created_at").addQueryParameter("or","($f)").addQueryParameter("order","created_at.asc").addQueryParameter("limit","200").build()
         getJson(url.toString(),currentAccess()){ok,json,e->callback(ok,if(json is JSONArray)json else JSONArray(),e)}
     }
-    fun sendMessage(otherUserId:String,bodyText:String,callback:(Boolean,String)->Unit){val me=prefs.getString("supabase_user_id","")?: "";if(me.isBlank()){callback(false,"Nejsi přihlášený.");return};postJson("$BASE_URL/rest/v1/messages",JSONObject().put("sender_id",me).put("receiver_id",otherUserId).put("body",bodyText),currentAccess()){ok,_,e->callback(ok,if(ok)"" else e)}}\n    fun deleteConversation(otherUserId:String, callback:(Boolean,String)->Unit){\n        val me=prefs.getString("supabase_user_id","")?: "";\n        if(me.isBlank()){callback(false,"Nejsi přihlášený.");return}\n        val filter="or=(and(sender_id.eq.$me,receiver_id.eq.$otherUserId),and(sender_id.eq.$otherUserId,receiver_id.eq.$me))"\n        val url="$BASE_URL/rest/v1/messages?$filter"\n        val req=Request.Builder().url(url).delete().headers(baseHeaders(currentAccess())).build()\n        http.newCall(req).enqueue(object:Callback{\n            override fun onFailure(c:Call,e:java.io.IOException){main.post{callback(false,e.message?:"Síťová chyba.")}}\n            override fun onResponse(c:Call,r:Response){val ok=r.isSuccessful; val err=r.body?.string().orEmpty(); r.close(); main.post{callback(ok,if(ok)"" else "Server smazání nepovolil: HTTP ${r.code} $err")}}\n        })\n    }
+    fun sendMessage(otherUserId:String,bodyText:String,callback:(Boolean,String)->Unit){val me=prefs.getString("supabase_user_id","")?: "";if(me.isBlank()){callback(false,"Nejsi přihlášený.");return};postJson("$BASE_URL/rest/v1/messages",JSONObject().put("sender_id",me).put("receiver_id",otherUserId).put("body",bodyText),currentAccess()){ok,_,e->callback(ok,if(ok)"" else e)}}
+
+    fun deleteConversation(otherUserId:String, callback:(Boolean,String)->Unit){
+        val me=prefs.getString("supabase_user_id","")?: "";
+        if(me.isBlank()){callback(false,"Nejsi přihlášený.");return}
+        val filter="or=(and(sender_id.eq.$me,receiver_id.eq.$otherUserId),and(sender_id.eq.$otherUserId,receiver_id.eq.$me))"
+        val url="$BASE_URL/rest/v1/messages?$filter"
+        val req=Request.Builder().url(url).delete().headers(baseHeaders(currentAccess())).build()
+        http.newCall(req).enqueue(object:Callback{
+            override fun onFailure(c:Call,e:java.io.IOException){main.post{callback(false,e.message?:"Síťová chyba.")}}
+            override fun onResponse(c:Call,r:Response){val ok=r.isSuccessful; val err=r.body?.string().orEmpty(); r.close(); main.post{callback(ok,if(ok)"" else "Server smazání nepovolil: HTTP ${r.code} $err")}}
+        })
+    }
     // BUILD 161: optional richer ICQ presence. If the SQL migration has not been applied,
     // the request simply fails and the app continues using last_seen.
     fun setPresenceStatus(status:String, callback:((Boolean)->Unit)?=null){
