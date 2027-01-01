@@ -53,6 +53,7 @@ class MainActivity : Activity() {
     private val seenMessageIds = mutableSetOf<String>()
     private var notificationId = 7000
     private val notificationChannelId = "icq_messages_v3"
+    private var myPresenceStatus = "Online"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -456,10 +457,23 @@ class MainActivity : Activity() {
         me.addView(retroIcon("smile", 21f), LinearLayout.LayoutParams(dp(29),dp(31)))
         me.addView(text(name,13f,darkGreen,true), LinearLayout.LayoutParams(0,dp(31),1f))
         me.addView(text("UIN: $uin",8f,darkGreen,true), LinearLayout.LayoutParams(-2,dp(31)))
-        me.addView(text("Online",8f,green,true), LinearLayout.LayoutParams(-2,dp(31)).apply {
+        myPresenceStatus = prefs.getString("presence_status", "Online").orEmpty().ifBlank { "Online" }
+        val myStatusView = text(myPresenceStatus,8f, if (myPresenceStatus == "Offline") Color.GRAY else green,true).apply {
+            gravity = Gravity.CENTER
+            isClickable = true
+            setPadding(dp(3), 0, dp(1), 0)
+            contentDescription = "Změnit stav"
+        }
+        myStatusView.setOnClickListener { showPresenceMenu(myStatusView) }
+        me.addView(myStatusView, LinearLayout.LayoutParams(-2,dp(31)).apply {
             leftMargin = dp(5)
         })
-        me.addView(text("▾",11f,darkGreen,true),LinearLayout.LayoutParams(dp(17),dp(31)))
+        val statusArrow = text("▾",11f,darkGreen,true).apply {
+            gravity = Gravity.CENTER
+            isClickable = true
+            setOnClickListener { showPresenceMenu(myStatusView) }
+        }
+        me.addView(statusArrow,LinearLayout.LayoutParams(dp(17),dp(31)))
 
         // Ikony jsou přímo v hlavičce vedle avatara, takže nezabírají další řádek.
         val addContactButton = retroIconButton("add",16f) { showAddContactDialog() }
@@ -569,10 +583,35 @@ class MainActivity : Activity() {
         backend.touchPresence()
         presenceHandler.postDelayed(object : Runnable {
             override fun run() {
-                backend.touchPresence()
+                if (prefs.getString("presence_status", "Online") != "Offline") {
+                    backend.touchPresence()
+                }
                 presenceHandler.postDelayed(this, 15000)
             }
         }, 15000)
+    }
+
+    private fun showPresenceMenu(statusView: TextView) {
+        val options = arrayOf("Online", "Away", "Offline")
+        val current = options.indexOf(prefs.getString("presence_status", "Online")).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle("Můj stav")
+            .setSingleChoiceItems(options, current) { dialog, which ->
+                val selected = options[which]
+                myPresenceStatus = selected
+                prefs.edit().putString("presence_status", selected).apply()
+                statusView.text = selected
+                statusView.setTextColor(if (selected == "Offline") Color.GRAY else green)
+                if (selected == "Offline") {
+                    backend.setOffline()
+                } else {
+                    backend.touchPresence()
+                }
+                Toast.makeText(this, "Stav: $selected", Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+            }
+            .setNegativeButton("Zrušit", null)
+            .show()
     }
 
     private fun retroIcon(value: String, size: Float = 20f): View =
