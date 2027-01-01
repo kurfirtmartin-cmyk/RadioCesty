@@ -190,16 +190,51 @@ class SupabaseClient(context: Context) {
     fun sendMessage(otherUserId:String,bodyText:String,callback:(Boolean,String)->Unit){val me=prefs.getString("supabase_user_id","")?: "";if(me.isBlank()){callback(false,"Nejsi přihlášený.");return};postJson("$BASE_URL/rest/v1/messages",JSONObject().put("sender_id",me).put("receiver_id",otherUserId).put("body",bodyText),currentAccess()){ok,_,e->callback(ok,if(ok)"" else e)}}
 
     fun deleteConversation(otherUserId:String, callback:(Boolean,String)->Unit){
-        val me=prefs.getString("supabase_user_id","")?: "";
+        val me=prefs.getString("supabase_user_id","") ?: ""
         if(me.isBlank()){callback(false,"Nejsi přihlášený.");return}
-        val filter="or=(and(sender_id.eq.$me,receiver_id.eq.$otherUserId),and(sender_id.eq.$otherUserId,receiver_id.eq.$me))"
-        val url="$BASE_URL/rest/v1/messages?$filter"
-        val req=Request.Builder().url(url).delete().headers(baseHeaders(currentAccess())).build()
+        if(otherUserId.isBlank()){callback(false,"Kontakt není platný.");return}
+
+        // BUILD 164: mazání přes SECURITY DEFINER RPC.
+        // Tím obejdeme problém, kdy RLS dovolí DELETE, ale PostgREST stále
+        // nevidí všechny řádky kvůli SELECT/DELETE policy kombinaci.
+        val url="$BASE_URL/rest/v1/rpc/delete_conversation"
+        val body=JSONObject().put("p_other_user_id",otherUserId)
+        val req=Request.Builder()
+            .url(url)
+            .post(body.toString().toRequestBody("application/json".toMediaType()))
+            .headers(baseHeaders(currentAccess()))
+            .addHeader("Prefer","return=representation")
+            .build()
+
         http.newCall(req).enqueue(object:Callback{
-            override fun onFailure(c:Call,e:java.io.IOException){main.post{callback(false,e.message?:"Síťová chyba.")}}
-            override fun onResponse(c:Call,r:Response){val ok=r.isSuccessful; val err=r.body?.string().orEmpty(); r.close(); main.post{callback(ok,if(ok)"" else "Server smazání nepovolil: HTTP ${r.code} $err")}}
+            override fun onFailure(c:Call,e:java.io.IOException){
+                main.post{callback(false,e.message?:"Síťová chyba.")}
+            }
+            override fun onResponse(c:Call,r:Response){
+                val t=r.body?.string().orEmpty()
+                val code=r.code
+                r.close()
+                if(code==401 && prefs.getString("supabase_refresh_token","").orEmpty().isNotBlank()){
+                    refreshAccessToken { ok,newAccess,error ->
+                        if(ok && newAccess.isNotBlank()){
+                            deleteConversation(otherUserId,callback)
+                        }else{
+                            callback(false,error.ifBlank{"Relace vypršela. Přihlas se prosím znovu."})
+                        }
+                    }
+                    return
+                }
+                val success=code in 200..299
+                val error=if(success) "" else {
+                    try {
+                        JSONObject(t).optString("message").ifBlank { "Server vrátil chybu $code." }
+                    } catch(_:Exception) { "Server vrátil chybu $code." }
+                }
+                main.post{callback(success,error)}
+            }
         })
     }
+
     // BUILD 161: optional richer ICQ presence. If the SQL migration has not been applied,
     // the request simply fails and the app continues using last_seen.
     fun setPresenceStatus(status:String, callback:((Boolean)->Unit)?=null){
