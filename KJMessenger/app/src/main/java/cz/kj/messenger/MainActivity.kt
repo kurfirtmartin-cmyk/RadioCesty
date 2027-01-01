@@ -655,7 +655,7 @@ class MainActivity : Activity() {
                     Toast.makeText(this@MainActivity, "Kontakt ještě není načtený.", Toast.LENGTH_SHORT).show()
                 } else {
                     val session = java.util.UUID.randomUUID().toString()
-                    val myUin = prefs.getString("uin", "") ?: uin
+                    val myUin = prefs.getString("uin", "").orEmpty()
                     val otherUin = currentContactUin
                     val a = listOf(myUin, otherUin).sorted().joinToString("-")
                     val room = "ICQ-" + a + "-" + session.replace("-", "")
@@ -668,7 +668,7 @@ class MainActivity : Activity() {
                                 startActivity(Intent(this@MainActivity, VideoCallActivity::class.java).apply {
                                     putExtra("room", room)
                                     putExtra("other_name", currentContactName)
-                                    putExtra("my_name", name)
+                                    putExtra("my_name", prefs.getString("name", "ICQ User").orEmpty())
                                 })
                             }
                         }
