@@ -626,7 +626,14 @@ class MainActivity : Activity() {
         networkStatus?.gravity = Gravity.CENTER
         frame.addView(networkStatus, LinearLayout.LayoutParams(-1,dp(18)))
         presenceHandler.removeCallbacksAndMessages(null)
-        backend.touchPresence()
+        val initialPresence = prefs.getString("presence_status", "Online").orEmpty()
+        if (initialPresence == "Offline" || initialPresence == "Neviditelný") {
+            backend.setOffline()
+            backend.setPresenceStatus(initialPresence)
+        } else {
+            backend.setPresenceStatus(initialPresence)
+            if (initialPresence == "Online" || initialPresence == "Pryč" || initialPresence == "Nerušit") backend.touchPresence()
+        }
         presenceHandler.postDelayed(object : Runnable {
             override fun run() {
                 val ps = prefs.getString("presence_status", "Online")
