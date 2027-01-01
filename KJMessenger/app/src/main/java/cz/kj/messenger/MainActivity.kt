@@ -842,28 +842,29 @@ class MainActivity : Activity() {
         input = EditText(this).apply {
             hint = "Write a message..."
             setSingleLine(true)
-            textSize = 14f
+            textSize = 16f
             setTextColor(Color.rgb(25, 25, 25))
             setHintTextColor(Color.rgb(125, 125, 125))
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEND
             isFocusable = true
             isFocusableInTouchMode = true
             isEnabled = true
-            setPadding(dp(7), 0, dp(7), 0)
+            setPadding(dp(10), 0, dp(10), 0)
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.WHITE); setStroke(1, Color.rgb(155, 194, 132))
             }
         }
-        messageColumn.addView(input, LinearLayout.LayoutParams(-1,dp(52)).apply { topMargin = dp(3) })
+        messageColumn.addView(input, LinearLayout.LayoutParams(-1,dp(46)).apply { topMargin = dp(3) })
 
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         actions.addView(retroIconButton("text", 18f) { input.append(" ") }, LinearLayout.LayoutParams(dp(32),dp(28)))
         actions.addView(retroIconButton("smile", 18f) { input.append(" :-) ") }, LinearLayout.LayoutParams(dp(32),dp(28)))
         actions.addView(retroIconButton("ring", 18f) { playSound(R.raw.icq_msgsent) }, LinearLayout.LayoutParams(dp(32),dp(28)))
         actions.addView(retroIconButton("dot", 18f) { showChatMenuDialog() }, LinearLayout.LayoutParams(dp(32),dp(28)))
-        val send = button("Send").apply { textSize = 12f; setPadding(dp(7), 0, dp(7), 0) }
+        val send = button("Send").apply { textSize = 13f; setPadding(dp(5), 0, dp(5), 0) }
         actions.addView(View(this), LinearLayout.LayoutParams(0,dp(28),1f))
-        actions.addView(send, LinearLayout.LayoutParams(dp(60),dp(28)))
+        actions.addView(send, LinearLayout.LayoutParams(dp(64),dp(30)))
         messageColumn.addView(actions)
 
         val smiles = android.widget.GridLayout(this).apply {
@@ -875,7 +876,7 @@ class MainActivity : Activity() {
                 setStroke(1,Color.rgb(168,205,147))
             }
         }
-        ClassicEmoticons.items.forEach { item ->
+        ClassicEmoticons.items.take(28).forEach { item ->
             val cell = FrameLayout(this).apply {
                 isClickable = true
                 isFocusable = true
@@ -891,36 +892,44 @@ class MainActivity : Activity() {
                 contentDescription = "Emotikon " + item.code
             }
             cell.addView(
-                ClassicEmoticonView(this@MainActivity, item.kind, 25f),
-                FrameLayout.LayoutParams(dp(36), dp(34)).apply { gravity = Gravity.CENTER }
+                ClassicEmoticonView(this@MainActivity, item.kind, 18f),
+                FrameLayout.LayoutParams(dp(27), dp(25)).apply { gravity = Gravity.CENTER }
             )
             smiles.addView(cell, android.widget.GridLayout.LayoutParams().apply {
-                width = dp(40)
-                height = dp(36)
+                width = dp(29)
+                height = dp(27)
             })
         }
-        messageColumn.addView(smiles, LinearLayout.LayoutParams(-1,dp(148)))
+        messageColumn.addView(smiles, LinearLayout.LayoutParams(-1,dp(112)))
 
-        send.setOnClickListener {
+        fun doSendMessage() {
             val msg = input.text.toString().trim()
-            if (msg.isNotEmpty()) {
-                if (currentContactUserId.isBlank()) {
-                    Toast.makeText(this, "Kontakt ještě není načtený.", Toast.LENGTH_SHORT).show()
-                    return@setOnClickListener
-                }
-                send.isEnabled = false
-                backend.sendMessage(currentContactUserId, msg) { ok, error ->
-                    send.isEnabled = true
-                    if (ok) {
-                        bubble(messages, "Ty", msg, true)
-                        input.text.clear()
-                        beep()
-                        scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
-                    } else {
-                        Toast.makeText(this, error, Toast.LENGTH_LONG).show()
-                    }
+            if (msg.isEmpty() || !send.isEnabled) return
+            if (currentContactUserId.isBlank()) {
+                Toast.makeText(this, "Kontakt ještě není načtený.", Toast.LENGTH_SHORT).show()
+                return
+            }
+            send.isEnabled = false
+            backend.sendMessage(currentContactUserId, msg) { ok, error ->
+                send.isEnabled = true
+                if (ok) {
+                    bubble(messages, "Ty", msg, true)
+                    input.text.clear()
+                    beep()
+                    scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
+                } else {
+                    Toast.makeText(this, error, Toast.LENGTH_LONG).show()
                 }
             }
+        }
+        send.setOnClickListener { doSendMessage() }
+        input.setOnEditorActionListener { _, actionId, event ->
+            val enter = event?.keyCode == android.view.KeyEvent.KEYCODE_ENTER &&
+                event.action == android.view.KeyEvent.ACTION_DOWN
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEND || enter) {
+                doSendMessage()
+                true
+            } else false
         }
     }
 
@@ -1164,7 +1173,7 @@ class MainActivity : Activity() {
                     .filter { it >= 0 }
                     .minOrNull() ?: msg.length
                 if (next > pos) {
-                    line.addView(text(msg.substring(pos, next), 14f, Color.DKGRAY))
+                    line.addView(text(msg.substring(pos, next), 16f, Color.DKGRAY))
                     pos = next
                 } else {
                     pos++
