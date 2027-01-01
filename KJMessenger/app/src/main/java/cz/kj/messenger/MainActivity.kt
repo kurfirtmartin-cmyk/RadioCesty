@@ -715,6 +715,28 @@ class MainActivity : Activity() {
         toolbar.addView(collapse, LinearLayout.LayoutParams(dp(30),dp(32)))
         chat.addView(toolbar)
 
+        // Malý textový odkaz pro rychlé vyčištění právě otevřeného chatu.
+        val clearChat = text("clear chat", 8f, Color.GRAY, false).apply {
+            gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
+            setPadding(0, 0, dp(5), 0)
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Vymazat chat"
+            setOnClickListener {
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Vymazat chat")
+                    .setMessage("Vymazat zprávy zobrazené v tomto chatu?")
+                    .setNegativeButton("Zrušit", null)
+                    .setPositiveButton("Vymazat") { _, _ ->
+                        messages.removeAllViews()
+                        seenMessageIds.clear()
+                        Toast.makeText(this@MainActivity, "Chat vyčištěn", Toast.LENGTH_SHORT).show()
+                    }
+                    .show()
+            }
+        }
+        chat.addView(clearChat, LinearLayout.LayoutParams(-1, dp(16)))
+
         val body = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         chat.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
 
