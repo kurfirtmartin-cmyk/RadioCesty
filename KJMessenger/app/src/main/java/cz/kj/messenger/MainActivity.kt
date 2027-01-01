@@ -884,7 +884,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        smileScroll.addView(smiles, android.widget.HorizontalScrollView.LayoutParams(-2, dp(40)))
+        smileScroll.addView(smiles, FrameLayout.LayoutParams(-2, dp(40)))
         ClassicEmoticons.items.forEach { item ->
             val cell = FrameLayout(this).apply {
                 isClickable = true
