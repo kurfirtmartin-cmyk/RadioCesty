@@ -18,7 +18,7 @@ import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
-class MessageNotificationService : Service() {
+class MessageNotificationService : Service() {\n\n    // BUILD 161: notification preferences are read from the service SharedPreferences.
 
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var backend: SupabaseClient
