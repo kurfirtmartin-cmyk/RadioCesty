@@ -149,7 +149,9 @@ class MessageNotificationService : Service() {
                                 seen.add(id)
                             } else if (seen.add(id)) {
                                 saveSeen()
-                                if (!getSharedPreferences("kj_messenger", Context.MODE_PRIVATE).getBoolean("app_foreground", false)) {
+                                val contactUin = contact.optString("uin", "")
+                                val muted = prefs.getBoolean("mute_" + contactUin, false)
+                                if (!muted && !prefs.getBoolean("app_foreground", false)) {
                                     showMessageNotification(name, m.optString("body"))
                                 }
                             }
@@ -249,7 +251,8 @@ class MessageNotificationService : Service() {
 
         saveSeen()
         val name = prefs.getString("name_for_$senderId", "")?.takeIf { it.isNotBlank() } ?: "ICQ"
-        if (!prefs.getBoolean("app_foreground", false)) {
+        val muted = prefs.getBoolean("mute_uid_" + senderId, false)
+        if (!muted && !prefs.getBoolean("app_foreground", false)) {
             showMessageNotification(name, record.optString("body"))
         }
     }
