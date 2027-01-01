@@ -170,7 +170,7 @@ public class VideoCallActivity extends Activity {
     private void send(String type,String data) {
         try {
             String body="ICQ_CALL|"+type+"|"+session+"|"+data;
-            backend.sendMessage(otherId,body,(ok,e)->{});
+            backend.sendMessage(otherId,body,(ok,e)-> kotlin.Unit.INSTANCE);
         } catch(Exception ignored){}
     }
 
@@ -195,6 +195,7 @@ public class VideoCallActivity extends Activity {
                         } else if("end".equals(p[1])) finishCall(false);
                     }catch(Exception ignored){}
                 }
+            return kotlin.Unit.INSTANCE;
             });
             poll();
         },700);
