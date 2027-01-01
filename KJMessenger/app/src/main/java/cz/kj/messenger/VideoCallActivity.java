@@ -172,7 +172,7 @@ public class VideoCallActivity extends Activity {
                             public void onSetSuccess(){ send("offer",enc(d.description)); }
                             public void onCreateFailure(String s){ showError("SDP create: "+s); }
                             public void onSetFailure(String s){ showError("SDP set: "+s); }
-                        },d);
+                        },new SessionDescription(d.type, sanitizeVideoSdp(d.description)));
                     }
                     public void onSetSuccess(){}
                     public void onCreateFailure(String s){ showError("SDP create: "+s); }
@@ -243,11 +243,11 @@ public class VideoCallActivity extends Activity {
                         String[] parts = line.split(" ");
                         for (int i = 3; i < parts.length; i++) keepPts.add(parts[i]);
                     }
-                    out.append(line).append("\\r\\n");
+                    out.append(line).append("\r\n");
                     continue;
                 }
                 if (!inVideo) {
-                    out.append(line).append("\\r\\n");
+                    out.append(line).append("\r\n");
                     continue;
                 }
                 if (line.startsWith("a=rtpmap:")) {
@@ -294,7 +294,7 @@ public class VideoCallActivity extends Activity {
                     String pt=line.substring(colon+1,space);
                     if (!keepPts.contains(pt)) continue;
                 }
-                out.append(line).append("\\r\\n");
+                out.append(line).append("\r\n");
             }
             // Rebuild video m-line using only VP8/RTX payloads that survived.
             String result=out.toString();
@@ -302,7 +302,7 @@ public class VideoCallActivity extends Activity {
             StringBuilder rebuilt=new StringBuilder();
             for(String section:sec){
                 if(!section.startsWith("m=video ")){rebuilt.append(section);continue;}
-                String[] ls=section.split("\\r\\n",-1);
+                String[] ls=section.split("\r\n",-1);
                 StringBuilder sb=new StringBuilder();
                 String m=ls[0];
                 String[] mp=m.split(" ");
@@ -310,7 +310,7 @@ public class VideoCallActivity extends Activity {
                 for(int i=3;i<mp.length;i++){
                     if(keepPts.contains(mp[i])) sb.append(" ").append(mp[i]);
                 }
-                sb.append("\\r\\n");
+                sb.append("\r\n");
                 for(int i=1;i<ls.length;i++){
                     String l=ls[i];
                     if(l.startsWith("a=rtpmap:")||l.startsWith("a=fmtp:")||l.startsWith("a=rtcp-fb:")){
@@ -320,7 +320,7 @@ public class VideoCallActivity extends Activity {
                             if(!keepPts.contains(pt)) continue;
                         }
                     }
-                    sb.append(l).append("\\r\\n");
+                    sb.append(l).append("\r\n");
                 }
                 rebuilt.append(sb);
             }
