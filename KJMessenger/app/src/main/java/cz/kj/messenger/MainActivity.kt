@@ -751,13 +751,14 @@ class MainActivity : Activity() {
                 val uid = profile.optString("user_id")
                 if (uid.isBlank()) return@findProfileByUin
                 backend.loadPresenceStatus(uid) { serverStatus ->
-                    val fallbackOnline = try {
-                        java.time.Instant.parse(profile.optString("last_seen")).isAfter(java.time.Instant.now().minusSeconds(120))
-                    } catch (_: Exception) { false }
-                    val effective = when (serverStatus) {
-                        "Online", "Pryč", "Nerušit" -> serverStatus
+                    // BUILD 165: status on the server is authoritative.
+                    // last_seen may only indicate activity, never replace a real status.
+                    val effective = when (serverStatus.trim()) {
+                        "Online" -> "Online"
+                        "Pryč" -> "Pryč"
+                        "Nerušit" -> "Nerušit"
                         "Neviditelný", "Offline" -> "Offline"
-                        else -> if (fallbackOnline) "Online" else "Offline"
+                        else -> "Offline"
                     }
                     runOnUiThread {
                         contactStatusViews[uin]?.apply {
