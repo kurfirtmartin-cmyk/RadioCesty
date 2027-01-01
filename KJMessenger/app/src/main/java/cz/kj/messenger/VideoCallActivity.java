@@ -128,10 +128,11 @@ public class VideoCallActivity extends Activity {
             peer=factory.createPeerConnection(cfg,new Observer());
             if(peer==null) throw new Exception("Nelze vytvořit WebRTC spojení");
 
-            peer.addTransceiver(localAudio,
-                    new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.SEND_RECV));
-            peer.addTransceiver(localVideo,
-                    new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.SEND_RECV));
+            // Use the standard Unified Plan addTrack flow. WebRTC creates one
+            // send/receive media section for each local track; this avoids the
+            // duplicate/mismatched m-lines that caused negotiation failures.
+            peer.addTrack(localAudio, Arrays.asList("ICQ"));
+            peer.addTrack(localVideo, Arrays.asList("ICQ"));
 
             if(incoming) {
                 // IMPORTANT: createAnswer is legal only after the remote OFFER has
