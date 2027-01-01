@@ -654,11 +654,25 @@ class MainActivity : Activity() {
                 if (currentContactUserId.isBlank()) {
                     Toast.makeText(this@MainActivity, "Kontakt ještě není načtený.", Toast.LENGTH_SHORT).show()
                 } else {
-                    startActivity(Intent(this@MainActivity, VideoCallActivity::class.java).apply {
-                        putExtra("other_user_id", currentContactUserId)
-                        putExtra("other_name", currentContactName)
-                        putExtra("session", java.util.UUID.randomUUID().toString())
-                    })
+                    val session = java.util.UUID.randomUUID().toString()
+                    val myUin = prefs.getString("supabase_uin", "") ?: uin
+                    val otherUin = currentContactUin
+                    val a = listOf(myUin, otherUin).sorted().joinToString("-")
+                    val room = "ICQ-" + a + "-" + session.replace("-", "")
+                    val body = "ICQ_CALL|jitsi|" + session + "|" + room
+                    backend.sendMessage(currentContactUserId, body) { ok, _ ->
+                        runOnUiThread {
+                            if (!ok) {
+                                Toast.makeText(this@MainActivity, "Pozvánku k videohovoru se nepodařilo odeslat.", Toast.LENGTH_LONG).show()
+                            } else {
+                                startActivity(Intent(this@MainActivity, VideoCallActivity::class.java).apply {
+                                    putExtra("room", room)
+                                    putExtra("other_name", currentContactName)
+                                    putExtra("my_name", name)
+                                })
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1285,16 +1299,22 @@ class MainActivity : Activity() {
                         seenMessageIds.add(id)
                         val mine = m.optString("sender_id") == myId
                         val body = m.optString("body")
-                        if (!mine && body.startsWith("ICQ_CALL|offer|")) {
+                        if (!mine && body.startsWith("ICQ_CALL|jitsi|")) {
                             val parts = body.split("|", limit = 4)
                             if (parts.size == 4 && !VideoCallActivity.active) {
-                                startActivity(Intent(this@MainActivity, VideoCallActivity::class.java).apply {
-                                    putExtra("other_user_id", m.optString("sender_id"))
-                                    putExtra("other_name", contact)
-                                    putExtra("session", parts[2])
-                                    putExtra("incoming", true)
-                                    putExtra("offer", parts[3])
-                                })
+                                val room = parts[3]
+                                AlertDialog.Builder(this@MainActivity)
+                                    .setTitle("Příchozí videohovor")
+                                    .setMessage(contact + " ti volá.")
+                                    .setPositiveButton("Přijmout") { _, _ ->
+                                        startActivity(Intent(this@MainActivity, VideoCallActivity::class.java).apply {
+                                            putExtra("room", room)
+                                            putExtra("other_name", contact)
+                                            putExtra("my_name", name)
+                                        })
+                                    }
+                                    .setNegativeButton("Odmítnout", null)
+                                    .show()
                             }
                             continue
                         }
