@@ -1310,7 +1310,7 @@ class MainActivity : Activity() {
                                         startActivity(Intent(this@MainActivity, VideoCallActivity::class.java).apply {
                                             putExtra("room", room)
                                             putExtra("other_name", contact)
-                                            putExtra("my_name", name)
+                                            putExtra("my_name", prefs.getString("name", "ICQ User").orEmpty())
                                         })
                                     }
                                     .setNegativeButton("Odmítnout", null)
