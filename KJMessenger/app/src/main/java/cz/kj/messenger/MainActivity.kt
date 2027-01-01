@@ -157,6 +157,62 @@ class MainActivity : Activity() {
     private fun muteKey(uin: String) = "mute_$uin"
     private fun isFavorite(uin: String) = prefs.getBoolean(favoriteKey(uin), false)
     private fun isMuted(uin: String) = prefs.getBoolean(muteKey(uin), false)
+    private fun avatarKey(uin: String) = "contact_avatar_$uin"
+
+    private fun contactAvatarKind(uin: String): String =
+        prefs.getString(avatarKey(uin), "avatar_icq").orEmpty().ifBlank { "avatar_icq" }
+
+    private fun showAvatarPicker(uin: String, avatarView: RetroIconView) {
+        val avatars = listOf(
+            "avatar_icq" to "Klasická ICQ květina",
+            "avatar_boy" to "Retro kluk",
+            "avatar_girl" to "Retro holka",
+            "avatar_devil" to "Čertík",
+            "avatar_alien" to "Mimozemšťan",
+            "avatar_robot" to "Robot",
+            "avatar_dog" to "Pejsek",
+            "smile" to "Žlutý smajlík"
+        )
+        val current = contactAvatarKind(uin)
+        var selected = avatars.indexOfFirst { it.first == current }.coerceAtLeast(0)
+
+        val list = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), dp(6), dp(8), dp(4))
+        }
+        val scroll = ScrollView(this).apply { addView(list) }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Vyber ICQ avatar")
+            .setView(scroll)
+            .setNegativeButton("Zrušit", null)
+            .create()
+
+        avatars.forEachIndexed { index, pair ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(8), dp(5), dp(8), dp(5))
+                isClickable = true
+                isFocusable = true
+            }
+            val icon = retroIcon(pair.first, 34f)
+            val label = text(pair.second, 15f, darkGreen, index == selected)
+            val check = text(if (index == selected) "✓" else "", 18f, green, true).apply {
+                gravity = Gravity.CENTER
+            }
+            row.addView(icon, LinearLayout.LayoutParams(dp(54), dp(54)))
+            row.addView(label, LinearLayout.LayoutParams(0, dp(54), 1f))
+            row.addView(check, LinearLayout.LayoutParams(dp(34), dp(54)))
+            row.setOnClickListener {
+                selected = index
+                prefs.edit().putString(avatarKey(uin), pair.first).apply()
+                avatarView.setKind(pair.first)
+                dialog.dismiss()
+            }
+            list.addView(row, LinearLayout.LayoutParams(-1, dp(60)))
+        }
+        dialog.show()
+    }
 
     private fun text(value: String, size: Float, color: Int = Color.DKGRAY, bold: Boolean = false): TextView =
         TextView(this).apply {
@@ -963,11 +1019,17 @@ class MainActivity : Activity() {
         val profileIconSize = if (compact) 24f else 38f
         val profileBox = if (compact) dp(34) else dp(52)
         val profileHeight = if (compact) dp(34) else dp(58)
-        profile.addView(retroIcon("smile", profileIconSize).apply {
+        val profileAvatar = retroIcon(contactAvatarKind(contactUin), profileIconSize).apply {
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(247, 235, 75)); setStroke(1, Color.rgb(170, 170, 80))
+                setColor(Color.rgb(247, 251, 244))
+                setStroke(1, Color.rgb(170, 190, 160))
             }
-        }, LinearLayout.LayoutParams(profileBox, profileHeight).apply { bottomMargin = if (compact) 0 else dp(3) })
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Změnit avatar kontaktu $contact"
+            setOnClickListener { showAvatarPicker(contactUin, this) }
+        }
+        profile.addView(profileAvatar, LinearLayout.LayoutParams(profileBox, profileHeight).apply { bottomMargin = if (compact) 0 else dp(3) })
         profile.addView(text("✤ $contact", if (compact) 8f else 9f, darkGreen, true), LinearLayout.LayoutParams(-1,if (compact) dp(14) else dp(28)))
         profile.addView(text("Online", if (compact) 7f else 8f, green, true), LinearLayout.LayoutParams(-1,if (compact) dp(10) else dp(18)))
         if (compact) {
@@ -1577,6 +1639,111 @@ private class RetroIconView(
                 paint.color = Color.BLACK
                 paint.strokeWidth = d(3.0f)
                 canvas.drawCircle(cx, cy, r * 0.43f, paint)
+            }
+            "avatar_icq" -> {
+                // Retro ICQ profilový avatar: zelená květina v malém rámečku.
+                val petal = r * 0.43f
+                val orbit = r * 0.58f
+                for (i in 0 until 8) {
+                    val a = Math.toRadians((i * 45 - 90).toDouble())
+                    val px = cx + kotlin.math.cos(a).toFloat() * orbit
+                    val py = cy + kotlin.math.sin(a).toFloat() * orbit
+                    paint.style = Paint.Style.FILL
+                    paint.color = Color.rgb(55, 190, 55)
+                    canvas.drawCircle(px, py, petal, paint)
+                    paint.style = Paint.Style.STROKE
+                    paint.color = Color.rgb(20, 85, 25)
+                    paint.strokeWidth = d(1.7f)
+                    canvas.drawCircle(px, py, petal, paint)
+                }
+                paint.style = Paint.Style.FILL
+                paint.color = Color.rgb(255, 232, 20)
+                canvas.drawCircle(cx, cy, r * 0.38f, paint)
+            }
+            "avatar_boy", "avatar_girl" -> {
+                // Jednoduché pixel-artové retro portréty ve stylu starých ICQ avatarů.
+                paint.style = Paint.Style.FILL
+                paint.color = Color.rgb(244, 202, 166)
+                canvas.drawCircle(cx, cy + r * 0.08f, r * 0.78f, paint)
+                paint.color = if (kind == "avatar_boy") Color.rgb(75, 65, 50) else Color.rgb(145, 55, 80)
+                canvas.drawCircle(cx, cy - r * 0.38f, r * 0.72f, paint)
+                if (kind == "avatar_girl") {
+                    canvas.drawCircle(cx - r * 0.58f, cy + r * 0.05f, r * 0.28f, paint)
+                    canvas.drawCircle(cx + r * 0.58f, cy + r * 0.05f, r * 0.28f, paint)
+                }
+                paint.color = Color.DKGRAY
+                canvas.drawCircle(cx - r * 0.28f, cy - r * 0.02f, r * 0.08f, paint)
+                canvas.drawCircle(cx + r * 0.28f, cy - r * 0.02f, r * 0.08f, paint)
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = d(1.5f)
+                canvas.drawArc(RectF(cx - r * 0.30f, cy + r * 0.05f, cx + r * 0.30f, cy + r * 0.38f), 15f, 150f, false, paint)
+            }
+            "avatar_devil" -> {
+                paint.style = Paint.Style.FILL
+                paint.color = Color.rgb(210, 45, 45)
+                canvas.drawCircle(cx, cy, r * 0.86f, paint)
+                val horns = android.graphics.Path()
+                horns.moveTo(cx - r * 0.62f, cy - r * 0.38f)
+                horns.lineTo(cx - r * 0.98f, cy - r * 1.02f)
+                horns.lineTo(cx - r * 0.18f, cy - r * 0.62f)
+                horns.close()
+                canvas.drawPath(horns, paint)
+                val horns2 = android.graphics.Path()
+                horns2.moveTo(cx + r * 0.62f, cy - r * 0.38f)
+                horns2.lineTo(cx + r * 0.98f, cy - r * 1.02f)
+                horns2.lineTo(cx + r * 0.18f, cy - r * 0.62f)
+                horns2.close()
+                canvas.drawPath(horns2, paint)
+                paint.color = Color.WHITE
+                canvas.drawCircle(cx - r * 0.28f, cy - r * 0.08f, r * 0.10f, paint)
+                canvas.drawCircle(cx + r * 0.28f, cy - r * 0.08f, r * 0.10f, paint)
+                paint.color = Color.BLACK
+                canvas.drawCircle(cx - r * 0.28f, cy - r * 0.08f, r * 0.045f, paint)
+                canvas.drawCircle(cx + r * 0.28f, cy - r * 0.08f, r * 0.045f, paint)
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = d(2f)
+                canvas.drawArc(RectF(cx-r*0.42f,cy+r*0.02f,cx+r*0.42f,cy+r*0.58f),20f,140f,false,paint)
+            }
+            "avatar_alien" -> {
+                paint.style = Paint.Style.FILL
+                paint.color = Color.rgb(105, 190, 105)
+                canvas.drawOval(RectF(cx-r*0.78f,cy-r*0.95f,cx+r*0.78f,cy+r*0.88f),paint)
+                paint.color = Color.BLACK
+                canvas.drawOval(RectF(cx-r*0.42f,cy-r*0.28f,cx-r*0.05f,cy+r*0.12f),paint)
+                canvas.drawOval(RectF(cx+r*0.05f,cy-r*0.28f,cx+r*0.42f,cy+r*0.12f),paint)
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = d(1.6f)
+                canvas.drawArc(RectF(cx-r*0.32f,cy+r*0.10f,cx+r*0.32f,cy+r*0.52f),20f,140f,false,paint)
+            }
+            "avatar_robot" -> {
+                paint.style = Paint.Style.FILL
+                paint.color = Color.rgb(150, 165, 170)
+                canvas.drawRoundRect(RectF(cx-r*0.80f,cy-r*0.72f,cx+r*0.80f,cy+r*0.72f),d(4f),d(4f),paint)
+                paint.color = Color.rgb(45, 55, 60)
+                canvas.drawCircle(cx-r*0.28f,cy-r*0.12f,r*0.13f,paint)
+                canvas.drawCircle(cx+r*0.28f,cy-r*0.12f,r*0.13f,paint)
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = d(2f)
+                canvas.drawLine(cx-r*0.34f,cy+r*0.32f,cx+r*0.34f,cy+r*0.32f,paint)
+                canvas.drawLine(cx,cy-r*0.72f,cx,cy-r*1.02f,paint)
+                paint.style = Paint.Style.FILL
+                paint.color = Color.rgb(220,65,65)
+                canvas.drawCircle(cx,cy-r*1.08f,r*0.10f,paint)
+            }
+            "avatar_dog" -> {
+                paint.style = Paint.Style.FILL
+                paint.color = Color.rgb(178, 125, 70)
+                canvas.drawCircle(cx,cy,r*0.78f,paint)
+                canvas.drawOval(RectF(cx-r*1.02f,cy-r*0.65f,cx-r*0.40f,cy+r*0.50f),paint)
+                canvas.drawOval(RectF(cx+r*0.40f,cy-r*0.65f,cx+r*1.02f,cy+r*0.50f),paint)
+                paint.color = Color.DKGRAY
+                canvas.drawCircle(cx-r*0.28f,cy-r*0.08f,r*0.09f,paint)
+                canvas.drawCircle(cx+r*0.28f,cy-r*0.08f,r*0.09f,paint)
+                paint.color = Color.BLACK
+                canvas.drawCircle(cx,cy+r*0.22f,r*0.14f,paint)
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = d(1.5f)
+                canvas.drawArc(RectF(cx-r*0.28f,cy+r*0.18f,cx+r*0.28f,cy+r*0.52f),20f,140f,false,paint)
             }
             "smile", "smile2", "sad" -> {
                 paint.style = Paint.Style.FILL
