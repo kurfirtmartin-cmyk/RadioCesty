@@ -172,7 +172,7 @@ public class VideoCallActivity extends Activity {
                             public void onSetSuccess(){ send("offer",enc(d.description)); }
                             public void onCreateFailure(String s){ showError("SDP create: "+s); }
                             public void onSetFailure(String s){ showError("SDP set: "+s); }
-                        },new SessionDescription(d.type, sanitizeVideoSdp(d.description)));
+                        },d);
                     }
                     public void onSetSuccess(){}
                     public void onCreateFailure(String s){ showError("SDP create: "+s); }
