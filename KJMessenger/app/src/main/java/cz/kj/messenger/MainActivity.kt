@@ -461,37 +461,18 @@ class MainActivity : Activity() {
         me.addView(text("▾",14f,darkGreen,true),LinearLayout.LayoutParams(dp(22),dp(43)))
         contacts.addView(me)
 
+        // Jediná záložka: Kontakty. „Main“ byl prázdný a zbytečně zabíral místo.
         val mainTabs=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
-        lateinit var search: EditText
-        lateinit var scrollList: ScrollView
-        lateinit var mainTab: TextView
-        lateinit var contactsTab: TextView
-        fun selectMainTab(mainSelected: Boolean) {
-            mainTab.setTextColor(if (mainSelected) darkGreen else Color.GRAY)
-            contactsTab.setTextColor(if (mainSelected) Color.GRAY else darkGreen)
-            mainTab.background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(if (mainSelected) Color.rgb(225,246,216) else Color.rgb(245,249,243))
+        val contactsTab=text("Contacts",12f,darkGreen,true).apply {
+            gravity=Gravity.CENTER
+            isClickable=true
+            isFocusable=true
+            background=android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.rgb(225,246,216))
                 setStroke(1,Color.rgb(190,211,179))
             }
-            contactsTab.background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(if (!mainSelected) Color.rgb(225,246,216) else Color.rgb(245,249,243))
-                setStroke(1,Color.rgb(190,211,179))
-            }
-            search.visibility = if (mainSelected) View.GONE else View.VISIBLE
-            scrollList.visibility = if (mainSelected) View.GONE else View.VISIBLE
         }
-        mainTab=text("Main",12f,darkGreen,true).apply {
-            gravity=Gravity.CENTER
-            isClickable=true; isFocusable=true
-            setOnClickListener { selectMainTab(true) }
-        }
-        contactsTab=text("Contacts",12f,Color.GRAY,false).apply {
-            gravity=Gravity.CENTER
-            isClickable=true; isFocusable=true
-            setOnClickListener { selectMainTab(false) }
-        }
-        mainTabs.addView(mainTab,LinearLayout.LayoutParams(0,dp(29),1f))
-        mainTabs.addView(contactsTab,LinearLayout.LayoutParams(0,dp(29),1f))
+        mainTabs.addView(contactsTab,LinearLayout.LayoutParams(-1,dp(29)))
         contacts.addView(mainTabs)
 
         val quick=LinearLayout(this).apply{
@@ -529,13 +510,11 @@ class MainActivity : Activity() {
             }
         }
         contacts.addView(search,LinearLayout.LayoutParams(-1,dp(36)).apply{topMargin = dp(4);bottomMargin = dp(4)})
-        search.visibility = View.GONE
 
         scrollList=ScrollView(this)
         val list=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
         scrollList.addView(list)
         contacts.addView(scrollList,LinearLayout.LayoutParams(-1,0,1f))
-        scrollList.visibility = View.GONE
 
         val group=LinearLayout(this).apply{
             orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL
