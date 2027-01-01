@@ -452,38 +452,25 @@ class MainActivity : Activity() {
                 intArrayOf(Color.rgb(235, 250, 226), Color.rgb(213, 239, 201))
             ).apply { setStroke(1, Color.rgb(180, 214, 162)) }
         }
-        // Všechno v jednom řádku: smajlík | jméno | UIN | Online | šipka.
-        me.addView(retroIcon("smile", 23f), LinearLayout.LayoutParams(dp(31),dp(31)))
-        me.addView(text(name,14f,darkGreen,true), LinearLayout.LayoutParams(0,dp(31),1f))
-        me.addView(text("UIN: $uin",9f,darkGreen,true), LinearLayout.LayoutParams(-2,dp(31)))
-        me.addView(text("Online",9f,green,true), LinearLayout.LayoutParams(-2,dp(31)).apply {
-            leftMargin = dp(8)
+        // Všechno v jednom řádku: avatar | jméno | UIN | Online | šipka | funkční ikony.
+        me.addView(retroIcon("smile", 21f), LinearLayout.LayoutParams(dp(29),dp(31)))
+        me.addView(text(name,13f,darkGreen,true), LinearLayout.LayoutParams(0,dp(31),1f))
+        me.addView(text("UIN: $uin",8f,darkGreen,true), LinearLayout.LayoutParams(-2,dp(31)))
+        me.addView(text("Online",8f,green,true), LinearLayout.LayoutParams(-2,dp(31)).apply {
+            leftMargin = dp(5)
         })
-        me.addView(text("▾",12f,darkGreen,true),LinearLayout.LayoutParams(dp(22),dp(31)))
-        contacts.addView(me)
+        me.addView(text("▾",11f,darkGreen,true),LinearLayout.LayoutParams(dp(17),dp(31)))
 
-        val quick=LinearLayout(this).apply{
-            orientation=LinearLayout.HORIZONTAL
-            gravity=Gravity.CENTER
-            background=android.graphics.drawable.GradientDrawable().apply{
-                setColor(Color.rgb(238,247,233)); setStroke(1,Color.rgb(196,214,187))
-            }
-        }
-        val addContactButton = retroIconButton("add",19f) { showAddContactDialog() }
-        val favoritesButton = retroIconButton("heart",19f) {
-            showFavoritesDialog()
-        }
-        val alertsButton = retroIconButton("star",19f) {
-            showNotificationSettingsDialog()
-        }
-        val folderButton = retroIconButton("folder",19f) {
-            showGroupsDialog()
-        }
-        val settingsButton = retroIconButton("settings",19f) { showSettingsDialog(name, uin) }
+        // Ikony jsou přímo v hlavičce vedle avatara, takže nezabírají další řádek.
+        val addContactButton = retroIconButton("add",16f) { showAddContactDialog() }
+        val favoritesButton = retroIconButton("heart",16f) { showFavoritesDialog() }
+        val alertsButton = retroIconButton("star",16f) { showNotificationSettingsDialog() }
+        val folderButton = retroIconButton("folder",16f) { showGroupsDialog() }
+        val settingsButton = retroIconButton("settings",16f) { showSettingsDialog(name, uin) }
         listOf(addContactButton, favoritesButton, alertsButton, folderButton, settingsButton).forEach {
-            quick.addView(it, LinearLayout.LayoutParams(0,dp(35),1f))
+            me.addView(it, LinearLayout.LayoutParams(dp(23),dp(31)))
         }
-        contacts.addView(quick)
+        contacts.addView(me)
 
         val search=EditText(this).apply{
             hint="Search contacts"
