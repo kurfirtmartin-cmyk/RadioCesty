@@ -32,7 +32,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 class MainActivity : Activity() {
-    // ICQ 6-style automatic chat polling + notification sounds
+    // ICQ classic-style presence, contacts, notifications and chat polling
 
     private lateinit var prefs: SharedPreferences
     private lateinit var root: LinearLayout
@@ -136,6 +136,25 @@ class MainActivity : Activity() {
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
+
+    private fun presenceColor(status: String): Int = when (status) {
+        "Online" -> green
+        "Pryč" -> Color.rgb(215, 175, 30)
+        "Nerušit" -> Color.rgb(205, 55, 55)
+        "Neviditelný", "Offline" -> Color.GRAY
+        else -> green
+    }
+    private fun presenceFlower(status: String): String = when (status) {
+        "Online" -> "flower_online"
+        "Pryč" -> "flower_away"
+        "Nerušit" -> "flower_dnd"
+        "Neviditelný", "Offline" -> "flower_offline"
+        else -> "flower_online"
+    }
+    private fun favoriteKey(uin: String) = "favorite_$uin"
+    private fun muteKey(uin: String) = "mute_$uin"
+    private fun isFavorite(uin: String) = prefs.getBoolean(favoriteKey(uin), false)
+    private fun isMuted(uin: String) = prefs.getBoolean(muteKey(uin), false)
 
     private fun text(value: String, size: Float, color: Int = Color.DKGRAY, bold: Boolean = false): TextView =
         TextView(this).apply {
@@ -454,7 +473,7 @@ class MainActivity : Activity() {
             ).apply { setStroke(1, Color.rgb(180, 214, 162)) }
         }
         // Všechno v jednom řádku: avatar | jméno | UIN | Online | šipka | funkční ikony.
-        me.addView(retroIcon("smile", 21f), LinearLayout.LayoutParams(dp(29),dp(31)))
+        me.addView(retroIcon(presenceFlower(myPresenceStatus), 19f), LinearLayout.LayoutParams(dp(29),dp(31)))
         me.addView(text(name,13f,darkGreen,true), LinearLayout.LayoutParams(0,dp(31),1f))
         me.addView(text("UIN: $uin",8f,darkGreen,true), LinearLayout.LayoutParams(-2,dp(31)))
         myPresenceStatus = prefs.getString("presence_status", "Online").orEmpty().ifBlank { "Online" }
@@ -527,18 +546,36 @@ class MainActivity : Activity() {
             if (items.isEmpty()) {
                 list.addView(text("Zatím nemáš žádné kontakty.\nPoužij + a zadej UIN.", 11f, Color.GRAY).apply { setPadding(dp(6), dp(10), dp(6), dp(10)) })
             } else {
-                items.forEach { item ->
+                val sortedItems = items.sortedWith(compareByDescending<JSONObject> {
+                    try { java.time.Instant.parse(it.optString("last_seen")).isAfter(java.time.Instant.now().minusSeconds(120)) } catch (_: Exception) { false }
+                }.thenByDescending { isFavorite(it.optLong("uin").toString()) }
+                    .thenBy { it.optString("nickname").lowercase(Locale.getDefault()) })
+
+                val onlineItems = sortedItems.filter {
+                    try { java.time.Instant.parse(it.optString("last_seen")).isAfter(java.time.Instant.now().minusSeconds(120)) } catch (_: Exception) { false }
+                }
+                val offlineItems = sortedItems.filterNot { onlineItems.contains(it) }
+
+                list.addView(text("🟢 Online (" + onlineItems.size + ")", 10f, darkGreen, true).apply {
+                    setPadding(dp(6), dp(6), dp(6), dp(3))
+                })
+                onlineItems.forEach { item ->
                     val contactName = item.optString("nickname")
                     val contactUin = item.optLong("uin").toString()
-                    val lastSeen = item.optString("last_seen")
-                    val online = try {
-                        java.time.Instant.parse(lastSeen).isAfter(java.time.Instant.now().minusSeconds(120))
-                    } catch (_: Exception) { false }
-                    addContactClassic(list, contactName, contactUin, if (online) "Online" else "Offline", online) {
-                        renderChat(chat, contactName, contactUin)
-                    }
+                    addContactClassic(list, contactName, contactUin, "Online", true) { renderChat(chat, contactName, contactUin) }
                 }
-                renderChat(chat, items.first().optString("nickname"), items.first().optLong("uin").toString())
+                list.addView(text("⚪ Offline (" + offlineItems.size + ")", 10f, Color.GRAY, true).apply {
+                    setPadding(dp(6), dp(7), dp(6), dp(3))
+                })
+                offlineItems.forEach { item ->
+                    val contactName = item.optString("nickname")
+                    val contactUin = item.optLong("uin").toString()
+                    addContactClassic(list, contactName, contactUin, "Offline", false) { renderChat(chat, contactName, contactUin) }
+                }
+                if (sortedItems.isNotEmpty()) {
+                    val first = sortedItems.first()
+                    renderChat(chat, first.optString("nickname"), first.optLong("uin").toString())
+                }
             }
         }
 
@@ -602,13 +639,7 @@ class MainActivity : Activity() {
                 myPresenceStatus = selected
                 prefs.edit().putString("presence_status", selected).apply()
                 statusView.text = selected
-                statusView.setTextColor(when (selected) {
-                    "Online" -> green
-                    "Pryč" -> Color.rgb(210, 170, 30)
-                    "Nerušit" -> Color.rgb(200, 60, 50)
-                    "Neviditelný", "Offline" -> Color.GRAY
-                    else -> green
-                })
+                statusView.setTextColor(presenceColor(selected))
                 if (selected == "Offline" || selected == "Neviditelný") {
                     backend.setOffline()
                 } else {
@@ -650,7 +681,7 @@ class MainActivity : Activity() {
             isFocusable = true
             setOnClickListener { click() }
         }
-        row.addView(retroIcon("flower", 16f), LinearLayout.LayoutParams(dp(25),dp(42)))
+        row.addView(retroIcon(presenceFlower(status), 16f), LinearLayout.LayoutParams(dp(25),dp(42)))
         row.addView(retroIcon("smile", 25f), LinearLayout.LayoutParams(dp(32),dp(42)))
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
         col.addView(text(name, 14f, Color.rgb(30, 30, 30), true))
@@ -675,6 +706,8 @@ class MainActivity : Activity() {
         currentMessages = null
         lateinit var input: EditText
         lateinit var messages: LinearLayout
+
+        var displayCleared = false
 
         val head = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -761,7 +794,7 @@ class MainActivity : Activity() {
             { input.requestFocus(); (getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showSoftInput(input, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT) },
             { showContactInfoDialog(contact, contactUin) },
             { playSound(R.raw.icq_msgsent); Toast.makeText(this, "Zvuk zprávy", Toast.LENGTH_SHORT).show() },
-            { messages.removeAllViews(); Toast.makeText(this, "Chat vyčištěn", Toast.LENGTH_SHORT).show() },
+            { displayCleared = true; messages.removeAllViews(); Toast.makeText(this, "Chat vyčištěn – staré zprávy se znovu nenačtou", Toast.LENGTH_SHORT).show() },
             { showChatSearchDialog(messages) }
         )
         listOf("document", "mail", "phone", "ring", "square", "search").forEachIndexed { index, icon ->
@@ -790,8 +823,9 @@ class MainActivity : Activity() {
                     .setPositiveButton("Vymazat") { _, _ ->
                         // Mažeme pouze zobrazení. ID již zpracovaných zpráv ponecháváme,
                         // aby polling po vyčištění znovu neposlal upozornění na staré zprávy.
+                        displayCleared = true
                         messages.removeAllViews()
-                        Toast.makeText(this@MainActivity, "Chat vyčištěn", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@MainActivity, "Chat vyčištěn – staré zprávy se znovu nenačtou", Toast.LENGTH_SHORT).show()
                     }
                     .show()
             }
@@ -867,14 +901,16 @@ class MainActivity : Activity() {
                     networkStatus?.text = msg
                     return@loadMessages
                 }
-                messages.removeAllViews()
+                if (!displayCleared) messages.removeAllViews()
                 val myId = prefs.getString("supabase_user_id", "") ?: ""
                 for (i in 0 until arr.length()) {
                     val m = arr.getJSONObject(i)
                     val id = m.optString("id")
                     if (id.isNotBlank()) seenMessageIds.add(id)
-                    val mine = m.optString("sender_id") == myId
-                    bubble(messages, if (mine) "Ty" else contact, m.optString("body"), mine, m.optString("created_at"))
+                    if (!displayCleared) {
+                        val mine = m.optString("sender_id") == myId
+                        bubble(messages, if (mine) "Ty" else contact, m.optString("body"), mine, m.optString("created_at"))
+                    }
                 }
                 scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
                 startMessagePolling(messages, scroll, contact, chatToken)
@@ -1052,16 +1088,17 @@ class MainActivity : Activity() {
     }
 
     private fun showNotificationSettingsDialog() {
-        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val enabled = Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val uin = currentContactUin
+        val muted = isMuted(uin)
         AlertDialog.Builder(this).setTitle("Oznámení ICQ")
-            .setMessage(if (enabled) "Oznámení jsou povolena." else "Oznámení nejsou povolena.")
-            .setPositiveButton("Povolit") { _, _ -> requestNotificationPermission() }
-            .setNeutralButton("Nastavení telefonu") { _, _ ->
-                startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                    putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
-                })
+            .setMessage("Globální oznámení: " + if (enabled) "povolena" else "zakázána" +
+                "\nKontakt " + if (uin.isBlank()) "" else uin + ": " + if (muted) "ztlumen" else "zvuk zapnutý")
+            .setPositiveButton(if (muted) "Zapnout pro tento kontakt" else "Vypnout pro tento kontakt") { _, _ ->
+                prefs.edit().putBoolean(muteKey(uin), !muted).apply()
+                Toast.makeText(this, if (muted) "Oznámení pro kontakt zapnuto." else "Oznámení pro kontakt ztlumeno.", Toast.LENGTH_SHORT).show()
             }
+            .setNeutralButton("Povolit") { _, _ -> requestNotificationPermission() }
             .setNegativeButton("Zavřít", null).show()
     }
 
@@ -1109,7 +1146,12 @@ class MainActivity : Activity() {
             .setItems(arrayOf("Informace o kontaktu", "Přidat do oblíbených", "Vymazat chat", "Nastavení", "Odhlásit se")) { _, which ->
                 when (which) {
                     0 -> showContactInfoDialog(currentContactName, currentContactUin)
-                    1 -> Toast.makeText(this, "Kontakt přidán do oblíbených.", Toast.LENGTH_SHORT).show()
+                    1 -> {
+                        val u = currentContactUin
+                        val now = !isFavorite(u)
+                        prefs.edit().putBoolean(favoriteKey(u), now).apply()
+                        Toast.makeText(this, if (now) "★ Kontakt přidán do oblíbených." else "Kontakt odebrán z oblíbených.", Toast.LENGTH_SHORT).show()
+                    }
                     2 -> currentMessages?.removeAllViews()
                     3 -> showSettingsDialog(prefs.getString("name", "ICQ User") ?: "ICQ User", prefs.getString("uin", "") ?: "")
                     4 -> {
@@ -1403,8 +1445,13 @@ private class RetroIconView(
         paint.strokeWidth = d(1.5f)
 
         when (kind) {
-            "flower" -> {
-                // Legacy ICQ flower: 8 petals, 7 green + 1 red, yellow center, black outline.
+            "flower", "flower_online", "flower_away", "flower_dnd", "flower_offline" -> {
+                val statusColor = when (kind) {
+                    "flower_away" -> Color.rgb(225, 180, 35)
+                    "flower_dnd" -> Color.rgb(215, 55, 55)
+                    "flower_offline" -> Color.GRAY
+                    else -> Color.rgb(55, 195, 50)
+                }
                 val petalR = r * 0.48f
                 val orbit = r * 0.63f
                 for (i in 0 until 8) {
@@ -1412,7 +1459,7 @@ private class RetroIconView(
                     val px = cx + kotlin.math.cos(a).toFloat() * orbit
                     val py = cy + kotlin.math.sin(a).toFloat() * orbit
                     paint.style = Paint.Style.FILL
-                    paint.color = if (i == 6) Color.rgb(245, 30, 45) else Color.rgb(55, 195, 50)
+                    paint.color = statusColor
                     canvas.drawCircle(px, py, petalR, paint)
                     paint.style = Paint.Style.STROKE
                     paint.color = Color.BLACK
