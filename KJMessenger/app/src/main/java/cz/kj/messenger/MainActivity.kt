@@ -24,6 +24,9 @@ import android.view.Gravity
 import android.view.View
 import android.widget.*
 import java.util.Locale
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import kotlin.random.Random
 import org.json.JSONArray
 import org.json.JSONObject
@@ -836,7 +839,7 @@ class MainActivity : Activity() {
                     val id = m.optString("id")
                     if (id.isNotBlank()) seenMessageIds.add(id)
                     val mine = m.optString("sender_id") == myId
-                    bubble(messages, if (mine) "Ty" else contact, m.optString("body"), mine)
+                    bubble(messages, if (mine) "Ty" else contact, m.optString("body"), mine, m.optString("created_at"))
                 }
                 scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
                 startMessagePolling(messages, scroll, contact, chatToken)
@@ -919,7 +922,7 @@ class MainActivity : Activity() {
             backend.sendMessage(currentContactUserId, msg) { ok, error ->
                 send.isEnabled = true
                 if (ok) {
-                    bubble(messages, "Ty", msg, true)
+                    bubble(messages, "Ty", msg, true, Instant.now().toString())
                     input.text.clear()
                     beep()
                     scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
@@ -1142,21 +1145,48 @@ class MainActivity : Activity() {
         parent.addView(line())
     }
 
-    private fun bubble(parent: LinearLayout, who: String, msg: String, mine: Boolean) {
+    private fun bubble(parent: LinearLayout, who: String, msg: String, mine: Boolean, createdAt: String = "") {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = if (mine) Gravity.END else Gravity.START
-            setPadding(dp(4), dp(3), dp(4), dp(3))
+            setPadding(dp(4), dp(3), dp(4), dp(1))
         }
         val bubbleBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(8), dp(14), dp(8))
+            setPadding(dp(14), dp(8), dp(14), dp(3))
             setBackgroundColor(if (mine) Color.rgb(215, 242, 197) else Color.WHITE)
         }
         bubbleBox.addView(text(who, 11f, darkGreen, true), LinearLayout.LayoutParams(-2,dp(18)))
         addClassicMessageContent(bubbleBox, msg)
+
+        val stamp = formatMessageTime(createdAt)
+        if (stamp.isNotBlank()) {
+            val time = text(stamp, 9f, Color.GRAY, false)
+            time.gravity = if (mine) Gravity.END else Gravity.START
+            time.setPadding(0, dp(2), 0, dp(1))
+            bubbleBox.addView(time, LinearLayout.LayoutParams(-1, dp(15)))
+        }
+
         row.addView(bubbleBox, LinearLayout.LayoutParams(-2, -2))
         parent.addView(row)
+    }
+
+    private fun formatMessageTime(createdAt: String): String {
+        if (createdAt.isBlank()) return ""
+        return try {
+            DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault())
+                .withZone(ZoneId.systemDefault())
+                .format(Instant.parse(createdAt))
+        } catch (_: Exception) {
+            // Some backends can return fractional seconds without a trailing Z.
+            try {
+                DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault())
+                    .withZone(ZoneId.systemDefault())
+                    .format(Instant.parse(createdAt.substringBefore(".") + "Z"))
+            } catch (_: Exception) {
+                ""
+            }
+        }
     }
 
     private fun addClassicMessageContent(parent: LinearLayout, msg: String) {
