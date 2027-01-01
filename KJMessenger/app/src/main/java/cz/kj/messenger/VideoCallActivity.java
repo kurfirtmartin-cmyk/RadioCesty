@@ -128,18 +128,17 @@ public class VideoCallActivity extends Activity {
             cfg.sdpSemantics=PeerConnection.SdpSemantics.UNIFIED_PLAN;
             peer=factory.createPeerConnection(cfg,new Observer());
             if(peer==null) throw new Exception("Nelze vytvořit WebRTC spojení");
-            peer.addTrack(localAudio,Arrays.asList("ICQ"));
-            peer.addTrack(localVideo,Arrays.asList("ICQ"));
-            // Explicit receive transceivers ensure the remote audio/video m-lines are negotiated.
-            peer.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO,
+            // One transceiver per media type. Using addTrack + extra transceivers
+            // creates duplicate m-lines and can break the remote video negotiation.
+            peer.addTransceiver(localAudio,
                     new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.SEND_RECV));
-            peer.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO,
+            peer.addTransceiver(localVideo,
                     new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.SEND_RECV));
             if(incoming) {
                 setRemote(incomingOffer, SessionDescription.Type.OFFER);
                 peer.createAnswer(new SdpObserver(){
                     public void onCreateSuccess(SessionDescription d){ peer.setLocalDescription(new SimpleSdp(),d); send("answer",enc(d.description)); }
-                    public void onSetSuccess(){} public void onCreateFailure(String s){} public void onSetFailure(String s){}
+                    public void onSetSuccess(){} public void onCreateFailure(String s){ showError("SDP create: "+s); } public void onSetFailure(String s){ showError("SDP set: "+s); }
                 },new MediaConstraints());
             } else {
                 peer.createOffer(new SdpObserver(){
@@ -181,8 +180,8 @@ public class VideoCallActivity extends Activity {
                 for(IceCandidate ice : pendingIce) peer.addIceCandidate(ice);
                 pendingIce.clear();
             }
-            public void onCreateFailure(String s){}
-            public void onSetFailure(String s){}
+            public void onCreateFailure(String s){ showError("Remote SDP: "+s); }
+            public void onSetFailure(String s){ showError("Remote SDP set: "+s); }
         },new SessionDescription(t,s));
     }
 
@@ -220,6 +219,8 @@ public class VideoCallActivity extends Activity {
             poll();
         },700);
     }
+
+    private void showError(String s){ runOnUiThread(() -> Toast.makeText(VideoCallActivity.this,s,Toast.LENGTH_SHORT).show()); }
 
     private String getMyId(){ return getSharedPreferences("kj_messenger",0).getString("supabase_user_id",""); }
 
