@@ -44,6 +44,7 @@ public class VideoCallActivity extends Activity {
         }
 
         try {
+            Toast.makeText(this, "Volám… připojování videohovoru", Toast.LENGTH_SHORT).show();
             URL serverUrl = new URL("https://meet.ffmuc.net");
 
             JitsiMeetUserInfo userInfo = new JitsiMeetUserInfo();
