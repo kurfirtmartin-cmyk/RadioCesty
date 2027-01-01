@@ -537,32 +537,41 @@ class MainActivity : Activity() {
         val loading = text("Načítám kontakty…", 11f, Color.GRAY)
         list.addView(loading, LinearLayout.LayoutParams(-1,dp(36)))
         backend.loadContacts { ok, items, error ->
-            list.removeAllViews()
-            list.addView(group)
             if (!ok) {
+                list.removeAllViews()
+                list.addView(group)
                 list.addView(text(error, 11f, Color.rgb(170, 50, 40)).apply { setPadding(dp(6), dp(8), dp(6), dp(8)) })
                 return@loadContacts
             }
+            list.removeAllViews()
+            list.addView(group)
             if (items.isEmpty()) {
-                list.addView(text("Zatím nemáš žádné kontakty.\nPoužij + a zadej UIN.", 11f, Color.GRAY).apply { setPadding(dp(6), dp(10), dp(6), dp(10)) })
-            } else {
-                val sortedItems = items.sortedWith(compareByDescending<JSONObject> {
-                    try { java.time.Instant.parse(it.optString("last_seen")).isAfter(java.time.Instant.now().minusSeconds(120)) } catch (_: Exception) { false }
+                list.addView(text("Zatím nemáš žádné kontakty.\\nPoužij + a zadej UIN.", 11f, Color.GRAY).apply { setPadding(dp(6), dp(10), dp(6), dp(10)) })
+                return@loadContacts
+            }
+            enrichContactPresence(items, 0) { enriched ->
+                val sortedItems = enriched.sortedWith(compareByDescending<JSONObject> {
+                    val s = it.optString("presence_status")
+                    s == "Online" || s == "Pryč" || s == "Nerušit"
                 }.thenByDescending { isFavorite(it.optLong("uin").toString()) }
                     .thenBy { it.optString("nickname").lowercase(Locale.getDefault()) })
 
                 val onlineItems = sortedItems.filter {
-                    try { java.time.Instant.parse(it.optString("last_seen")).isAfter(java.time.Instant.now().minusSeconds(120)) } catch (_: Exception) { false }
+                    val s = it.optString("presence_status")
+                    s == "Online" || s == "Pryč" || s == "Nerušit"
                 }
                 val offlineItems = sortedItems.filterNot { onlineItems.contains(it) }
 
-                list.addView(text("🟢 Online (" + onlineItems.size + ")", 10f, darkGreen, true).apply {
+                list.addView(text("🟢 Online / aktivní (" + onlineItems.size + ")", 10f, darkGreen, true).apply {
                     setPadding(dp(6), dp(6), dp(6), dp(3))
                 })
                 onlineItems.forEach { item ->
                     val contactName = item.optString("nickname")
                     val contactUin = item.optLong("uin").toString()
-                    addContactClassic(list, contactName, contactUin, "Online", true) { renderChat(chat, contactName, contactUin) }
+                    val status = item.optString("presence_status", "Online")
+                    addContactClassic(list, contactName, contactUin, status, true) {
+                        renderChat(chat, contactName, contactUin)
+                    }
                 }
                 list.addView(text("⚪ Offline (" + offlineItems.size + ")", 10f, Color.GRAY, true).apply {
                     setPadding(dp(6), dp(7), dp(6), dp(3))
@@ -570,12 +579,12 @@ class MainActivity : Activity() {
                 offlineItems.forEach { item ->
                     val contactName = item.optString("nickname")
                     val contactUin = item.optLong("uin").toString()
-                    addContactClassic(list, contactName, contactUin, "Offline", false) { renderChat(chat, contactName, contactUin) }
+                    addContactClassic(list, contactName, contactUin, "Offline", false) {
+                        renderChat(chat, contactName, contactUin)
+                    }
                 }
-                if (sortedItems.isNotEmpty()) {
-                    val first = sortedItems.first()
-                    renderChat(chat, first.optString("nickname"), first.optLong("uin").toString())
-                }
+                val first = sortedItems.first()
+                renderChat(chat, first.optString("nickname"), first.optLong("uin").toString())
             }
         }
 
@@ -645,6 +654,7 @@ class MainActivity : Activity() {
                 } else {
                     backend.touchPresence()
                 }
+                backend.setPresenceStatus(selected)
                 Toast.makeText(this, "Stav: $selected", Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
             }
@@ -667,6 +677,32 @@ class MainActivity : Activity() {
                 setColor(Color.TRANSPARENT)
             }
         }
+
+    private fun enrichContactPresence(items: List<JSONObject>, index: Int, done: (List<JSONObject>) -> Unit) {
+        if (index >= items.size) {
+            done(items)
+            return
+        }
+        val item = items[index]
+        val uid = item.optString("user_id")
+        if (uid.isBlank()) {
+            item.put("presence_status", "Offline")
+            enrichContactPresence(items, index + 1, done)
+            return
+        }
+        backend.loadPresenceStatus(uid) { serverStatus ->
+            val fallbackOnline = try {
+                java.time.Instant.parse(item.optString("last_seen")).isAfter(java.time.Instant.now().minusSeconds(120))
+            } catch (_: Exception) { false }
+            val effective = when (serverStatus) {
+                "Online", "Pryč", "Nerušit" -> serverStatus
+                else -> if (fallbackOnline) "Online" else "Offline"
+            }
+            // Neviditelný se u ostatních záměrně tváří jako Offline.
+            item.put("presence_status", if (serverStatus == "Neviditelný") "Offline" else effective)
+            enrichContactPresence(items, index + 1, done)
+        }
+    }
 
     private fun addContactClassic(parent: LinearLayout, name: String, uin: String, status: String, online: Boolean, click: () -> Unit) {
         val row = LinearLayout(this).apply {
