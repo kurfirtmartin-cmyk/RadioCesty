@@ -2,7 +2,6 @@ package cz.kj.messenger;
 
 import android.Manifest;
 import android.app.Activity;
-import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -10,7 +9,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Base64;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -124,30 +122,57 @@ public class VideoCallActivity extends Activity {
             localView.setZOrderMediaOverlay(true);
             localView.setMirror(true);
             startMedia();
+
             PeerConnection.RTCConfiguration cfg=new PeerConnection.RTCConfiguration(Arrays.asList(stun));
             cfg.sdpSemantics=PeerConnection.SdpSemantics.UNIFIED_PLAN;
             peer=factory.createPeerConnection(cfg,new Observer());
             if(peer==null) throw new Exception("Nelze vytvořit WebRTC spojení");
-            // One transceiver per media type. Using addTrack + extra transceivers
-            // creates duplicate m-lines and can break the remote video negotiation.
+
             peer.addTransceiver(localAudio,
                     new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.SEND_RECV));
             peer.addTransceiver(localVideo,
                     new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.SEND_RECV));
+
             if(incoming) {
-                setRemote(incomingOffer, SessionDescription.Type.OFFER);
-                peer.createAnswer(new SdpObserver(){
-                    public void onCreateSuccess(SessionDescription d){ peer.setLocalDescription(new SimpleSdp(),d); send("answer",enc(d.description)); }
-                    public void onSetSuccess(){} public void onCreateFailure(String s){ showError("SDP create: "+s); } public void onSetFailure(String s){ showError("SDP set: "+s); }
-                },new MediaConstraints());
+                // IMPORTANT: createAnswer is legal only after the remote OFFER has
+                // successfully been applied. The old code called createAnswer
+                // immediately, before the async setRemoteDescription completed.
+                setRemote(incomingOffer, SessionDescription.Type.OFFER, () -> {
+                    if (finished || peer == null) return;
+                    peer.createAnswer(new SdpObserver(){
+                        public void onCreateSuccess(SessionDescription d){
+                            peer.setLocalDescription(new SdpObserver(){
+                                public void onCreateSuccess(SessionDescription ignored){}
+                                public void onSetSuccess(){ send("answer",enc(d.description)); }
+                                public void onCreateFailure(String s){ showError("SDP create: "+s); }
+                                public void onSetFailure(String s){ showError("SDP set: "+s); }
+                            },d);
+                        }
+                        public void onSetSuccess(){}
+                        public void onCreateFailure(String s){ showError("SDP create: "+s); }
+                        public void onSetFailure(String s){ showError("SDP set: "+s); }
+                    },new MediaConstraints());
+                });
             } else {
                 peer.createOffer(new SdpObserver(){
-                    public void onCreateSuccess(SessionDescription d){ peer.setLocalDescription(new SimpleSdp(),d); send("offer",enc(d.description)); }
-                    public void onSetSuccess(){} public void onCreateFailure(String s){} public void onSetFailure(String s){}
+                    public void onCreateSuccess(SessionDescription d){
+                        peer.setLocalDescription(new SdpObserver(){
+                            public void onCreateSuccess(SessionDescription ignored){}
+                            public void onSetSuccess(){ send("offer",enc(d.description)); }
+                            public void onCreateFailure(String s){ showError("SDP create: "+s); }
+                            public void onSetFailure(String s){ showError("SDP set: "+s); }
+                        },d);
+                    }
+                    public void onSetSuccess(){}
+                    public void onCreateFailure(String s){ showError("SDP create: "+s); }
+                    public void onSetFailure(String s){ showError("SDP set: "+s); }
                 },new MediaConstraints());
             }
             poll();
-        } catch(Exception e){ Toast.makeText(this,"Videohovor se nepodařilo spustit: "+e.getMessage(),Toast.LENGTH_LONG).show(); finish(); }
+        } catch(Exception e){
+            Toast.makeText(this,"Videohovor se nepodařilo spustit: "+e.getMessage(),Toast.LENGTH_LONG).show();
+            finish();
+        }
     }
 
     private void startMedia() {
@@ -171,14 +196,15 @@ public class VideoCallActivity extends Activity {
         throw new RuntimeException("Kamera nebyla nalezena");
     }
 
-    private void setRemote(String s, SessionDescription.Type t) {
-        if(s==null)return;
+    private void setRemote(String s, SessionDescription.Type t, Runnable afterSet) {
+        if(s==null || s.isEmpty()) { showError("Chybí vzdálené SDP"); return; }
         peer.setRemoteDescription(new SdpObserver(){
             public void onCreateSuccess(SessionDescription d){}
             public void onSetSuccess(){
                 remoteDescriptionSet = true;
                 for(IceCandidate ice : pendingIce) peer.addIceCandidate(ice);
                 pendingIce.clear();
+                if(afterSet != null) runOnUiThread(afterSet);
             }
             public void onCreateFailure(String s){ showError("Remote SDP: "+s); }
             public void onSetFailure(String s){ showError("Remote SDP set: "+s); }
@@ -206,7 +232,7 @@ public class VideoCallActivity extends Activity {
                         String id=m.optString("id"); if(seen.contains(id))continue; seen.add(id);
                         String body=m.optString("body"); if(!body.startsWith("ICQ_CALL|"))continue;
                         String[] p=body.split("\\|",4); if(p.length<4 || !session.equals(p[2]))continue;
-                        if("answer".equals(p[1])) setRemote(dec(p[3]),SessionDescription.Type.ANSWER);
+                        if("answer".equals(p[1])) setRemote(dec(p[3]),SessionDescription.Type.ANSWER,null);
                         else if("ice".equals(p[1])) {
                             JSONObject j=new JSONObject(dec(p[3]));
                             IceCandidate ice = new IceCandidate(j.optString("mid"),j.optInt("index"),j.optString("candidate"));
@@ -214,7 +240,7 @@ public class VideoCallActivity extends Activity {
                         } else if("end".equals(p[1])) finishCall(false);
                     }catch(Exception ignored){}
                 }
-            return kotlin.Unit.INSTANCE;
+                return kotlin.Unit.INSTANCE;
             });
             poll();
         },700);
@@ -239,11 +265,6 @@ public class VideoCallActivity extends Activity {
     @Override protected void onDestroy(){ finishCall(false); super.onDestroy(); }
 
     private int dp(int x){return (int)(x*getResources().getDisplayMetrics().density+.5f);}
-
-    private class SimpleSdp implements SdpObserver {
-        public void onCreateSuccess(SessionDescription d){} public void onSetSuccess(){}
-        public void onCreateFailure(String s){} public void onSetFailure(String s){}
-    }
 
     private class Observer implements PeerConnection.Observer {
         public void onSignalingChange(PeerConnection.SignalingState s){}
