@@ -130,6 +130,11 @@ public class VideoCallActivity extends Activity {
             if(peer==null) throw new Exception("Nelze vytvořit WebRTC spojení");
             peer.addTrack(localAudio,Arrays.asList("ICQ"));
             peer.addTrack(localVideo,Arrays.asList("ICQ"));
+            // Explicit receive transceivers ensure the remote audio/video m-lines are negotiated.
+            peer.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO,
+                    new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.SEND_RECV));
+            peer.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO,
+                    new RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.SEND_RECV));
             if(incoming) {
                 setRemote(incomingOffer, SessionDescription.Type.OFFER);
                 peer.createAnswer(new SdpObserver(){
@@ -253,13 +258,29 @@ public class VideoCallActivity extends Activity {
             try{ JSONObject j=new JSONObject().put("mid",c.sdpMid).put("index",c.sdpMLineIndex).put("candidate",c.sdp); send("ice",enc(j.toString())); }catch(Exception ignored){}
         }
         public void onIceCandidatesRemoved(IceCandidate[] c){}
-        public void onAddStream(MediaStream s){ if(s.videoTracks.size()>0)s.videoTracks.get(0).addSink(remoteView); }
+        public void onAddStream(MediaStream s){
+            if(s.videoTracks.size()>0) runOnUiThread(() -> s.videoTracks.get(0).addSink(remoteView));
+        }
         public void onRemoveStream(MediaStream s){}
         public void onDataChannel(DataChannel d){}
         public void onRenegotiationNeeded(){}
-        public void onAddTrack(RtpReceiver r,MediaStream[] streams){ MediaStreamTrack t=r.track(); if(t instanceof VideoTrack)((VideoTrack)t).addSink(remoteView); }
+        public void onAddTrack(RtpReceiver r,MediaStream[] streams){
+            MediaStreamTrack t=r.track();
+            if(t instanceof VideoTrack) runOnUiThread(() -> {
+                VideoTrack vt=(VideoTrack)t;
+                vt.setEnabled(true);
+                vt.addSink(remoteView);
+            });
+        }
         public void onRemoveTrack(RtpReceiver r){}
-        public void onTrack(RtpTransceiver t){ if(t.getReceiver().track() instanceof VideoTrack)((VideoTrack)t.getReceiver().track()).addSink(remoteView); }
+        public void onTrack(RtpTransceiver t){
+            MediaStreamTrack track=t.getReceiver().track();
+            if(track instanceof VideoTrack) runOnUiThread(() -> {
+                VideoTrack vt=(VideoTrack)track;
+                vt.setEnabled(true);
+                vt.addSink(remoteView);
+            });
+        }
         public void onStandardizedIceConnectionChange(PeerConnection.IceConnectionState s){}
         public void onConnectionChange(PeerConnection.PeerConnectionState s){}
     }
