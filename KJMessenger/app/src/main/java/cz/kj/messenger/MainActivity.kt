@@ -388,10 +388,10 @@ class MainActivity : Activity() {
                 intArrayOf(Color.rgb(170, 231, 139), Color.rgb(78, 177, 69))
             ).apply { setStroke(1, Color.rgb(58, 135, 57)) }
         }
-        title.addView(retroIcon("flower", 25f), LinearLayout.LayoutParams(dp(38),dp(42)))
-        title.addView(text("ICQ Messenger", 18f, Color.WHITE, true), LinearLayout.LayoutParams(0,dp(42), 1f))
-        val titleStatus = text("●", 13f, Color.WHITE, true)
-        val titleMin = text("—", 15f, Color.WHITE, true)
+        title.addView(retroIcon("flower", 22f), LinearLayout.LayoutParams(dp(32),dp(36)))
+        title.addView(text("ICQ Messenger", 16f, Color.WHITE, true), LinearLayout.LayoutParams(0,dp(36), 1f))
+        val titleStatus = text("●", 11f, Color.WHITE, true)
+        val titleMin = text("—", 14f, Color.WHITE, true)
         val titleClose = text("×", 17f, Color.WHITE, true)
         titleStatus.gravity = Gravity.CENTER
         titleMin.gravity = Gravity.CENTER
@@ -407,9 +407,9 @@ class MainActivity : Activity() {
             backend.signOut()
             showLogin()
         }
-        title.addView(titleStatus, LinearLayout.LayoutParams(dp(25),dp(42)))
-        title.addView(titleMin, LinearLayout.LayoutParams(dp(25),dp(42)))
-        title.addView(titleClose, LinearLayout.LayoutParams(dp(25),dp(42)))
+        title.addView(titleStatus, LinearLayout.LayoutParams(dp(22),dp(36)))
+        title.addView(titleMin, LinearLayout.LayoutParams(dp(22),dp(36)))
+        title.addView(titleClose, LinearLayout.LayoutParams(dp(22),dp(36)))
         frame.addView(title)
 
         val compact = isCompactLayout()
@@ -462,24 +462,36 @@ class MainActivity : Activity() {
         contacts.addView(me)
 
         val mainTabs=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
-        listOf("Main","Contacts").forEachIndexed{i,label->
-            val t=text(label,12f,if(i==0)darkGreen else Color.GRAY,i==0)
-            t.gravity=Gravity.CENTER
-            t.isClickable = true
-            t.isFocusable = true
-            t.background=android.graphics.drawable.GradientDrawable().apply{
-                setColor(if(i==0)Color.rgb(225,246,216) else Color.rgb(245,249,243))
+        lateinit var search: EditText
+        lateinit var scrollList: ScrollView
+        lateinit var mainTab: TextView
+        lateinit var contactsTab: TextView
+        fun selectMainTab(mainSelected: Boolean) {
+            mainTab.setTextColor(if (mainSelected) darkGreen else Color.GRAY)
+            contactsTab.setTextColor(if (mainSelected) Color.GRAY else darkGreen)
+            mainTab.background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(if (mainSelected) Color.rgb(225,246,216) else Color.rgb(245,249,243))
                 setStroke(1,Color.rgb(190,211,179))
             }
-            t.setOnClickListener {
-                if (i == 0) {
-                    Toast.makeText(this, "Hlavní panel", Toast.LENGTH_SHORT).show()
-                } else {
-                    Toast.makeText(this, "Kontakty", Toast.LENGTH_SHORT).show()
-                }
+            contactsTab.background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(if (!mainSelected) Color.rgb(225,246,216) else Color.rgb(245,249,243))
+                setStroke(1,Color.rgb(190,211,179))
             }
-            mainTabs.addView(t,LinearLayout.LayoutParams(0,dp(29),1f))
+            search.visibility = if (mainSelected) View.GONE else View.VISIBLE
+            scrollList.visibility = if (mainSelected) View.GONE else View.VISIBLE
         }
+        mainTab=text("Main",12f,darkGreen,true).apply {
+            gravity=Gravity.CENTER
+            isClickable=true; isFocusable=true
+            setOnClickListener { selectMainTab(true) }
+        }
+        contactsTab=text("Contacts",12f,Color.GRAY,false).apply {
+            gravity=Gravity.CENTER
+            isClickable=true; isFocusable=true
+            setOnClickListener { selectMainTab(false) }
+        }
+        mainTabs.addView(mainTab,LinearLayout.LayoutParams(0,dp(29),1f))
+        mainTabs.addView(contactsTab,LinearLayout.LayoutParams(0,dp(29),1f))
         contacts.addView(mainTabs)
 
         val quick=LinearLayout(this).apply{
@@ -505,7 +517,7 @@ class MainActivity : Activity() {
         }
         contacts.addView(quick)
 
-        val search=EditText(this).apply{
+        search=EditText(this).apply{
             hint="Search contacts"
             setSingleLine(true)
             textSize=12f
@@ -517,11 +529,13 @@ class MainActivity : Activity() {
             }
         }
         contacts.addView(search,LinearLayout.LayoutParams(-1,dp(36)).apply{topMargin = dp(4);bottomMargin = dp(4)})
+        search.visibility = View.GONE
 
-        val scrollList=ScrollView(this)
+        scrollList=ScrollView(this)
         val list=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
         scrollList.addView(list)
         contacts.addView(scrollList,LinearLayout.LayoutParams(-1,0,1f))
+        scrollList.visibility = View.GONE
 
         val group=LinearLayout(this).apply{
             orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL
@@ -664,41 +678,27 @@ class MainActivity : Activity() {
         val head = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(3), dp(7), dp(3))
+            setPadding(dp(6), dp(2), dp(3), dp(2))
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(115, 193, 91))
                 setStroke(1, Color.rgb(57, 132, 53))
             }
         }
-        head.addView(retroIcon("smile", 31f), LinearLayout.LayoutParams(dp(43),dp(47)))
-        val hc = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        hc.addView(text(contact, 17f, Color.WHITE, true))
-        hc.addView(text((if (onlineUins.contains(contactUin)) "Online" else "Offline") + "   •   UIN " + contactUin, 10f, Color.rgb(231, 255, 224)))
-        head.addView(hc, LinearLayout.LayoutParams(0,dp(47), 1f))
-        head.addView(text("—", 16f, Color.WHITE))
-        head.addView(text("×", 17f, Color.WHITE, true), LinearLayout.LayoutParams(dp(28),dp(47)))
-        chat.addView(head)
+        head.addView(retroIcon("smile", 25f), LinearLayout.LayoutParams(dp(35),dp(42)))
+        val hc = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val statusText = if (onlineUins.contains(contactUin)) "Online" else "Offline"
+        hc.addView(text(contact, 15f, Color.WHITE, true), LinearLayout.LayoutParams(0,dp(38),1f))
+        hc.addView(text("$statusText • UIN $contactUin", 9f, Color.rgb(231, 255, 224), false), LinearLayout.LayoutParams(-2,dp(38)))
+        head.addView(hc, LinearLayout.LayoutParams(0,dp(42),1f))
 
-        // Jediná skutečná záložka právě otevřeného chatu.
-        // Falešné Gregory/Beth/Ami záložky jsou odstraněné.
-        val tabs = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(2), dp(2), dp(2), dp(2))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(220, 244, 211))
-                setStroke(1, Color.rgb(184, 211, 170))
-            }
-        }
-        val activeTab = TextView(this).apply {
-            text = "✤ $contact   ×"
-            textSize = 10f
+        val headMin = text("—", 14f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER
-            setTextColor(darkGreen)
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(184, 231, 157))
-                setStroke(1, Color.rgb(154, 198, 139))
-                cornerRadius = 8f
-            }
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { chat.visibility = View.GONE }
+        }
+        val headClose = text("×", 17f, Color.WHITE, true).apply {
+            gravity = Gravity.CENTER
             isClickable = true
             isFocusable = true
             setOnClickListener {
@@ -707,20 +707,12 @@ class MainActivity : Activity() {
                 currentContactName = ""
                 currentContactUserId = ""
                 currentMessages = null
-                chat.removeAllViews()
-                val empty = LinearLayout(this@MainActivity).apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = Gravity.CENTER
-                    addView(retroIcon("flower", 34f), LinearLayout.LayoutParams(dp(58), dp(58)))
-                    addView(text("Vyber kontakt ze seznamu", 14f, darkGreen, true))
-                }
-                chat.addView(empty, LinearLayout.LayoutParams(-1, 0, 1f))
+                chat.visibility = View.GONE
             }
         }
-        tabs.addView(activeTab, LinearLayout.LayoutParams(-1,dp(29)).apply {
-            leftMargin = dp(2); rightMargin = dp(2)
-        })
-        chat.addView(tabs)
+        head.addView(headMin, LinearLayout.LayoutParams(dp(28),dp(42)))
+        head.addView(headClose, LinearLayout.LayoutParams(dp(28),dp(42)))
+        chat.addView(head)
 
         val toolbar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -792,19 +784,6 @@ class MainActivity : Activity() {
         profile.isFocusable = true
         profile.setOnClickListener { showContactInfoDialog(contact, contactUin) }
         profile.contentDescription = "Profil kontaktu $contact"
-
-        val notice = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(4), 0, dp(4), 0)
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(230, 245, 220)); setStroke(1, Color.rgb(187, 211, 170))
-            }
-        }
-        notice.addView(text("⚠", 13f, Color.rgb(194, 154, 15), true), LinearLayout.LayoutParams(dp(22),dp(24)))
-        notice.addView(text("You have 10 SMS left.", 8f, darkGreen, true), LinearLayout.LayoutParams(0,dp(24), 1f))
-        notice.addView(text("Click to buy", 8f, Color.rgb(40, 110, 150), true), LinearLayout.LayoutParams(dp(65),dp(24)))
-        messageColumn.addView(notice)
 
         messages = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
