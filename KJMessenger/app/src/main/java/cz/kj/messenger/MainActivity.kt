@@ -663,6 +663,8 @@ class MainActivity : Activity() {
     }
 
     private fun renderChat(chat: LinearLayout, contact: String, contactUin: String) {
+        // Otevření kontaktu musí znovu zobrazit chat i po předchozím stisknutí mínusu/křížku.
+        chat.visibility = View.VISIBLE
         val compact = isCompactLayout()
         activeChatToken++
         val chatToken = activeChatToken
