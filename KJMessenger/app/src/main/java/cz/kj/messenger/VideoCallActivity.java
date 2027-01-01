@@ -44,7 +44,7 @@ public class VideoCallActivity extends Activity {
         }
 
         try {
-            URL serverUrl = new URL("https://meet.jit.si");
+            URL serverUrl = new URL("https://meet.ffmuc.net");
 
             JitsiMeetUserInfo userInfo = new JitsiMeetUserInfo();
             if (myName != null && !myName.trim().isEmpty()) {
