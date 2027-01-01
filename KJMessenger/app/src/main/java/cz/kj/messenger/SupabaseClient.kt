@@ -118,7 +118,8 @@ class SupabaseClient(context: Context) {
                 callback(false,null,"Účet existuje, ale nemá UIN.")
                 return@getProfile
             }
-            val account=IcqAccount(uid,uin,nickname,access,prefs.getString("supabase_refresh_token","") ?: "",email)
+            val freshAccess=prefs.getString("supabase_access_token",access) ?: access
+            val account=IcqAccount(uid,uin,nickname,freshAccess,prefs.getString("supabase_refresh_token","") ?: "",email)
             saveSession(account)
             callback(true,account,"")
         }
@@ -230,10 +231,70 @@ class SupabaseClient(context: Context) {
     private fun getProfile(uid:String,access:String,callback:(Boolean,JSONObject?,String)->Unit){val url="$BASE_URL/rest/v1/profiles".toHttpUrl().newBuilder().addQueryParameter("select","user_id,uin,nickname,last_seen").addQueryParameter("user_id","eq.$uid").addQueryParameter("limit","1").build();getJson(url.toString(),access){ok,j,e->val a=j as? JSONArray;callback(ok,if(a!=null&&a.length()>0)a.getJSONObject(0)else null,e)}}
     private fun accountFrom(user:JSONObject,session:JSONObject,email:String):IcqAccount?{val id=user.optString("id");val access=session.optString("access_token");if(id.isBlank()||access.isBlank())return null;return IcqAccount(id,"",user.optJSONObject("user_metadata")?.optString("nickname","ICQ User")?:"ICQ User",access,session.optString("refresh_token"),email)}
     private fun saveSession(a:IcqAccount){prefs.edit().putString("supabase_user_id",a.userId).putString("supabase_access_token",a.accessToken).putString("supabase_refresh_token",a.refreshToken).putString("supabase_email",a.email).putString("uin",a.uin).putString("name",a.nickname).apply()}
+    private fun refreshAccessToken(callback:(Boolean,String,String)->Unit){
+        val refresh=prefs.getString("supabase_refresh_token","").orEmpty()
+        if(refresh.isBlank()){ callback(false,"","Relace vypršela a není k dispozici obnovovací token."); return }
+        authRequest("token?grant_type=refresh_token",JSONObject().put("refresh_token",refresh)){ok,json,error->
+            if(!ok){ callback(false,"",error.ifBlank{"Relace vypršela. Přihlas se prosím znovu."}); return@authRequest }
+            val user=json.optJSONObject("user")
+            val access=json.optString("access_token")
+            val newRefresh=json.optString("refresh_token",refresh)
+            if(user==null || access.isBlank()){ callback(false,"","Supabase nevrátil nový přístupový token."); return@authRequest }
+            val email=user.optString("email",prefs.getString("supabase_email","").orEmpty())
+            val account=IcqAccount(user.optString("id",prefs.getString("supabase_user_id","").orEmpty()),prefs.getString("uin","").orEmpty(),prefs.getString("name","ICQ User") ?: "ICQ User",access,newRefresh,email)
+            saveSession(account)
+            callback(true,access,"")
+        }
+    }
+
     private fun currentAccess()=prefs.getString("supabase_access_token","")?: ""
     private fun baseHeaders(access:String)=Headers.Builder().add("apikey",PUBLISHABLE_KEY).add("Authorization","Bearer $access").add("Content-Type","application/json").add("Accept","application/json").build()
     private fun authRequest(path:String,body:JSONObject,callback:(Boolean,JSONObject,String)->Unit){val req=Request.Builder().url("$BASE_URL/auth/v1/$path").post(body.toString().toRequestBody("application/json".toMediaType())).headers(Headers.Builder().add("apikey",PUBLISHABLE_KEY).add("Content-Type","application/json").add("Accept","application/json").build()).build();http.newCall(req).enqueue(object:Callback{override fun onFailure(c:Call,e:java.io.IOException) { main.post { callback(false,JSONObject(),e.message?:"Síťová chyba.") } };override fun onResponse(c:Call,r:Response){val t=r.body?.string().orEmpty();val code=r.code;r.close();val j=try{JSONObject(t)}catch(_:Exception){JSONObject()};main.post{if(code in 200..299)callback(true,j,"")else callback(false,j,j.optString("msg",j.optString("message","Server vrátil chybu $code.")))}}})}
-    private fun getJson(url:String,access:String,callback:(Boolean,Any,String)->Unit){http.newCall(Request.Builder().url(url).get().headers(baseHeaders(access)).build()).enqueue(object:Callback{override fun onFailure(c:Call,e:java.io.IOException) { main.post { callback(false,JSONArray(),e.message?:"Síťová chyba.") } };override fun onResponse(c:Call,r:Response){val t=r.body?.string().orEmpty();val code=r.code;r.close();val j:Any=try{if(t.trim().startsWith("["))JSONArray(t)else JSONObject(t)}catch(_:Exception){JSONArray()};main.post{callback(code in 200..299,j,if(code in 200..299)"" else (j as? JSONObject)?.optString("message","Server vrátil chybu $code.")?:"Server vrátil chybu $code.")}}})}
-    private fun postJson(url:String,body:JSONObject,access:String,callback:(Boolean,JSONObject,String)->Unit){http.newCall(Request.Builder().url(url).post(body.toString().toRequestBody("application/json".toMediaType())).headers(baseHeaders(access)).addHeader("Prefer","return=representation").build()).enqueue(object:Callback{override fun onFailure(c:Call,e:java.io.IOException) { main.post { callback(false,JSONObject(),e.message?:"Síťová chyba.") } };override fun onResponse(c:Call,r:Response){val t=r.body?.string().orEmpty();val code=r.code;r.close();val j=try{if(t.trim().startsWith("["))JSONObject().put("data",JSONArray(t))else JSONObject(t)}catch(_:Exception){JSONObject()};main.post{callback(code in 200..299,j,if(code in 200..299)"" else j.optString("message","Server vrátil chybu $code."))}}})}
-    private fun patchJson(url:String,body:JSONObject,access:String,callback:(Boolean,JSONObject,String)->Unit){http.newCall(Request.Builder().url(url).patch(body.toString().toRequestBody("application/json".toMediaType())).headers(baseHeaders(access)).addHeader("Prefer","return=minimal").build()).enqueue(object:Callback{override fun onFailure(c:Call,e:java.io.IOException) { main.post { callback(false,JSONObject(),e.message?:"Síťová chyba.") } };override fun onResponse(c:Call,r:Response){val code=r.code;r.close();main.post{callback(code in 200..299,JSONObject(),if(code in 200..299)"" else "Server vrátil chybu $code.")}}})}
+    private fun getJson(url:String,access:String,retry:Boolean=true,callback:(Boolean,Any,String)->Unit){
+        http.newCall(Request.Builder().url(url).get().headers(baseHeaders(access)).build()).enqueue(object:Callback{
+            override fun onFailure(c:Call,e:java.io.IOException){ main.post{callback(false,JSONArray(),e.message?:"Síťová chyba.")} }
+            override fun onResponse(c:Call,r:Response){
+                val t=r.body?.string().orEmpty(); val code=r.code; r.close()
+                if(code==401 && retry && prefs.getString("supabase_refresh_token","").orEmpty().isNotBlank()){
+                    refreshAccessToken { ok,newAccess,error ->
+                        if(ok && newAccess.isNotBlank()) getJson(url,newAccess,false,callback)
+                        else callback(false,JSONArray(),error.ifBlank{"Relace vypršela. Přihlas se prosím znovu."})
+                    }; return
+                }
+                val j:Any=try{if(t.trim().startsWith("["))JSONArray(t)else JSONObject(t)}catch(_:Exception){JSONArray()}
+                main.post{callback(code in 200..299,j,if(code in 200..299)"" else (j as? JSONObject)?.optString("message","Server vrátil chybu $code.")?:"Server vrátil chybu $code.")}
+            }
+        })
+    }
+    private fun postJson(url:String,body:JSONObject,access:String,retry:Boolean=true,callback:(Boolean,JSONObject,String)->Unit){
+        http.newCall(Request.Builder().url(url).post(body.toString().toRequestBody("application/json".toMediaType())).headers(baseHeaders(access)).addHeader("Prefer","return=representation").build()).enqueue(object:Callback{
+            override fun onFailure(c:Call,e:java.io.IOException){ main.post{callback(false,JSONObject(),e.message?:"Síťová chyba.")} }
+            override fun onResponse(c:Call,r:Response){
+                val t=r.body?.string().orEmpty(); val code=r.code; r.close()
+                if(code==401 && retry && prefs.getString("supabase_refresh_token","").orEmpty().isNotBlank()){
+                    refreshAccessToken { ok,newAccess,error ->
+                        if(ok && newAccess.isNotBlank()) postJson(url,body,newAccess,false,callback)
+                        else callback(false,JSONObject(),error.ifBlank{"Relace vypršela. Přihlas se prosím znovu."})
+                    }; return
+                }
+                val j=try{if(t.trim().startsWith("["))JSONObject().put("data",JSONArray(t))else JSONObject(t)}catch(_:Exception){JSONObject()}
+                main.post{callback(code in 200..299,j,if(code in 200..299)"" else j.optString("message","Server vrátil chybu $code."))}
+            }
+        })
+    }
+    private fun patchJson(url:String,body:JSONObject,access:String,retry:Boolean=true,callback:(Boolean,JSONObject,String)->Unit){
+        http.newCall(Request.Builder().url(url).patch(body.toString().toRequestBody("application/json".toMediaType())).headers(baseHeaders(access)).addHeader("Prefer","return=minimal").build()).enqueue(object:Callback{
+            override fun onFailure(c:Call,e:java.io.IOException){ main.post{callback(false,JSONObject(),e.message?:"Síťová chyba.")} }
+            override fun onResponse(c:Call,r:Response){
+                val code=r.code; r.close()
+                if(code==401 && retry && prefs.getString("supabase_refresh_token","").orEmpty().isNotBlank()){
+                    refreshAccessToken { ok,newAccess,error ->
+                        if(ok && newAccess.isNotBlank()) patchJson(url,body,newAccess,false,callback)
+                        else callback(false,JSONObject(),error.ifBlank{"Relace vypršela. Přihlas se prosím znovu."})
+                    }; return
+                }
+                main.post{callback(code in 200..299,JSONObject(),if(code in 200..299)"" else "Server vrátil chybu $code.")}
+            }
+        })
+    }
 }
