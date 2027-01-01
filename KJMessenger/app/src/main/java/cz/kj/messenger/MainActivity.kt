@@ -646,6 +646,24 @@ class MainActivity : Activity() {
         hc.addView(text("$statusText • UIN $contactUin", 9f, Color.rgb(231, 255, 224), false), LinearLayout.LayoutParams(-2,dp(38)))
         head.addView(hc, LinearLayout.LayoutParams(0,dp(42),1f))
 
+        val headVideo = text("📹", 15f, Color.WHITE, true).apply {
+            gravity = Gravity.CENTER
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                if (currentContactUserId.isBlank()) {
+                    Toast.makeText(this@MainActivity, "Kontakt ještě není načtený.", Toast.LENGTH_SHORT).show()
+                } else {
+                    startActivity(Intent(this@MainActivity, VideoCallActivity::class.java).apply {
+                        putExtra("other_user_id", currentContactUserId)
+                        putExtra("other_name", currentContactName)
+                        putExtra("session", java.util.UUID.randomUUID().toString())
+                    })
+                }
+            }
+        }
+        head.addView(headVideo, LinearLayout.LayoutParams(dp(30),dp(42)))
+
         val headMin = text("—", 14f, Color.WHITE, true).apply {
             gravity = Gravity.CENTER
             isClickable = true
@@ -1243,7 +1261,22 @@ class MainActivity : Activity() {
                         if (id.isBlank() || seenMessageIds.contains(id)) continue
                         seenMessageIds.add(id)
                         val mine = m.optString("sender_id") == myId
-                        bubble(messages, if (mine) "Ty" else contact, m.optString("body"), mine)
+                        val body = m.optString("body")
+                        if (!mine && body.startsWith("ICQ_CALL|offer|")) {
+                            val parts = body.split("|", limit = 4)
+                            if (parts.size == 4 && !VideoCallActivity.active) {
+                                startActivity(Intent(this@MainActivity, VideoCallActivity::class.java).apply {
+                                    putExtra("other_user_id", m.optString("sender_id"))
+                                    putExtra("other_name", contact)
+                                    putExtra("session", parts[2])
+                                    putExtra("incoming", true)
+                                    putExtra("offer", parts[3])
+                                })
+                            }
+                            continue
+                        }
+                        if (body.startsWith("ICQ_CALL|")) continue
+                        bubble(messages, if (mine) "Ty" else contact, body, mine)
                         if (!mine) {
                             added = true
                             if (prefs.getBoolean("app_foreground", true)) {
