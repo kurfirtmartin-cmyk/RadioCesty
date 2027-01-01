@@ -436,7 +436,7 @@ class MainActivity : Activity() {
             }
         }
         if (compact) {
-            split.addView(contacts, LinearLayout.LayoutParams(-1, dp(245)).apply { bottomMargin = dp(3) })
+            split.addView(contacts, LinearLayout.LayoutParams(-1, dp(205)).apply { bottomMargin = dp(3) })
             split.addView(chat, LinearLayout.LayoutParams(-1, 0, 1f))
         } else {
             split.addView(contacts, LinearLayout.LayoutParams(0, -1, 0.19f).apply { rightMargin = dp(3) })
@@ -446,34 +446,21 @@ class MainActivity : Activity() {
         val me = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(5), dp(2), dp(4), dp(2))
+            setPadding(dp(5), dp(1), dp(3), dp(1))
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(Color.rgb(235, 250, 226), Color.rgb(213, 239, 201))
             ).apply { setStroke(1, Color.rgb(180, 214, 162)) }
         }
-        me.addView(retroIcon("smile", 28f), LinearLayout.LayoutParams(dp(39),dp(43)))
-        val meText=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER_VERTICAL}
-        meText.addView(text(name,15f,darkGreen,true))
-        meText.addView(text("UIN: $uin",10f,darkGreen,true))
-        meText.addView(text("Online",9f,green))
-        me.addView(meText,LinearLayout.LayoutParams(0,dp(43),1f))
-        me.addView(text("▾",14f,darkGreen,true),LinearLayout.LayoutParams(dp(22),dp(43)))
+        // Všechno v jednom řádku: smajlík | jméno | UIN | Online | šipka.
+        me.addView(retroIcon("smile", 23f), LinearLayout.LayoutParams(dp(31),dp(31)))
+        me.addView(text(name,14f,darkGreen,true), LinearLayout.LayoutParams(0,dp(31),1f))
+        me.addView(text("UIN: $uin",9f,darkGreen,true), LinearLayout.LayoutParams(-2,dp(31)))
+        me.addView(text("Online",9f,green,true), LinearLayout.LayoutParams(-2,dp(31)).apply {
+            leftMargin = dp(8)
+        })
+        me.addView(text("▾",12f,darkGreen,true),LinearLayout.LayoutParams(dp(22),dp(31)))
         contacts.addView(me)
-
-        // Jediná záložka: Kontakty. „Main“ byl prázdný a zbytečně zabíral místo.
-        val mainTabs=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
-        val contactsTab=text("Contacts",12f,darkGreen,true).apply {
-            gravity=Gravity.CENTER
-            isClickable=true
-            isFocusable=true
-            background=android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(225,246,216))
-                setStroke(1,Color.rgb(190,211,179))
-            }
-        }
-        mainTabs.addView(contactsTab,LinearLayout.LayoutParams(-1,dp(29)))
-        contacts.addView(mainTabs)
 
         val quick=LinearLayout(this).apply{
             orientation=LinearLayout.HORIZONTAL
