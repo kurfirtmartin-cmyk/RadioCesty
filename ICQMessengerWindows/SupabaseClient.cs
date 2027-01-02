@@ -58,6 +58,7 @@ public sealed class SupabaseClient{
   if(!r.IsSuccessStatusCode)throw new Exception("Konverzaci se nepodařilo smazat: "+body);
   return int.TryParse(body,out var n)?n:0;
  }
+ public string AccessToken => token;
  public void SignOut()=>token="";
  async Task<JsonDocument> GetAsync(string path){
   using var req=new HttpRequestMessage(HttpMethod.Get,BaseUrl+path);
