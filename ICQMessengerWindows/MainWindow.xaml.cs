@@ -138,7 +138,7 @@ public partial class MainWindow : Window
             if (int.TryParse(answer, out var n) && n >= 1 && n <= AvatarIcons.Length)
             {
                 SetAvatar(_selected.Uin, AvatarIcons[n - 1]);
-                AvatarButton.Content = AvatarIcons[n - 1];
+                ChatAvatar.Text = AvatarIcons[n - 1];
             }
         }
         catch (Exception ex) { System.Windows.MessageBox.Show(ex.Message); }
