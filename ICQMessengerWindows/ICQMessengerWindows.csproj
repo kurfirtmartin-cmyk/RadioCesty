@@ -8,7 +8,7 @@
     <AssemblyName>ICQ-Messenger</AssemblyName>
     <RootNamespace>ICQMessengerWindows</RootNamespace>
     <Platforms>AnyCPU</Platforms>
-    <ApplicationIcon></ApplicationIcon>
+    <ApplicationIcon>icq.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Supabase.Realtime" Version="8.11.0" />
