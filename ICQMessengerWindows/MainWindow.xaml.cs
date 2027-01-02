@@ -50,6 +50,10 @@ public partial class MainWindow : Window
         {
             _account = await _api.SignInAsync(login.Email, login.Password);
             AccountText.Text = $"{_account.Nickname} • UIN {_account.Uin}";
+            if (login.RememberLogin)
+                LoginStore.Save(new SavedLogin { Email = login.Email, Password = login.Password, Nickname = _account.Nickname });
+            else
+                LoginStore.Clear();
             IcqSounds.Play("login");
             await LoadContactsAsync();
             await StartRealtimeAsync();
@@ -351,10 +355,13 @@ public sealed class LoginWindow : Window
 {
     readonly TextBox emailBox = new();
     readonly PasswordBox passwordBox = new();
+    readonly CheckBox rememberBox = new();
+    readonly TextBlock rememberedNick = new();
     readonly TextBlock errorText = new();
 
     public string Email => emailBox.Text.Trim();
     public string Password => passwordBox.Password;
+    public bool RememberLogin => rememberBox.IsChecked == true;
 
     public LoginWindow()
     {
@@ -392,8 +399,23 @@ public sealed class LoginWindow : Window
         form.Children.Add(emailBox);
 
         form.Children.Add(new TextBlock { Text = "Heslo", FontSize = 12, Foreground = Brushes.DimGray });
-        passwordBox.Height = 36; passwordBox.Padding = new Thickness(9, 5, 9, 5); passwordBox.Margin = new Thickness(0, 4, 0, 10);
+        passwordBox.Height = 36; passwordBox.Padding = new Thickness(9, 5, 9, 5); passwordBox.Margin = new Thickness(0, 4, 0, 5);
         form.Children.Add(passwordBox);
+
+        var saved = LoginStore.Load();
+        emailBox.Text = saved.Email;
+        passwordBox.Password = saved.Password;
+        rememberBox.Content = "Zapamatovat e-mail, heslo a nick";
+        rememberBox.FontSize = 12;
+        rememberBox.Foreground = Brushes.DimGray;
+        rememberBox.IsChecked = !string.IsNullOrWhiteSpace(saved.Email) && !string.IsNullOrWhiteSpace(saved.Password);
+        form.Children.Add(rememberBox);
+
+        rememberedNick.Text = string.IsNullOrWhiteSpace(saved.Nickname) ? "" : $"Uložený nick: {saved.Nickname}";
+        rememberedNick.FontSize = 11;
+        rememberedNick.Foreground = Brushes.Gray;
+        rememberedNick.Margin = new Thickness(20, 2, 0, 0);
+        form.Children.Add(rememberedNick);
 
         errorText.Foreground = Brushes.Firebrick;
         errorText.FontSize = 11;
