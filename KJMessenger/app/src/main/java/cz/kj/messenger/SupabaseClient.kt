@@ -187,6 +187,36 @@ class SupabaseClient(context: Context) {
         val url="$BASE_URL/rest/v1/messages".toHttpUrl().newBuilder().addQueryParameter("select","id,sender_id,receiver_id,body,created_at").addQueryParameter("or","($f)").addQueryParameter("order","created_at.asc").addQueryParameter("limit","200").build()
         getJson(url.toString(),currentAccess()){ok,json,e->callback(ok,if(json is JSONArray)json else JSONArray(),e)}
     }
+    fun loadIncomingCalls(callback:(Boolean,JSONArray,String)->Unit){
+        val me=prefs.getString("supabase_user_id","") ?: ""
+        if(me.isBlank()){callback(false,JSONArray(),"Nejsi přihlášený.");return}
+        val url="$BASE_URL/rest/v1/messages".toHttpUrl().newBuilder()
+            .addQueryParameter("select","id,sender_id,receiver_id,body,created_at")
+            .addQueryParameter("receiver_id","eq.$me")
+            .addQueryParameter("body","like.ICQ_CALL|jitsi|*")
+            .addQueryParameter("order","created_at.desc")
+            .addQueryParameter("limit","20")
+            .build()
+        getJson(url.toString(),currentAccess()){ok,json,e->
+            callback(ok,if(json is JSONArray)json else JSONArray(),e)
+        }
+    }
+
+    fun findProfileByUserId(userId:String,callback:(String)->Unit){
+        if(userId.isBlank()){callback("ICQ kontakt");return}
+        val url="$BASE_URL/rest/v1/profiles".toHttpUrl().newBuilder()
+            .addQueryParameter("select","nickname,uin")
+            .addQueryParameter("user_id","eq.$userId")
+            .addQueryParameter("limit","1")
+            .build()
+        getJson(url.toString(),currentAccess()){ok,json,_->
+            val a=json as? JSONArray
+            val p=if(ok && a!=null && a.length()>0) a.getJSONObject(0) else null
+            val name=p?.optString("nickname").orEmpty().ifBlank { p?.optString("uin").orEmpty() }
+            callback(name.ifBlank { "ICQ kontakt" })
+        }
+    }
+
     fun sendMessage(otherUserId:String,bodyText:String,callback:(Boolean,String)->Unit){val me=prefs.getString("supabase_user_id","")?: "";if(me.isBlank()){callback(false,"Nejsi přihlášený.");return};postJson("$BASE_URL/rest/v1/messages",JSONObject().put("sender_id",me).put("receiver_id",otherUserId).put("body",bodyText),currentAccess()){ok,_,e->callback(ok,if(ok)"" else e)}}
 
     fun deleteConversation(otherUserId:String, callback:(Boolean,String)->Unit){
