@@ -1,5 +1,7 @@
 name: Build ICQ Messenger Windows
 on:
+  push:
+    branches: [icq-windows]
   workflow_dispatch:
 jobs:
   build:
