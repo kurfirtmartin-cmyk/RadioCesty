@@ -44,13 +44,13 @@
     </Grid>
    </Border>
    <Border Grid.Column="2" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10">
-    <Grid><Grid.RowDefinitions><RowDefinition Height="76"/><RowDefinition/><RowDefinition Height="50"/><RowDefinition Height="62"/></Grid.RowDefinitions>
+    <Grid><Grid.RowDefinitions><RowDefinition Height="76"/><RowDefinition/><RowDefinition Height="78"/><RowDefinition Height="62"/></Grid.RowDefinitions>
      <Border Background="{StaticResource Header}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" CornerRadius="10,10,0,0"><Grid Margin="15,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
       <StackPanel VerticalAlignment="Center"><TextBlock x:Name="ChatName" Text="Vyber kontakt" FontSize="19" FontWeight="Bold"/><StackPanel Orientation="Horizontal"><TextBlock x:Name="ChatUin" FontSize="11" Foreground="#5C7A5A"/><Button x:Name="AvatarButton" Content="❀" FontFamily="Segoe UI Symbol" FontSize="18" Width="34" Height="29" Padding="0" Margin="10,0,0,0" Click="Avatar_Click"/></StackPanel></StackPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"><Button Content="▣  Smazat chat" Height="42" Margin="0,0,6,0" Click="DeleteChat_Click" Style="{StaticResource ToolButton}"/><Button Content="▣  Videohovor" Height="42" Click="Video_Click" Style="{StaticResource ToolButton}"/></StackPanel>
      </Grid></Border>
      <ScrollViewer Grid.Row="1" x:Name="MessagesScroll" VerticalScrollBarVisibility="Auto" Background="#FCFFFA"><StackPanel x:Name="MessagesPanel" Margin="18"/></ScrollViewer>
-     <Border Grid.Row="2" Background="#F2F8EE" BorderBrush="#D3E5C9" BorderThickness="0,1,0,1"><ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"><StackPanel x:Name="EmojiPanel" Orientation="Horizontal" Margin="10,5"/></ScrollViewer></Border>
+     <Border Grid.Row="2" Background="#F2F8EE" BorderBrush="#D3E5C9" BorderThickness="0,1,0,1"><ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"><StackPanel x:Name="EmojiPanel" Orientation="Horizontal" Margin="8,8"/></ScrollViewer></Border>
      <Border Grid.Row="3" Background="#EEF7EA" Padding="10"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="100"/></Grid.ColumnDefinitions><TextBox x:Name="MessageBox" Height="40" Padding="9,4" FontSize="14" VerticalContentAlignment="Center" KeyDown="MessageBox_KeyDown"/><Button Grid.Column="1" Content="Odeslat" Margin="8,0,0,0" Height="40" FontWeight="SemiBold" Click="Send_Click"/></Grid></Border>
     </Grid>
    </Border>
