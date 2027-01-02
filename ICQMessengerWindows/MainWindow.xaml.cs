@@ -26,7 +26,6 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        IcqSounds.Play("startup");
         Loaded += async (_, _) => await SafeAsync(LoginAsync);
         Closed += (_, _) => StopRealtime();
     }
@@ -299,7 +298,6 @@ public partial class MainWindow : Window
         var t = MessageBox.Text.Trim();
         MessageBox.Clear();
         await _api.SendMessageAsync(_account, _selected.UserId, t);
-        IcqSounds.Play("send");
         await LoadMessagesAsync(false);
     }
 
