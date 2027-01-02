@@ -1548,7 +1548,7 @@ class MainActivity : Activity() {
         incomingCallHandler.removeCallbacks(incomingCallRunnable)
     }
 
-    private val incomingCallRunnable = object : Runnable {
+    private val incomingCallRunnable: Runnable = object : Runnable {
         override fun run() {
             if (!incomingCallPolling || isFinishing) return
             backend.loadIncomingCalls { ok, arr, _ ->
