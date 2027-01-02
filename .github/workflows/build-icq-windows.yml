@@ -26,6 +26,10 @@ jobs:
           Get-ChildItem "$env:RUNNER_TEMP/icq-sounds" -Recurse -File |
             Where-Object { $_.Extension -match '\.(wav|mp3|aiff|m4a)$' } |
             Copy-Item -Destination "ICQMessengerWindows/Sounds" -Force
+          # Explicit ICQ 6 login sound (the generic archive does not reliably contain it).
+          Invoke-WebRequest -Uri "https://www.myinstants.com/media/sounds/icq2.mp3" -OutFile "ICQMessengerWindows/Sounds/ICQ6_Login.mp3"
+          # Classic ICQ message sound.
+          Invoke-WebRequest -Uri "https://www.myinstants.com/media/sounds/icq-message-sound.mp3" -OutFile "ICQMessengerWindows/Sounds/ICQ_Message.mp3"
           Write-Host "Embedded ICQ sounds:"
           Get-ChildItem "ICQMessengerWindows/Sounds" | Select-Object Name,Length
       - name: Restore
