@@ -17,7 +17,7 @@ public sealed class SupabaseClient{
   using var j=JsonDocument.Parse(t);var root=j.RootElement;token=root.GetProperty("access_token").GetString()??"";
   var uid=root.GetProperty("user").GetProperty("id").GetString()??"";var p=await GetAsync($"/rest/v1/profiles?select=user_id,uin,nickname,last_seen&user_id=eq.{uid}&limit=1");
   if(p.RootElement.GetArrayLength()==0)throw new Exception("Profil ICQ nebyl nalezen.");var x=p.RootElement[0];
-  return new IcqAccount{UserId=uid,Uin=x.GetProperty("uin").ToString(),Nickname=x.GetProperty("nickname").GetString()??"ICQ User",AccessToken=token,RefreshToken=root.TryGetProperty("refresh_token",out var rt)?rt.GetString()??"":"");
+  return new IcqAccount{UserId=uid,Uin=x.GetProperty("uin").ToString(),Nickname=x.GetProperty("nickname").GetString()??"ICQ User",AccessToken=token,RefreshToken=root.TryGetProperty("refresh_token",out var rt) ? (rt.GetString()??"") : ""};
  }
  public async Task<List<Contact>> LoadContactsAsync(IcqAccount a){
   var c=await GetAsync($"/rest/v1/contacts?select=contact_user_id&user_id=eq.{a.UserId}");var list=new List<Contact>();
