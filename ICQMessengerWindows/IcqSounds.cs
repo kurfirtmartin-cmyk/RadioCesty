@@ -49,8 +49,8 @@ public static class IcqSounds
             .ToArray();
         string[] words = key switch
         {
-            "message" => new[] { "uh", "oh", "message", "incoming", "receive", "im" },
-            "login" => new[] { "login", "signon", "sign", "start", "online" },
+            "message" => new[] { "icq_message", "uh", "oh", "message", "incoming", "receive", "im" },
+            "login" => new[] { "icq6_login", "login", "signon", "sign", "start", "online" },
             "logout" => new[] { "logout", "signoff", "offline", "exit" },
             "send" => new[] { "send", "outgoing", "sent", "message" },
             "contact" => new[] { "contact", "add", "auth", "user" },
