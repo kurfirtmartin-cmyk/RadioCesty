@@ -563,7 +563,13 @@ class MainActivity : Activity() {
         val alertsButton = retroIconButton("star",16f) { showNotificationSettingsDialog() }
         val folderButton = retroIconButton("folder",16f) { showGroupsDialog() }
         val settingsButton = retroIconButton("settings",16f) { showSettingsDialog(name, uin) }
-        listOf(addContactButton, favoritesButton, alertsButton, folderButton, settingsButton).forEach {
+        val gamesButton = text("🎮",16f,darkGreen,true).apply {
+            gravity = Gravity.CENTER
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { startActivity(Intent(this@MainActivity, SlideALamaActivity::class.java)) }
+        }
+        listOf(addContactButton, favoritesButton, alertsButton, folderButton, gamesButton, settingsButton).forEach {
             me.addView(it, LinearLayout.LayoutParams(dp(23),dp(31)))
         }
         contacts.addView(me)
