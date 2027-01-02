@@ -62,6 +62,14 @@ public sealed class SupabaseClient{
   if(!r.IsSuccessStatusCode)throw new Exception("Konverzaci se nepodařilo smazat: "+body);
   return int.TryParse(body,out var n)?n:0;
  }
+ public async Task UpdateLastSeenAsync(string userId,bool online){
+  var json=online
+    ? JsonSerializer.Serialize(new{last_seen=DateTime.UtcNow.ToString("O")})
+    : JsonSerializer.Serialize(new{last_seen=(string?)null});
+  using var r=await SendAsync(HttpMethod.Patch,$"/rest/v1/profiles?user_id=eq.{userId}",json);
+  // Presence is best-effort: older database schemas may not expose last_seen for updates.
+ }
+
  public string AccessToken => token;
  public void SignOut()=>token="";
  async Task<JsonDocument> GetAsync(string path){
