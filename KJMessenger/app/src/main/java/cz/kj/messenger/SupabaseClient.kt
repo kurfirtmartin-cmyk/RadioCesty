@@ -187,6 +187,26 @@ class SupabaseClient(context: Context) {
         val url="$BASE_URL/rest/v1/messages".toHttpUrl().newBuilder().addQueryParameter("select","id,sender_id,receiver_id,body,created_at").addQueryParameter("or","($f)").addQueryParameter("order","created_at.asc").addQueryParameter("limit","200").build()
         getJson(url.toString(),currentAccess()){ok,json,e->callback(ok,if(json is JSONArray)json else JSONArray(),e)}
     }
+    fun findOnlineOpponent(callback:(Boolean,String,String,String)->Unit){
+        val me=prefs.getString("supabase_user_id","").orEmpty()
+        if(me.isBlank()){callback(false,"","","Nejsi přihlášený.");return}
+        val cutoff=java.time.Instant.now().minusSeconds(120).toString()
+        val url="$BASE_URL/rest/v1/profiles".toHttpUrl().newBuilder()
+            .addQueryParameter("select","user_id,nickname,uin,last_seen")
+            .addQueryParameter("user_id","neq.$me")
+            .addQueryParameter("last_seen","gte.$cutoff")
+            .addQueryParameter("order","last_seen.desc")
+            .addQueryParameter("limit","10")
+            .build()
+        getJson(url.toString(),currentAccess()){ok,json,error->
+            if(!ok){callback(false,"","",error);return@getJson}
+            val a=json as? JSONArray
+            if(a==null || a.length()==0){callback(false,"","","Žádný online hráč") ;return@getJson}
+            val p=a.getJSONObject(0)
+            callback(true,p.optString("user_id"),p.optString("nickname").ifBlank{p.optString("uin")},"")
+        }
+    }
+
     fun loadIncomingCalls(callback:(Boolean,JSONArray,String)->Unit){
         val me=prefs.getString("supabase_user_id","") ?: ""
         if(me.isBlank()){callback(false,JSONArray(),"Nejsi přihlášený.");return}
