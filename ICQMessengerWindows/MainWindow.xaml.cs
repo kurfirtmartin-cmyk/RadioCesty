@@ -21,6 +21,11 @@ public partial class MainWindow : Window
     RealtimeChannel? _realtimeChannel;
     readonly HashSet<string> _knownMessageIds = new();
     readonly HashSet<string> _handledCallIds = new();
+    const int MessagePageSize = 50;
+    int _messageOffset;
+    bool _hasMoreMessages;
+    bool _loadingOlder;
+    bool _loadingStatus;
 
     string AvatarPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ICQMessengerWindows", "avatars.txt");
     readonly string[] AvatarIcons = {"❀","👦","👧","😈","👽","🤖","🐶","🙂"};
@@ -71,6 +76,40 @@ public partial class MainWindow : Window
     {
         if (_account is null) return;
         ContactsList.ItemsSource = await _api.LoadContactsAsync(_account);
+    }
+
+    async void StatusBox_SelectionChanged(object s, SelectionChangedEventArgs e)
+    {
+        if (_loadingStatus || _account is null || StatusBox.SelectedItem is not ComboBoxItem item) return;
+        _loadingStatus = true;
+        try
+        {
+            var tag = item.Tag?.ToString() ?? "Online";
+            await _api.UpdateLastSeenAsync(_account.UserId, tag != "Offline");
+        }
+        catch { }
+        finally { _loadingStatus = false; }
+    }
+
+    void Profile_Click(object s, RoutedEventArgs e)
+    {
+        if (_selected is null) return;
+        var avatar = GetAvatar(_selected.Uin);
+        System.Windows.MessageBox.Show(
+            $"{avatar}\n\n{_selected.Nickname}\nUIN: {_selected.Uin}\nStatus: {_selected.StatusText}",
+            "ICQ – Profil",
+            MessageBoxButton.OK,
+            MessageBoxImage.Information);
+    }
+
+    void Settings_Click(object s, RoutedEventArgs e)
+    {
+        var answer = System.Windows.MessageBox.Show(
+            "Nastavení ICQ Messengeru\n\nZapamatované přihlášení lze odstranit tlačítkem Ano.\n\nChceš odstranit uložený e-mail, heslo a nick?",
+            "ICQ – Nastavení",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+        if (answer == MessageBoxResult.Yes) LoginStore.Clear();
     }
 
     async void Refresh_Click(object s, RoutedEventArgs e) => await SafeAsync(LoadContactsAsync);
@@ -153,6 +192,7 @@ public partial class MainWindow : Window
         ChatName.Text = _selected.Nickname;
         ChatUin.Text = $"UIN {_selected.Uin} • {_selected.StatusText}";
         AvatarButton.Content = GetAvatar(_selected.Uin);
+        ChatAvatar.Text = GetAvatar(_selected.Uin);
         await LoadMessagesAsync(true);
     });
 
@@ -160,7 +200,17 @@ public partial class MainWindow : Window
     {
         if (_selected is null || _account is null) return;
 
-        var messages = await _api.LoadMessagesAsync(_account, _selected.UserId);
+        if (initial)
+        {
+            _messageOffset = 0;
+            _hasMoreMessages = true;
+            MessagesPanel.Children.Clear();
+        }
+
+        var messages = await _api.LoadMessagesAsync(_account, _selected.UserId, MessagePageSize, _messageOffset);
+        if (messages.Count < MessagePageSize) _hasMoreMessages = false;
+        _messageOffset += messages.Count;
+
         if (initial)
         {
             _knownMessageIds.Clear();
@@ -171,34 +221,80 @@ public partial class MainWindow : Window
                 if (m.Text.StartsWith("ICQ_CALL|", StringComparison.OrdinalIgnoreCase)) _handledCallIds.Add(m.Id);
             }
         }
-        MessagesPanel.Children.Clear();
 
         foreach (var m in messages)
         {
-            // Jitsi call handshakes are technical messages, not chat messages.
             if (m.Text.StartsWith("ICQ_CALL|", StringComparison.OrdinalIgnoreCase)) continue;
-
-            bool right = m.SenderId == _account.UserId;
-            var tb = new TextBlock
-            {
-                Text = m.Text,
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(10),
-                FontSize = 14
-            };
-
-            MessagesPanel.Children.Add(new Border
-            {
-                Child = tb,
-                Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(right ? "#E3F7D8" : "#F2F2F2")),
-                CornerRadius = new CornerRadius(8),
-                MaxWidth = 520,
-                HorizontalAlignment = right ? HorizontalAlignment.Right : HorizontalAlignment.Left,
-                Margin = new Thickness(4)
-            });
+            AddMessageBubble(m);
         }
 
-        MessagesScroll.ScrollToEnd();
+        if (initial) MessagesScroll.ScrollToEnd();
+    }
+
+    void AddMessageBubble(MessageItem m)
+    {
+        if (_account is null) return;
+        bool right = m.SenderId == _account.UserId;
+
+        var time = m.CreatedAt == default ? "" : m.CreatedAt.ToLocalTime().ToString("HH:mm");
+        var wrap = new StackPanel();
+
+        var body = new TextBlock
+        {
+            Text = m.Text,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(11, 8, 11, 2),
+            FontSize = 14
+        };
+        wrap.Children.Add(body);
+
+        var stamp = new TextBlock
+        {
+            Text = time,
+            FontSize = 9,
+            Foreground = new SolidColorBrush(Color.FromRgb(115, 130, 112)),
+            Margin = new Thickness(11, 0, 11, 7),
+            HorizontalAlignment = right ? HorizontalAlignment.Right : HorizontalAlignment.Left
+        };
+        wrap.Children.Add(stamp);
+
+        MessagesPanel.Children.Add(new Border
+        {
+            Child = wrap,
+            Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(right ? "#E1F4D6" : "#F2F4F0")),
+            BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(right ? "#B7D9A6" : "#D9DED6")),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(8),
+            MaxWidth = 570,
+            HorizontalAlignment = right ? HorizontalAlignment.Right : HorizontalAlignment.Left,
+            Margin = new Thickness(4, 3, 4, 3)
+        });
+    }
+
+    async void MessagesScroll_ScrollChanged(object sender, ScrollChangedEventArgs e)
+    {
+        if (_loadingOlder || !_hasMoreMessages || _selected is null || _account is null) return;
+        if (e.VerticalOffset > 20) return;
+
+        _loadingOlder = true;
+        try
+        {
+            var oldHeight = MessagesScroll.ExtentHeight;
+            var older = await _api.LoadMessagesAsync(_account, _selected.UserId, MessagePageSize, _messageOffset);
+            if (older.Count < MessagePageSize) _hasMoreMessages = false;
+            _messageOffset += older.Count;
+
+            foreach (var m in older)
+            {
+                if (m.Text.StartsWith("ICQ_CALL|", StringComparison.OrdinalIgnoreCase)) continue;
+                AddMessageBubble(m);
+            }
+
+            MessagesScroll.UpdateLayout();
+            MessagesScroll.ScrollToVerticalOffset(Math.Max(0, MessagesScroll.ExtentHeight - oldHeight + 20));
+        }
+        catch { }
+        finally { _loadingOlder = false; }
     }
 
     async Task StartRealtimeAsync()
@@ -301,7 +397,8 @@ public partial class MainWindow : Window
         var t = MessageBox.Text.Trim();
         MessageBox.Clear();
         await _api.SendMessageAsync(_account, _selected.UserId, t);
-        await LoadMessagesAsync(false);
+        _messageOffset = 0;
+        await LoadMessagesAsync(true);
     }
 
     async Task LoadIcqEmojisAsync()
@@ -567,7 +664,7 @@ public sealed class LoginWindow : Window
 }
 
 public record Contact(string UserId, string Uin, string Nickname, string StatusText);
-public record MessageItem(string Id, string SenderId, string Text);
+public record MessageItem(string Id, string SenderId, string Text, DateTime CreatedAt);
 public sealed class IcqAccount
 {
     public string UserId { get; init; } = "";
