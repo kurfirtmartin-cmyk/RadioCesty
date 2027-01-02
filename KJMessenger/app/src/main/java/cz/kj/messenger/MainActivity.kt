@@ -1019,7 +1019,7 @@ class MainActivity : Activity() {
         val profileIconSize = if (compact) 24f else 38f
         val profileBox = if (compact) dp(34) else dp(52)
         val profileHeight = if (compact) dp(34) else dp(58)
-        val profileAvatar = retroIcon(contactAvatarKind(contactUin), profileIconSize).apply {
+        val profileAvatar = RetroIconView(this, contactAvatarKind(contactUin), profileIconSize).apply {
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(Color.rgb(247, 251, 244))
                 setStroke(1, Color.rgb(170, 190, 160))
