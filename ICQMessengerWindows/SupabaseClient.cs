@@ -9,12 +9,15 @@ public sealed class SupabaseClient{
  const string Key="sb_publishable_guzXR064AmDrIF1Qwlb3DA_SFHT02KB";
  readonly HttpClient http=new(); string token="";
  public async Task<IcqAccount> SignInAsync(string email,string password){
-  var r=await http.PostAsync($"{BaseUrl}/auth/v1/token?grant_type=password",new StringContent(JsonSerializer.Serialize(new{email,password}),Encoding.UTF8,"application/json"));
+  using var req=new HttpRequestMessage(HttpMethod.Post,$"{BaseUrl}/auth/v1/token?grant_type=password");
+  req.Headers.Add("apikey",Key);
+  req.Content=new StringContent(JsonSerializer.Serialize(new{email,password}),Encoding.UTF8,"application/json");
+  using var r=await http.SendAsync(req);
   var t=await r.Content.ReadAsStringAsync();if(!r.IsSuccessStatusCode)throw new Exception("Přihlášení selhalo: "+t);
   using var j=JsonDocument.Parse(t);var root=j.RootElement;token=root.GetProperty("access_token").GetString()??"";
   var uid=root.GetProperty("user").GetProperty("id").GetString()??"";var p=await GetAsync($"/rest/v1/profiles?select=user_id,uin,nickname,last_seen&user_id=eq.{uid}&limit=1");
   if(p.RootElement.GetArrayLength()==0)throw new Exception("Profil ICQ nebyl nalezen.");var x=p.RootElement[0];
-  return new IcqAccount{UserId=uid,Uin=x.GetProperty("uin").ToString(),Nickname=x.GetProperty("nickname").GetString()??"ICQ User",AccessToken=token,RefreshToken=root.TryGetProperty("refresh_token",out var rt)?rt.GetString()??"":""};
+  return new IcqAccount{UserId=uid,Uin=x.GetProperty("uin").ToString(),Nickname=x.GetProperty("nickname").GetString()??"ICQ User",AccessToken=token,RefreshToken=root.TryGetProperty("refresh_token",out var rt)?rt.GetString()??"":"");
  }
  public async Task<List<Contact>> LoadContactsAsync(IcqAccount a){
   var c=await GetAsync($"/rest/v1/contacts?select=contact_user_id&user_id=eq.{a.UserId}");var list=new List<Contact>();
