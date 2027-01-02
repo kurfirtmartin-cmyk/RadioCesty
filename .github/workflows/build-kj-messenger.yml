@@ -1,7 +1,7 @@
 name: Build ICQ Messenger APK
 on:
   push:
-    branches: [main]
+    branches: [main, icq-build164-slide-lama-final]
   pull_request:
     branches: [main]
   workflow_dispatch:
