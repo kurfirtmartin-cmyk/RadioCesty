@@ -6,7 +6,7 @@ using System.Text.Json;
 namespace ICQMessengerWindows;
 public sealed class SupabaseClient{
  const string BaseUrl="https://zzqkqwrbrxfhpkqhuvjl.supabase.co";
- const string Key="__SUPABASE_KEY__";
+ const string Key="sb_publishable_guzXR064AmDrIF1Qwlb3DA_SFHT02KB";
  readonly HttpClient http=new(); string token="";
  public async Task<IcqAccount> SignInAsync(string email,string password){
   var r=await http.PostAsync($"{BaseUrl}/auth/v1/token?grant_type=password",new StringContent(JsonSerializer.Serialize(new{email,password}),Encoding.UTF8,"application/json"));
