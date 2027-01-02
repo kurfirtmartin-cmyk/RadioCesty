@@ -1,3 +1,4 @@
+using System.Net.Http;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
@@ -388,7 +389,7 @@ public partial class MainWindow : Window
                     Tag = code,
                     Width = 52,
                     Height = 34,
-                    Margin = new Thickness(2, 0),
+                    Margin = new Thickness(2, 0, 2, 0),
                     Padding = new Thickness(2)
                 };
                 button.Click += Emoji_Click;
