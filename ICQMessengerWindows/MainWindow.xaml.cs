@@ -191,7 +191,6 @@ public partial class MainWindow : Window
         if (_selected is null) return;
         ChatName.Text = _selected.Nickname;
         ChatUin.Text = $"UIN {_selected.Uin} • {_selected.StatusText}";
-        AvatarButton.Content = GetAvatar(_selected.Uin);
         ChatAvatar.Text = GetAvatar(_selected.Uin);
         await LoadMessagesAsync(true);
     });
