@@ -12,6 +12,10 @@ import android.widget.*
 import kotlin.math.min
 import kotlin.random.Random
 
+data class LamaLamaState(val myScore:Int,val otherScore:Int,val myLamas:Int,val otherLamas:Int,val current:Int,val next:Int,val myTurn:Boolean,val seconds:Int,val gameOver:Boolean,val board:Array<IntArray>){
+    fun encode():String = myScore.toString()+"#"+otherScore+"#"+myLamas+"#"+otherLamas+"#"+current+"#"+next+"#"+(if(myTurn)1 else 0)+"#"+seconds+"#"+board.joinToString("/"){it.joinToString(",")}
+}
+
 class SlideALamaActivity : Activity() {
     private lateinit var backend: SupabaseClient
     private lateinit var prefs: android.content.SharedPreferences
@@ -188,11 +192,6 @@ class SlideALamaActivity : Activity() {
     }
 
     private inner class LamaBoardView(context:Context):View(context){
-        data class State(val myScore:Int,val otherScore:Int,val myLamas:Int,val otherLamas:Int,val current:Int,val next:Int,val myTurn:Boolean,val seconds:Int,val gameOver:Boolean,val board:Array<IntArray>){
-            fun encode():String{
-                return myScore.toString()+"#"+otherScore+"#"+myLamas+"#"+otherLamas+"#"+current+"#"+next+"#"+(if(myTurn)1 else 0)+"#"+seconds+"#"+board.joinToString("/") { it.joinToString(",") }
-            }
-        }
         private val a=Array(5){IntArray(5){Random.nextInt(6)}}
         private var current=Random.nextInt(6)
         private var next=Random.nextInt(6)
@@ -204,8 +203,8 @@ class SlideALamaActivity : Activity() {
         private var seconds=10
         private var started=false
         private val timer=Handler(Looper.getMainLooper())
-        var onState:((State)->Unit)?=null
-        var onMove:((State)->Unit)?=null
+        var onState:((LamaState)->Unit)?=null
+        var onMove:((LamaState)->Unit)?=null
         var onFinish:((Int)->Unit)?=null
 
         fun startHost(){reset();myTurn=true;started=true;publish();timerStart()}
