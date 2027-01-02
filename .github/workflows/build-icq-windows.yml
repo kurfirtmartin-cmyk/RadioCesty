@@ -11,13 +11,6 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - name: Inject Supabase publishable key
-        shell: pwsh
-        run: |
-          $p="ICQMessengerWindows/SupabaseClient.cs"
-          $key="${{ secrets.SUPABASE_PUBLISHABLE_KEY }}"
-          if ([string]::IsNullOrWhiteSpace($key)) { throw "Missing SUPABASE_PUBLISHABLE_KEY repository secret" }
-          (Get-Content $p -Raw).Replace('__SUPABASE_KEY__',$key) | Set-Content $p
       - name: Restore
         run: dotnet restore ICQMessengerWindows/ICQMessengerWindows.csproj
       - name: Publish Windows EXE
