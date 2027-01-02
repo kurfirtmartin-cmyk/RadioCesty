@@ -12,7 +12,7 @@ import android.widget.*
 import kotlin.math.min
 import kotlin.random.Random
 
-data class LamaLamaState(val myScore:Int,val otherScore:Int,val myLamas:Int,val otherLamas:Int,val current:Int,val next:Int,val myTurn:Boolean,val seconds:Int,val gameOver:Boolean,val board:Array<IntArray>){
+data class LamaState(val myScore:Int,val otherScore:Int,val myLamas:Int,val otherLamas:Int,val current:Int,val next:Int,val myTurn:Boolean,val seconds:Int,val gameOver:Boolean,val board:Array<IntArray>){
     fun encode():String = myScore.toString()+"#"+otherScore+"#"+myLamas+"#"+otherLamas+"#"+current+"#"+next+"#"+(if(myTurn)1 else 0)+"#"+seconds+"#"+board.joinToString("/"){it.joinToString(",")}
 }
 
