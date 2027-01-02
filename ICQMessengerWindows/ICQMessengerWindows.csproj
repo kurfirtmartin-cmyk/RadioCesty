@@ -9,6 +9,8 @@
     <RootNamespace>ICQMessengerWindows</RootNamespace>
     <Platforms>AnyCPU</Platforms>
     <ApplicationIcon></ApplicationIcon>
-    <PackageReference Include="Supabase.Realtime" Version="8.11.0" />
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Supabase.Realtime" Version="8.11.0" />
+  </ItemGroup>
 </Project>
