@@ -1,0 +1,24 @@
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+namespace ICQMessengerWindows;
+public partial class MainWindow:Window{
+ readonly SupabaseClient _api=new(); IcqAccount? _account; Contact? _selected;
+ public MainWindow(){InitializeComponent();Loaded+=async(_,_)=>await LoginAsync();}
+ async Task LoginAsync(){var email=Microsoft.VisualBasic.Interaction.InputBox("E-mail","ICQ Messenger – přihlášení","");if(string.IsNullOrWhiteSpace(email)){Close();return;}var pass=Microsoft.VisualBasic.Interaction.InputBox("Heslo","ICQ Messenger – přihlášení","");if(string.IsNullOrWhiteSpace(pass)){Close();return;}try{_account=await _api.SignInAsync(email,pass);AccountText.Text=$"{_account.Nickname} • UIN {_account.Uin}";await LoadContactsAsync();}catch(Exception ex){MessageBox.Show(ex.Message,"ICQ Messenger");Close();}}
+ async Task LoadContactsAsync(){ContactsList.ItemsSource=await _api.LoadContactsAsync(_account!);}
+ async void Refresh_Click(object s,RoutedEventArgs e){try{await LoadContactsAsync();}catch(Exception ex){MessageBox.Show(ex.Message);}}
+ async void AddContact_Click(object s,RoutedEventArgs e){if(_account is null||string.IsNullOrWhiteSpace(UinBox.Text))return;try{await _api.AddContactAsync(_account,UinBox.Text.Trim());UinBox.Clear();await LoadContactsAsync();}catch(Exception ex){MessageBox.Show(ex.Message,"ICQ Messenger");}}
+ async void ContactsList_SelectionChanged(object s,SelectionChangedEventArgs e){_selected=ContactsList.SelectedItem as Contact;if(_selected is null)return;ChatName.Text=_selected.Nickname;ChatUin.Text=$"UIN {_selected.Uin} • {_selected.StatusText}";await LoadMessagesAsync();}
+ async Task LoadMessagesAsync(){MessagesPanel.Children.Clear();if(_selected is null||_account is null)return;foreach(var m in await _api.LoadMessagesAsync(_account,_selected.UserId)){bool right=m.SenderId==_account.UserId;var tb=new TextBlock{Text=m.Text,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(10),FontSize=14};MessagesPanel.Children.Add(new Border{Child=tb,Background=new SolidColorBrush((Color)ColorConverter.ConvertFromString(right?"#E3F7D8":"#F2F2F2")),CornerRadius=new CornerRadius(8),MaxWidth=520,HorizontalAlignment=right?HorizontalAlignment.Right:HorizontalAlignment.Left,Margin=new Thickness(4)});}MessagesScroll.ScrollToEnd();}
+ async void Send_Click(object s,RoutedEventArgs e)=>await SendMessageAsync(); async void MessageBox_KeyDown(object s,KeyEventArgs e){if(e.Key==Key.Enter){e.Handled=true;await SendMessageAsync();}}
+ async Task SendMessageAsync(){if(_account is null||_selected is null||string.IsNullOrWhiteSpace(MessageBox.Text))return;var t=MessageBox.Text.Trim();MessageBox.Clear();try{await _api.SendMessageAsync(_account,_selected.UserId,t);await LoadMessagesAsync();}catch(Exception ex){MessageBox.Show(ex.Message);}}
+ void Emoji_Click(object s,RoutedEventArgs e){if(s is Button b)MessageBox.Text+=b.Content?.ToString();MessageBox.Focus();}
+ void Video_Click(object s,RoutedEventArgs e){if(_selected is null)return;var room=$"icq-{Math.Abs(HashCode.Combine(_account?.UserId,_selected.UserId))}";Process.Start(new ProcessStartInfo($"https://meet.ffmuc.net/{room}"){UseShellExecute=true});}
+ void Logout_Click(object s,RoutedEventArgs e){_api.SignOut();_account=null;AccountText.Text="Nepřihlášen";ContactsList.ItemsSource=null;}
+}
+public record Contact(string UserId,string Uin,string Nickname,string StatusText);
+public record MessageItem(string Id,string SenderId,string Text);
+public sealed class IcqAccount{public string UserId{get;init;}="";public string Uin{get;init;}="";public string Nickname{get;init;}="";public string AccessToken{get;init;}="";public string RefreshToken{get;init;}="";}
