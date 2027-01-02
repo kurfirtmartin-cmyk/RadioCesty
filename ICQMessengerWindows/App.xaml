@@ -1,0 +1,3 @@
+<Application x:Class="ICQMessengerWindows.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Application.Resources><SolidColorBrush x:Key="IcqGreen" Color="#37AA48"/><SolidColorBrush x:Key="IcqDarkGreen" Color="#247731"/><SolidColorBrush x:Key="IcqPale" Color="#EBFAE0"/><SolidColorBrush x:Key="IcqBorder" Color="#A1D287"/></Application.Resources>
+</Application>
