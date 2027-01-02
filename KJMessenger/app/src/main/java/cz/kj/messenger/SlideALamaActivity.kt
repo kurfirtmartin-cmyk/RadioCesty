@@ -12,7 +12,7 @@ import android.widget.*
 import org.json.JSONArray
 import kotlin.random.Random
 
-class SlideALamaActivity : Activity() {
+// Isolated game layer; ICQ Build 164 remains the application base.\nclass SlideALamaActivity : Activity() {
     private lateinit var backend: SupabaseClient
     private lateinit var boardView: LinearLayout
     private lateinit var info: TextView
