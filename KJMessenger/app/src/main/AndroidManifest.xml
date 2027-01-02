@@ -18,12 +18,7 @@
                 <data android:scheme="icqmessenger" android:host="auth" android:path="/callback"/>
             </intent-filter>
         </activity>
-        <activity android:name=".SlideALamaActivity" android:screenOrientation="unspecified" android:exported="true" android:label="ICQ Games – Slide-a-Lama">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
-            </intent-filter>
-        </activity>
+        <activity android:name=".SlideALamaActivity" android:screenOrientation="unspecified" android:exported="false" android:label="ICQ Games – Slide-a-Lama" />
         <activity android:name=".VideoCallActivity" android:screenOrientation="unspecified" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="false" />
         <service android:name=".MessageNotificationService" android:exported="false" android:foregroundServiceType="remoteMessaging" />
     </application>
