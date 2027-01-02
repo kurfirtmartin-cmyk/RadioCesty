@@ -502,7 +502,8 @@ class MainActivity : Activity() {
         val alertsButton = retroIconButton("star",16f) { showNotificationSettingsDialog() }
         val folderButton = retroIconButton("folder",16f) { showGroupsDialog() }
         val settingsButton = retroIconButton("settings",16f) { showSettingsDialog(name, uin) }
-        listOf(addContactButton, favoritesButton, alertsButton, folderButton, settingsButton).forEach {
+        val gamesButton = retroIconButton("grid",16f) { showSlideALamaMenu() }
+        listOf(addContactButton, favoritesButton, alertsButton, folderButton, gamesButton, settingsButton).forEach {
             me.addView(it, LinearLayout.LayoutParams(dp(23),dp(31)))
         }
         contacts.addView(me)
@@ -646,6 +647,38 @@ class MainActivity : Activity() {
                 presenceHandler.postDelayed(this, 15000)
             }
         }, 15000)
+    }
+
+    private fun showSlideALamaMenu() {
+        val options = arrayOf("PROTI POČÍTAČI", "ONLINE DUO")
+        AlertDialog.Builder(this).setTitle("ICQ GAMES – SLIDE-A-LAMA")
+            .setItems(options) { _, which ->
+                if (which == 0) {
+                    startActivity(Intent(this, SlideALamaActivity::class.java))
+                } else {
+                    backend.loadContacts { ok, items, error ->
+                        if (!ok || items.isEmpty()) {
+                            runOnUiThread { Toast.makeText(this, if (error.isBlank()) "Nejdřív přidej kontakt." else error, Toast.LENGTH_LONG).show() }
+                            return@loadContacts
+                        }
+                        val names = items.map {
+                            it.optString("nickname").ifBlank { it.optString("uin") }
+                        }.toTypedArray()
+                        runOnUiThread {
+                            AlertDialog.Builder(this).setTitle("Vyber soupeře").setItems(names) { _, index ->
+                                val p = items[index]
+                                val id = p.optString("user_id")
+                                val n = p.optString("nickname").ifBlank { p.optString("uin") }
+                                startActivity(Intent(this, SlideALamaActivity::class.java).apply {
+                                    putExtra("opponent_id", id)
+                                    putExtra("opponent_name", n)
+                                    putExtra("my_turn", true)
+                                })
+                            }.show()
+                        }
+                    }
+                }
+            }.show()
     }
 
     private fun showPresenceMenu(statusView: TextView) {
