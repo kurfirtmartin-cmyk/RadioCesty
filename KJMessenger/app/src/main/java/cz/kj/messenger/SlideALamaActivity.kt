@@ -284,14 +284,17 @@ class SlideALamaActivity : Activity() {
         }
         private fun join(w:WebSocket,t:String){
             ref++
-            w.send(JSONObject().put("topic",t).put("event","phx_join")
+            w.send(JSONObject()
+                .put("topic",t)
+                .put("event","phx_join")
                 .put("payload",JSONObject()
                     .put("config",JSONObject()
                         .put("broadcast",JSONObject().put("ack",false).put("self",false))
                         .put("presence",JSONObject().put("enabled",false))
-                        .put("private",false))
-                    .put("ref",ref.toString())
-                    .put("join_ref",ref.toString()).toString())
+                        .put("private",false)))
+                .put("ref",ref.toString())
+                .put("join_ref",ref.toString())
+                .toString())
         }
         fun broadcast(event:String,payload:JSONObject){
             ref++
