@@ -4,7 +4,9 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Threading;
+using Supabase.Realtime;
+using Supabase.Realtime.PostgresChanges;
+using Supabase.Realtime.Socket;
 
 namespace ICQMessengerWindows;
 
@@ -13,7 +15,8 @@ public partial class MainWindow : Window
     readonly SupabaseClient _api = new();
     IcqAccount? _account;
     Contact? _selected;
-    readonly DispatcherTimer _messageTimer = new();
+    Client? _realtime;
+    RealtimeChannel? _realtimeChannel;
     readonly HashSet<string> _knownMessageIds = new();
     readonly HashSet<string> _handledCallIds = new();
 
@@ -23,10 +26,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        _messageTimer.Interval = TimeSpan.FromSeconds(2.5);
-        _messageTimer.Tick += async (_, _) => await PollMessagesAsync();
         Loaded += async (_, _) => await SafeAsync(LoginAsync);
-        Closed += (_, _) => _messageTimer.Stop();
+        Closed += (_, _) => StopRealtime();
     }
 
     async Task SafeAsync(Func<Task> action)
@@ -49,6 +50,7 @@ public partial class MainWindow : Window
             _account = await _api.SignInAsync(login.Email, login.Password);
             AccountText.Text = $"{_account.Nickname} • UIN {_account.Uin}";
             await LoadContactsAsync();
+            await StartRealtimeAsync();
         }
         catch (Exception ex)
         {
@@ -135,7 +137,6 @@ public partial class MainWindow : Window
 
     async void ContactsList_SelectionChanged(object s, SelectionChangedEventArgs e) => await SafeAsync(async () =>
     {
-        _messageTimer.Stop();
         _knownMessageIds.Clear();
         _handledCallIds.Clear();
         _selected = ContactsList.SelectedItem as Contact;
@@ -144,7 +145,6 @@ public partial class MainWindow : Window
         ChatUin.Text = $"UIN {_selected.Uin} • {_selected.StatusText}";
         AvatarButton.Content = GetAvatar(_selected.Uin);
         await LoadMessagesAsync(true);
-        _messageTimer.Start();
     });
 
     async Task LoadMessagesAsync(bool initial = false)
@@ -192,27 +192,84 @@ public partial class MainWindow : Window
         MessagesScroll.ScrollToEnd();
     }
 
-    async Task PollMessagesAsync()
+    async Task StartRealtimeAsync()
+    {
+        if (_account is null) return;
+
+        try
+        {
+            StopRealtime();
+
+            var options = new ClientOptions
+            {
+                Parameters = new SocketOptionsParameters
+                {
+                    ApiKey = "sb_publishable_guzXR064AmDrIF1Qwlb3DA_SFHT02KB"
+                }
+            };
+
+            _realtime = new Client("wss://zzqkqwrbrxfhpkqhuvjl.supabase.co/realtime/v1", options);
+            _realtime.SetAuth(_api.AccessToken);
+            await _realtime.ConnectAsync();
+
+            _realtimeChannel = _realtime.Channel("realtime", "public", "messages");
+            _realtimeChannel.OnPostgresChange(
+                (_, _) => _ = Dispatcher.InvokeAsync(async () => await HandleRealtimeInsertAsync()),
+                ListenType.Inserts,
+                new PostgresChangesFilter { Schema = "public", Table = "messages" });
+
+            await _realtimeChannel.Subscribe();
+        }
+        catch
+        {
+            // The chat remains usable through normal REST calls if Realtime is temporarily unavailable.
+        }
+    }
+
+    async Task HandleRealtimeInsertAsync()
     {
         if (_account is null || _selected is null) return;
+
         try
         {
             var messages = await _api.LoadMessagesAsync(_account, _selected.UserId);
-            bool changed = false;
-            foreach (var m in messages)
+            var newMessages = messages.Where(m => !_knownMessageIds.Contains(m.Id)).ToList();
+
+            foreach (var m in newMessages)
             {
-                if (_knownMessageIds.Contains(m.Id)) continue;
                 _knownMessageIds.Add(m.Id);
-                changed = true;
-                if (m.Text.StartsWith("ICQ_CALL|jitsi|", StringComparison.OrdinalIgnoreCase) && m.SenderId != _account.UserId && _handledCallIds.Add(m.Id))
+
+                if (m.Text.StartsWith("ICQ_CALL|jitsi|", StringComparison.OrdinalIgnoreCase) &&
+                    m.SenderId != _account.UserId &&
+                    _handledCallIds.Add(m.Id))
                 {
-                    var parts = m.Text.Split("|");
-                    if (parts.Length >= 4 && !string.IsNullOrWhiteSpace(parts[3])) OpenJitsiRoom(parts[3]);
+                    var parts = m.Text.Split('|');
+                    if (parts.Length >= 4 && !string.IsNullOrWhiteSpace(parts[3]))
+                        OpenJitsiRoom(parts[3]);
                 }
             }
-            if (changed) await LoadMessagesAsync(false);
+
+            if (newMessages.Count > 0)
+                await LoadMessagesAsync(false);
         }
         catch { }
+    }
+
+    void StopRealtime()
+    {
+        try
+        {
+            if (_realtime is not null)
+            {
+                if (_realtimeChannel is not null)
+                    _realtime.Remove(_realtimeChannel);
+                _realtime.Disconnect();
+            }
+        }
+        catch { }
+
+        _realtimeChannel = null;
+        _realtime = null;
     }
 
     async void Send_Click(object s, RoutedEventArgs e) => await SafeAsync(SendMessageAsync);
@@ -268,7 +325,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            _messageTimer.Stop();
+            StopRealtime();
             _api.SignOut();
             _account = null;
             _selected = null;
