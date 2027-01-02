@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Supabase.Realtime;
 using Supabase.Realtime.PostgresChanges;
 using Supabase.Realtime.Socket;
@@ -26,6 +27,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        _ = LoadIcqEmojisAsync();
         Loaded += async (_, _) => await SafeAsync(LoginAsync);
         Closed += (_, _) => StopRealtime();
     }
@@ -301,11 +303,72 @@ public partial class MainWindow : Window
         await LoadMessagesAsync(false);
     }
 
+    async Task LoadIcqEmojisAsync()
+    {
+        try
+        {
+            var bytes = Convert.FromBase64String(IcqEmojiSheet.PngBase64);
+            using var ms = new MemoryStream(bytes);
+            var source = new BitmapImage();
+            source.BeginInit();
+            source.CacheOption = BitmapCacheOption.OnLoad;
+            source.StreamSource = ms;
+            source.EndInit();
+            source.Freeze();
+
+            EmojiPanel.Children.Clear();
+            int cellW = (int)Math.Round((double)source.PixelWidth / IcqEmojiSheet.Columns);
+            int cellH = (int)Math.Round((double)source.PixelHeight / IcqEmojiSheet.Rows);
+            var codes = new[]
+            {
+                ":)", ":D", ";-)", ":-P", ":-)", ":-(", ":-O", ":-X", ":-\\", ":-$",
+                ":-!", "8-)", ":-@", ">:-", "O:-)", ":-[", ":-S", ":-\\", "*<:-)", ":-{}",
+                ":-*", ":-|", ":-/", "=))", ":'-(", ":-\\", ":-o", ":-z", ":-#", "%-)",
+                ":-]", ":-<", ":-}", ":-3", ":-D", ":-P", ":-T", ":-I", ":-C", ":-V",
+                ":-J", ":-W", ":-Q", ":-K", ":-B", ":-M", ":-N", ":-Y", ":-U", ":-H",
+                ":-G", ":-F", ":-E", ":-R", ":-A", ":-Z", ":-0", ":-1", ":-2", ":-4",
+                ":-5", ":-6", ":-7", ":-8", ":-9", "^^", "^_^", "-_-", "O_O", "T_T",
+                "<3", "xD", "XD", ":3", ":*", ":|", ":(", ":)", ";)", ":D", ":P", ":O", ":S", ":X"
+            };
+
+            int index = 0;
+            for (int row = 0; row < IcqEmojiSheet.Rows; row++)
+            {
+                for (int col = 0; col < IcqEmojiSheet.Columns; col++, index++)
+                {
+                    var rect = new Int32Rect(col * cellW, row * cellH,
+                        Math.Min(cellW, source.PixelWidth - col * cellW),
+                        Math.Min(cellH, source.PixelHeight - row * cellH));
+                    if (rect.Width <= 0 || rect.Height <= 0) continue;
+
+                    var crop = new CroppedBitmap(source, rect);
+                    crop.Freeze();
+                    var button = new Button
+                    {
+                        Width = 38,
+                        Height = 38,
+                        Padding = new Thickness(1),
+                        Margin = new Thickness(1, 0, 1, 0),
+                        Background = Brushes.Transparent,
+                        BorderBrush = Brushes.Transparent,
+                        Tag = codes[index % codes.Length],
+                        ToolTip = codes[index % codes.Length]
+                    };
+                    button.Click += Emoji_Click;
+                    button.Content = new Image { Source = crop, Width = 31, Height = 31, Stretch = Stretch.Uniform };
+                    EmojiPanel.Children.Add(button);
+                }
+            }
+        }
+        catch { }
+        await Task.CompletedTask;
+    }
+
     void Emoji_Click(object s, RoutedEventArgs e)
     {
         try
         {
-            if (s is Button b) MessageBox.Text += b.Content?.ToString();
+            if (s is Button b) MessageBox.Text += b.Tag?.ToString() ?? "";
             MessageBox.Focus();
         }
         catch (Exception ex) { System.Windows.MessageBox.Show(ex.Message); }
