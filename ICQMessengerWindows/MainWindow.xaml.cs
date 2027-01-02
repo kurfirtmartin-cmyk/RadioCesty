@@ -215,7 +215,7 @@ public partial class MainWindow : Window
             _realtimeChannel = _realtime.Channel("realtime", "public", "messages");
             _realtimeChannel.OnPostgresChange(
                 (_, _) => _ = Dispatcher.InvokeAsync(async () => await HandleRealtimeInsertAsync()),
-                ListenType.Inserts,
+                PostgresChangesOptions.ListenType.Inserts,
                 new PostgresChangesFilter { Schema = "public", Table = "messages" });
 
             await _realtimeChannel.Subscribe();
