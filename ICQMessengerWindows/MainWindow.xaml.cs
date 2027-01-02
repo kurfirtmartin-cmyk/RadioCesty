@@ -308,85 +308,85 @@ public partial class MainWindow : Window
     {
         EmojiPanel.Children.Clear();
 
-        // Classic ICQ/Kolobok sprite sheet. The previous embedded blob was corrupt,
-        // which caused the whole emoji bar to disappear because the exception was swallowed.
-        const string sheetUrl = "https://papik.pro/grafic/uploads/posts/2023-04/1682827601_papik-pro-p-rofl-smail-iz-aski-png-48.png";
-        try
+        // Real individual ICQ 6.x Kolobok GIFs.
+        // Do NOT crop a screenshot/sprite sheet: every button gets its own emoticon image.
+        var emojis = new (string file, string code)[]
         {
-            using var http = new HttpClient();
-            var bytes = await http.GetByteArrayAsync(sheetUrl);
+            ("air_kiss.gif", ":-*"), ("bad.gif", ":("), ("biggrin.gif", ":D"),
+            ("blum1.gif", ":-)"), ("blush.gif", ":-["),
+            ("bomb.gif", "@="), ("bye2.gif", ":-h"), ("cool.gif", "8-)"),
+            ("cray.gif", ":'("), ("crazy.gif", ":-@"), ("dance.gif", ":-D"),
+            ("diablo.gif", "]:->"), ("drinks.gif", "*DRINK*"), ("gamer.gif", ":-)"),
+            ("girl_angel.gif", "O:-)"), ("give_heart.gif", "*IN LOVE*"),
+            ("give_rose.gif", "@}->--"), ("good.gif", ":-)"), ("hang1.gif", ":-!"),
+            ("hi.gif", ":-h"), ("ireful.gif", ":-|"), ("i_am_so_happy.gif", ":-))"),
+            ("kiss.gif", "*KISSED*"), ("kiss3.gif", "*KISSING*"), ("lol.gif", "=))"),
+            ("mad.gif", ":-@"), ("man_in_love.gif", "*IN LOVE*"), ("mocking.gif", ":-P"),
+            ("music.gif", ":-D"), ("nea.gif", ":-/"), ("pardon.gif", ":-$"),
+            ("rofl.gif", "=))"), ("sad.gif", ":-("), ("scratch_one-s_head.gif", ":-?"),
+            ("shok.gif", "=-O"), ("shout.gif", ">:O"), ("smile.gif", ":)"),
+            ("sorry.gif", ":-S"), ("unknown.gif", ":-o"), ("wacko1.gif", ":-X"),
+            ("wink.gif", ";-)"), ("yahoo.gif", ":-D"), ("yes.gif", ":-)")
+        };
 
-            using var ms = new MemoryStream(bytes);
-            var source = new BitmapImage();
-            source.BeginInit();
-            source.CacheOption = BitmapCacheOption.OnLoad;
-            source.StreamSource = ms;
-            source.EndInit();
-            source.Freeze();
+        const string baseUrl = "https://www.en.kolobok.us/smiles/icq/";
+        using var http = new HttpClient();
 
-            // The classic sheet is arranged as an 8 × 8 grid.
-            const int columns = 8;
-            const int rows = 8;
-            int cellW = Math.Max(1, source.PixelWidth / columns);
-            int cellH = Math.Max(1, source.PixelHeight / rows);
-
-            var codes = new[]
+        var loaded = await Task.WhenAll(emojis.Select(async e =>
+        {
+            try
             {
-                ":)", ":(", ";)", ":D", ":-P", ":-O", "8-)", ":-X",
-                ":-/", ":-@", ":-*", "<3", ":-|", ":-S", ":-$", ":-!",
-                ">:)", "O:-)", ":'(", "=))", "xD", "XD", ":3", ":*",
-                ":-[", ":-]", ":-<", ":-{", ":-}", ":-C", ":-Q", ":-T",
-                ":-J", ":-W", ":-K", ":-B", ":-M", ":-N", ":-Y", ":-U",
-                ":-H", ":-G", ":-F", ":-E", ":-R", ":-A", ":-Z", ":-0",
-                ":-1", ":-2", ":-3", ":-4", ":-5", ":-6", ":-7", ":-8",
-                ":-9", "^_^", "^^", "-_-", "O_O", "T_T", "8-D", ":-)"
-            };
-
-            for (int i = 0; i < columns * rows; i++)
-            {
-                int col = i % columns;
-                int row = i / columns;
-
-                var rect = new Int32Rect(
-                    col * cellW,
-                    row * cellH,
-                    Math.Min(cellW, source.PixelWidth - col * cellW),
-                    Math.Min(cellH, source.PixelHeight - row * cellH));
-
-                var crop = new CroppedBitmap(source, rect);
-                crop.Freeze();
-
-                var button = new Button
-                {
-                    Width = 42,
-                    Height = 42,
-                    Padding = new Thickness(1),
-                    Margin = new Thickness(1, 0, 1, 0),
-                    Background = Brushes.Transparent,
-                    BorderBrush = Brushes.Transparent,
-                    Tag = codes[i]
-                };
-                button.Click += Emoji_Click;
-                button.Content = new Image
-                {
-                    Source = crop,
-                    Width = 34,
-                    Height = 34,
-                    Stretch = Stretch.Uniform
-                };
-                EmojiPanel.Children.Add(button);
+                var bytes = await http.GetByteArrayAsync(baseUrl + e.file);
+                using var ms = new MemoryStream(bytes);
+                var image = new BitmapImage();
+                image.BeginInit();
+                image.CacheOption = BitmapCacheOption.OnLoad;
+                image.StreamSource = ms;
+                image.EndInit();
+                image.Freeze();
+                return (ok: true, e.file, e.code, image);
             }
-        }
-        catch
+            catch
+            {
+                return (ok: false, e.file, e.code, (BitmapImage?)null);
+            }
+        }));
+
+        foreach (var e in loaded)
         {
-            // Never leave the bar empty: use a classic ICQ text-code fallback.
-            var fallback = new[] { ":)", ":D", ";)", ":-P", ":-(", ":-O", "8-)", ":-X", ":-/", ":-@", ":-*", "<3", ":-|", ":-S", ":-$", "O:-)" };
-            foreach (var code in fallback)
+            if (!e.ok || e.image is null) continue;
+
+            var button = new Button
+            {
+                Width = 42,
+                Height = 42,
+                Padding = new Thickness(1),
+                Margin = new Thickness(1, 0, 1, 0),
+                Background = Brushes.Transparent,
+                BorderBrush = Brushes.Transparent,
+                Tag = e.code,
+                ToolTip = e.code
+            };
+            button.Click += Emoji_Click;
+            button.Content = new Image
+            {
+                Source = e.image,
+                Width = 34,
+                Height = 34,
+                Stretch = Stretch.Uniform
+            };
+            EmojiPanel.Children.Add(button);
+        }
+
+        // If the web set cannot be reached, show text shortcuts instead of an empty bar.
+        if (EmojiPanel.Children.Count == 0)
+        {
+            foreach (var e in emojis.Take(16))
             {
                 var button = new Button
                 {
-                    Content = code,
-                    Tag = code,
+                    Content = e.code,
+                    Tag = e.code,
                     Width = 52,
                     Height = 34,
                     Margin = new Thickness(2, 0, 2, 0),
