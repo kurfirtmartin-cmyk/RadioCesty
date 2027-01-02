@@ -1,57 +1,145 @@
 <Window x:Class="ICQMessengerWindows.MainWindow"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="ICQ Messenger" Width="1120" Height="740" MinWidth="900" MinHeight="600"
- Background="#EAF7DF" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI">
+ Title="ICQ Messenger" Width="1180" Height="780" MinWidth="980" MinHeight="650"
+ Background="#EAF5E5" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI">
  <Window.Resources>
-  <SolidColorBrush x:Key="IcqGreen" Color="#2BB347"/><SolidColorBrush x:Key="IcqDark" Color="#197A32"/>
-  <SolidColorBrush x:Key="Panel" Color="#F7FFF2"/><SolidColorBrush x:Key="Line" Color="#A8D78E"/>
-  <SolidColorBrush x:Key="Header" Color="#DFF2D5"/>
-  <Style TargetType="Button"><Setter Property="Background" Value="#F7F7F7"/><Setter Property="BorderBrush" Value="#8C8C8C"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="10,5"/><Setter Property="FontSize" Value="13"/><Setter Property="Cursor" Value="Hand"/></Style>
-  <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="#EFF9EA"/><Setter Property="BorderBrush" Value="#8DBB78"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+  <SolidColorBrush x:Key="IcqGreen" Color="#2EAF4A"/>
+  <SolidColorBrush x:Key="IcqDark" Color="#177733"/>
+  <SolidColorBrush x:Key="IcqDeep" Color="#0E5E28"/>
+  <SolidColorBrush x:Key="Panel" Color="#F8FFF5"/>
+  <SolidColorBrush x:Key="Line" Color="#A8D28E"/>
+  <SolidColorBrush x:Key="Header" Color="#DCEFCF"/>
+  <SolidColorBrush x:Key="Soft" Color="#EEF8E8"/>
+  <Style TargetType="Button">
+   <Setter Property="Background" Value="#F7FAF5"/><Setter Property="BorderBrush" Value="#91B27D"/>
+   <Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="10,5"/>
+   <Setter Property="FontSize" Value="13"/><Setter Property="Cursor" Value="Hand"/>
+  </Style>
+  <Style x:Key="ToolButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Background" Value="#F4FBEF"/><Setter Property="BorderBrush" Value="#83B96F"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+  <Style x:Key="FlatButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="5"/>
+  </Style>
  </Window.Resources>
  <Grid>
-  <Grid.RowDefinitions><RowDefinition Height="78"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-  <Border Background="{StaticResource IcqGreen}" BorderBrush="{StaticResource IcqDark}" BorderThickness="0,0,0,2">
-   <Grid Margin="18,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+  <Grid.RowDefinitions><RowDefinition Height="82"/><RowDefinition Height="32"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+
+  <Border Grid.Row="0" Background="{StaticResource IcqGreen}" BorderBrush="{StaticResource IcqDark}" BorderThickness="0,0,0,2">
+   <Grid Margin="18,0">
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-     <Border Width="50" Height="50" CornerRadius="25" Background="White" BorderBrush="#CDE9C8" BorderThickness="2" Margin="0,0,12,0"><TextBlock Text="❀" FontFamily="Segoe UI Symbol" FontSize="34" Foreground="#111" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-     <StackPanel VerticalAlignment="Center"><TextBlock Text="ICQ Messenger" Foreground="White" FontSize="23" FontWeight="Bold"/><TextBlock x:Name="AccountText" Text="Nepřihlášen" Foreground="#E8FFE7" FontSize="12"/></StackPanel>
+     <Border Width="54" Height="54" CornerRadius="27" Background="#FFFDF0" BorderBrush="#D4E7BC" BorderThickness="2" Margin="0,0,12,0">
+      <TextBlock Text="❀" FontFamily="Segoe UI Symbol" FontSize="36" Foreground="#171717" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+     </Border>
+     <StackPanel VerticalAlignment="Center">
+      <TextBlock Text="ICQ Messenger" Foreground="White" FontSize="24" FontWeight="Bold"/>
+      <TextBlock x:Name="AccountText" Text="Nepřihlášen" Foreground="#E7FFE3" FontSize="12"/>
+     </StackPanel>
     </StackPanel>
     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-     <Border Background="White" BorderBrush="#1E8738" BorderThickness="1" Padding="2" Margin="0,0,9,0"><ComboBox x:Name="StatusBox" Width="150" Height="31" SelectedIndex="0" BorderThickness="0">
-      <ComboBoxItem>● Online</ComboBoxItem><ComboBoxItem>● Pryč</ComboBoxItem><ComboBoxItem>● Nerušit</ComboBoxItem><ComboBoxItem>● Neviditelný</ComboBoxItem><ComboBoxItem>● Offline</ComboBoxItem>
-     </ComboBox></Border>
-     <Button Content="Odhlásit" Width="92" Height="31" Click="Logout_Click"/>
+     <Border Background="#F8FFF5" BorderBrush="#1D843A" BorderThickness="1" Padding="2" Margin="0,0,8,0">
+      <ComboBox x:Name="StatusBox" Width="160" Height="32" SelectedIndex="0" BorderThickness="0" SelectionChanged="StatusBox_SelectionChanged">
+       <ComboBoxItem Tag="Online">● Online</ComboBoxItem><ComboBoxItem Tag="Away">● Pryč</ComboBoxItem>
+       <ComboBoxItem Tag="DND">● Nerušit</ComboBoxItem><ComboBoxItem Tag="Invisible">● Neviditelný</ComboBoxItem>
+       <ComboBoxItem Tag="Offline">● Offline</ComboBoxItem>
+      </ComboBox>
+     </Border>
+     <Button Content="⚙" Width="38" Height="32" ToolTip="Nastavení" Click="Settings_Click"/>
+     <Button Content="Odhlásit" Width="92" Height="32" Margin="7,0,0,0" Click="Logout_Click"/>
     </StackPanel>
    </Grid>
   </Border>
-  <Grid Grid.Row="1" Margin="12"><Grid.ColumnDefinitions><ColumnDefinition Width="315"/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
-   <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10">
-    <Grid><Grid.RowDefinitions><RowDefinition Height="54"/><RowDefinition Height="48"/><RowDefinition/><RowDefinition Height="48"/></Grid.RowDefinitions>
-     <Border Background="#EEF9E9" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" CornerRadius="10,10,0,0"><TextBlock Text="KONTAKTY" Foreground="{StaticResource IcqDark}" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" Margin="16,0"/></Border>
-     <Grid Grid.Row="1" Margin="12,7"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="42"/></Grid.ColumnDefinitions><TextBox x:Name="UinBox" Height="32" Padding="8,4" VerticalContentAlignment="Center"/><Button Grid.Column="1" Content="＋" FontSize="20" Margin="6,0,0,0" Click="AddContact_Click"/></Grid>
+
+  <Border Grid.Row="1" Background="#E5F4DD" BorderBrush="#B7D7A6" BorderThickness="0,0,0,1">
+   <TextBlock Text="ICQ Messenger  •  Připojeno k serveru  •  Klasický režim" Margin="20,0" VerticalAlignment="Center" Foreground="#477247" FontSize="11"/>
+  </Border>
+
+  <Grid Grid.Row="2" Margin="12">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="320"/><ColumnDefinition Width="10"/><ColumnDefinition/></Grid.ColumnDefinitions>
+
+   <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8">
+    <Grid>
+     <Grid.RowDefinitions><RowDefinition Height="55"/><RowDefinition Height="52"/><RowDefinition/><RowDefinition Height="48"/></Grid.RowDefinitions>
+     <Border Background="#EAF7E5" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" CornerRadius="8,8,0,0">
+      <Grid Margin="15,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <TextBlock Text="KONTAKTNÍ SEZNAM" Foreground="{StaticResource IcqDark}" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
+       <TextBlock Grid.Column="1" Text="● ONLINE" Foreground="#2EAF4A" FontSize="10" FontWeight="Bold" VerticalAlignment="Center"/>
+      </Grid>
+     </Border>
+     <Grid Grid.Row="1" Margin="11,8"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="43"/></Grid.ColumnDefinitions>
+      <TextBox x:Name="UinBox" Height="34" Padding="8,4" VerticalContentAlignment="Center"/>
+      <Button Grid.Column="1" Content="＋" FontSize="20" Margin="6,0,0,0" Click="AddContact_Click" ToolTip="Přidat kontakt podle UIN"/>
+     </Grid>
      <ListBox x:Name="ContactsList" Grid.Row="2" BorderThickness="0" Background="Transparent" Padding="7" SelectionChanged="ContactsList_SelectionChanged">
-      <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="Padding" Value="4"/><Setter Property="Margin" Value="0,2"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style></ListBox.ItemContainerStyle>
-      <ListBox.ItemTemplate><DataTemplate><Border Background="#F3F8F0" BorderBrush="#D7E8CE" BorderThickness="1" CornerRadius="6" Padding="7"><Grid>
-       <Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition/><ColumnDefinition Width="18"/></Grid.ColumnDefinitions>
-       <Border Width="38" Height="38" CornerRadius="19" Background="#FFF9D8" BorderBrush="#D8C76B" BorderThickness="1"><TextBlock Text="❀" FontFamily="Segoe UI Symbol" FontSize="26" Foreground="#111" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-       <StackPanel Grid.Column="1" Margin="9,1,0,0" VerticalAlignment="Center"><TextBlock Text="{Binding Nickname}" FontWeight="Bold" FontSize="14"/><TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="#5C7A5A"/></StackPanel>
-       <Ellipse Grid.Column="2" Width="10" Height="10" Fill="#35B94D" VerticalAlignment="Center"/>
-      </Grid></Border></DataTemplate></ListBox.ItemTemplate>
+      <ListBox.ItemContainerStyle>
+       <Style TargetType="ListBoxItem"><Setter Property="Padding" Value="3"/><Setter Property="Margin" Value="0,2"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Style.Triggers><Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="#DDF0D2"/></Trigger></Style.Triggers>
+       </Style>
+      </ListBox.ItemContainerStyle>
+      <ListBox.ItemTemplate>
+       <DataTemplate>
+        <Border Background="#F7FBF4" BorderBrush="#D4E6CC" BorderThickness="1" CornerRadius="6" Padding="7">
+         <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="48"/><ColumnDefinition/><ColumnDefinition Width="20"/></Grid.ColumnDefinitions>
+          <Border Width="40" Height="40" CornerRadius="20" Background="#FFFBE0" BorderBrush="#D6C86A" BorderThickness="1">
+           <TextBlock Text="❀" FontFamily="Segoe UI Symbol" FontSize="27" Foreground="#111" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <StackPanel Grid.Column="1" Margin="9,0,0,0" VerticalAlignment="Center">
+           <TextBlock Text="{Binding Nickname}" FontSize="14" FontWeight="Bold"/>
+           <TextBlock Text="{Binding Uin}" FontSize="10" Foreground="#809080"/>
+           <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="#397A40"/>
+          </StackPanel>
+          <Ellipse Grid.Column="2" Width="10" Height="10" Fill="#35B94D" VerticalAlignment="Center"/>
+         </Grid>
+        </Border>
+       </DataTemplate>
+      </ListBox.ItemTemplate>
      </ListBox>
      <Button Grid.Row="3" Content="↻   Obnovit kontakty" Margin="10,6" Height="34" Click="Refresh_Click"/>
     </Grid>
    </Border>
-   <Border Grid.Column="2" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10">
-    <Grid><Grid.RowDefinitions><RowDefinition Height="76"/><RowDefinition/><RowDefinition Height="78"/><RowDefinition Height="62"/></Grid.RowDefinitions>
-     <Border Background="{StaticResource Header}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" CornerRadius="10,10,0,0"><Grid Margin="15,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <StackPanel VerticalAlignment="Center"><TextBlock x:Name="ChatName" Text="Vyber kontakt" FontSize="19" FontWeight="Bold"/><StackPanel Orientation="Horizontal"><TextBlock x:Name="ChatUin" FontSize="11" Foreground="#5C7A5A"/><Button x:Name="AvatarButton" Content="❀" FontFamily="Segoe UI Symbol" FontSize="18" Width="34" Height="29" Padding="0" Margin="10,0,0,0" Click="Avatar_Click"/></StackPanel></StackPanel>
-      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"><Button Content="▣  Smazat chat" Height="42" Margin="0,0,6,0" Click="DeleteChat_Click" Style="{StaticResource ToolButton}"/><Button Content="▣  Videohovor" Height="42" Click="Video_Click" Style="{StaticResource ToolButton}"/></StackPanel>
-     </Grid></Border>
-     <ScrollViewer Grid.Row="1" x:Name="MessagesScroll" VerticalScrollBarVisibility="Auto" Background="#FCFFFA"><StackPanel x:Name="MessagesPanel" Margin="18"/></ScrollViewer>
-     <Border Grid.Row="2" Background="#F2F8EE" BorderBrush="#D3E5C9" BorderThickness="0,1,0,1"><ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"><StackPanel x:Name="EmojiPanel" Orientation="Horizontal" Margin="8,8"/></ScrollViewer></Border>
-     <Border Grid.Row="3" Background="#EEF7EA" Padding="10"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="100"/></Grid.ColumnDefinitions><TextBox x:Name="MessageBox" Height="40" Padding="9,4" FontSize="14" VerticalContentAlignment="Center" KeyDown="MessageBox_KeyDown"/><Button Grid.Column="1" Content="Odeslat" Margin="8,0,0,0" Height="40" FontWeight="SemiBold" Click="Send_Click"/></Grid></Border>
+
+   <Border Grid.Column="2" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8">
+    <Grid>
+     <Grid.RowDefinitions><RowDefinition Height="78"/><RowDefinition/><RowDefinition Height="80"/><RowDefinition Height="64"/></Grid.RowDefinitions>
+     <Border Background="{StaticResource Header}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" CornerRadius="8,8,0,0">
+      <Grid Margin="15,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <Border Width="48" Height="48" CornerRadius="24" Background="#FFFBE0" BorderBrush="#D2C36B" BorderThickness="1" Margin="0,0,11,0">
+         <TextBlock x:Name="ChatAvatar" Text="❀" FontFamily="Segoe UI Symbol" FontSize="31" Foreground="#111" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+        <StackPanel VerticalAlignment="Center">
+         <TextBlock x:Name="ChatName" Text="Vyber kontakt" FontSize="19" FontWeight="Bold"/>
+         <TextBlock x:Name="ChatUin" FontSize="11" Foreground="#587258"/>
+        </StackPanel>
+       </StackPanel>
+       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+        <Button Content="👤  Profil" Height="40" Margin="0,0,6,0" Click="Profile_Click" Style="{StaticResource ToolButton}"/>
+        <Button Content="▣  Smazat" Height="40" Margin="0,0,6,0" Click="DeleteChat_Click" Style="{StaticResource ToolButton}"/>
+        <Button Content="☎  Videohovor" Height="40" Click="Video_Click" Style="{StaticResource ToolButton}"/>
+       </StackPanel>
+      </Grid>
+     </Border>
+
+     <ScrollViewer Grid.Row="1" x:Name="MessagesScroll" VerticalScrollBarVisibility="Auto" Background="#FEFFFD" ScrollChanged="MessagesScroll_ScrollChanged">
+      <StackPanel x:Name="MessagesPanel" Margin="16,12"/>
+     </ScrollViewer>
+
+     <Border Grid.Row="2" Background="#F2F8EE" BorderBrush="#D3E5C9" BorderThickness="0,1,0,1">
+      <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+       <StackPanel x:Name="EmojiPanel" Orientation="Horizontal" Margin="8,8"/>
+      </ScrollViewer>
+     </Border>
+
+     <Border Grid.Row="3" Background="#EAF5E5" Padding="10">
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="105"/></Grid.ColumnDefinitions>
+       <TextBox x:Name="MessageBox" Height="42" Padding="10,5" FontSize="14" VerticalContentAlignment="Center" KeyDown="MessageBox_KeyDown"/>
+       <Button Grid.Column="1" Content="Odeslat" Margin="8,0,0,0" Height="42" FontWeight="Bold" Click="Send_Click"/>
+      </Grid>
+     </Border>
     </Grid>
    </Border>
   </Grid>
