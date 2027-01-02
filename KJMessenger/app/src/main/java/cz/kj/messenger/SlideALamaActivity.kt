@@ -211,7 +211,7 @@ class SlideALamaActivity : Activity() {
         fun startLocal(){reset();myTurn=true;started=true;publish();timerStart()}
         fun waitingForHost(){started=false;myTurn=false;invalidate()}
         private fun reset(){for(r in 0..4)for(c in 0..4)a[r][c]=Random.nextInt(6);current=Random.nextInt(6);next=Random.nextInt(6);myScore=0;otherScore=0;myLamas=5;otherLamas=5;seconds=10}
-        private fun state()=State(myScore,otherScore,myLamas,otherLamas,current,next,myTurn,seconds,finished,a.map{it.clone()}.toTypedArray())
+        private fun state()=LamaState(myScore,otherScore,myLamas,otherLamas,current,next,myTurn,seconds,finished,a.map{it.clone()}.toTypedArray())
         private fun publish(){onState?.invoke(state());if(online)onMove?.invoke(state());invalidate()}
 
         private fun timerStart(){
