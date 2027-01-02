@@ -344,11 +344,11 @@ public partial class MainWindow : Window
                 image.StreamSource = ms;
                 image.EndInit();
                 image.Freeze();
-                return (ok: true, e.file, e.code, image);
+                return (ok: true, file: e.file, code: e.code, image: image);
             }
             catch
             {
-                return (ok: false, e.file, e.code, (BitmapImage?)null);
+                return (ok: false, file: e.file, code: e.code, image: (BitmapImage?)null);
             }
         }));
 
