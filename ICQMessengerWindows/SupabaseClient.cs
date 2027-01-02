@@ -42,10 +42,14 @@ public sealed class SupabaseClient{
   using var r=await SendAsync(HttpMethod.Post,"/rest/v1/contacts",JsonSerializer.Serialize(new{user_id=a.UserId,contact_user_id=id}));
   if(!r.IsSuccessStatusCode)throw new Exception("Kontakt se nepodařilo přidat: "+await r.Content.ReadAsStringAsync());
  }
- public async Task<List<MessageItem>> LoadMessagesAsync(IcqAccount a,string other){
-  var p=await GetAsync($"/rest/v1/messages?select=id,sender_id,receiver_id,body,created_at&or=(and(sender_id.eq.{a.UserId},receiver_id.eq.{other}),and(sender_id.eq.{other},receiver_id.eq.{a.UserId}))&order=created_at.asc&limit=200");
+ public async Task<List<MessageItem>> LoadMessagesAsync(IcqAccount a,string other,int limit=50,int offset=0){
+  var p=await GetAsync($"/rest/v1/messages?select=id,sender_id,receiver_id,body,created_at&or=(and(sender_id.eq.{a.UserId},receiver_id.eq.{other}),and(sender_id.eq.{other},receiver_id.eq.{a.UserId}))&order=created_at.desc&limit={limit}&offset={offset}");
   var list=new List<MessageItem>();
-  foreach(var x in p.RootElement.EnumerateArray())list.Add(new MessageItem(x.GetProperty("id").ToString(),x.GetProperty("sender_id").GetString()??"",x.GetProperty("body").GetString()??""));
+  foreach(var x in p.RootElement.EnumerateArray()){
+    DateTime.TryParse(x.GetProperty("created_at").GetString(),out var created);
+    list.Add(new MessageItem(x.GetProperty("id").ToString(),x.GetProperty("sender_id").GetString()??"",x.GetProperty("body").GetString()??"",created));
+  }
+  list.Reverse();
   return list;
  }
  public async Task SendMessageAsync(IcqAccount a,string other,string text){
