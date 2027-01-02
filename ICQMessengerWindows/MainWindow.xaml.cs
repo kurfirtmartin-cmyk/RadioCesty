@@ -26,6 +26,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        IcqSounds.Play("startup");
         Loaded += async (_, _) => await SafeAsync(LoginAsync);
         Closed += (_, _) => StopRealtime();
     }
@@ -49,6 +50,7 @@ public partial class MainWindow : Window
         {
             _account = await _api.SignInAsync(login.Email, login.Password);
             AccountText.Text = $"{_account.Nickname} • UIN {_account.Uin}";
+            IcqSounds.Play("login");
             await LoadContactsAsync();
             await StartRealtimeAsync();
         }
@@ -71,6 +73,7 @@ public partial class MainWindow : Window
     {
         if (_account is null || string.IsNullOrWhiteSpace(UinBox.Text)) return;
         await _api.AddContactAsync(_account, UinBox.Text.Trim());
+        IcqSounds.Play("contact");
         UinBox.Clear();
         await LoadContactsAsync();
     });
@@ -250,7 +253,10 @@ public partial class MainWindow : Window
             }
 
             if (newMessages.Count > 0)
+            {
+                if (newMessages.Any(m => m.SenderId != _account.UserId)) IcqSounds.Play("message");
                 await LoadMessagesAsync(false);
+            }
         }
         catch { }
     }
@@ -289,6 +295,7 @@ public partial class MainWindow : Window
         var t = MessageBox.Text.Trim();
         MessageBox.Clear();
         await _api.SendMessageAsync(_account, _selected.UserId, t);
+        IcqSounds.Play("send");
         await LoadMessagesAsync(false);
     }
 
@@ -311,6 +318,7 @@ public partial class MainWindow : Window
             var a = new[] { _account.Uin, _selected.Uin }.OrderBy(x => x, StringComparer.Ordinal).ToArray();
             var room = $"ICQ-{a[0]}-{a[1]}-{session.Replace("-", "")}";
             await _api.SendMessageAsync(_account, _selected.UserId, $"ICQ_CALL|jitsi|{session}|{room}");
+            IcqSounds.Play("contact");
             OpenJitsiRoom(room);
         }
         catch (Exception ex) { System.Windows.MessageBox.Show(ex.Message, "Videohovor", MessageBoxButton.OK, MessageBoxImage.Error); }
@@ -325,6 +333,7 @@ public partial class MainWindow : Window
     {
         try
         {
+            IcqSounds.Play("logout");
             StopRealtime();
             _api.SignOut();
             _account = null;
