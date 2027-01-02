@@ -51,6 +51,9 @@ class MainActivity : Activity() {
     private var networkStatus: TextView? = null
     private var activeChatToken = 0
     private val seenMessageIds = mutableSetOf<String>()
+    private val seenIncomingCallIds = mutableSetOf<String>()
+    private val incomingCallHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var incomingCallPolling = false
     private var notificationId = 7000
     private val notificationChannelId = "icq_messages_v3"
     private var myPresenceStatus = "Online"
@@ -85,12 +88,14 @@ class MainActivity : Activity() {
         super.onResume()
         if (::prefs.isInitialized) {
             prefs.edit().putBoolean("app_foreground", true).apply()
+            startIncomingCallPolling()
         }
     }
 
     override fun onPause() {
         if (::prefs.isInitialized) {
             prefs.edit().putBoolean("app_foreground", false).apply()
+            stopIncomingCallPolling()
         }
         super.onPause()
     }
@@ -1530,6 +1535,55 @@ class MainActivity : Activity() {
             .setPriority(Notification.PRIORITY_HIGH)
         manager.notify(notificationId++, builder.build())
         playSound(R.raw.icq_message)
+    }
+
+    private fun startIncomingCallPolling() {
+        if (incomingCallPolling || !::backend.isInitialized) return
+        incomingCallPolling = true
+        incomingCallHandler.post(incomingCallRunnable)
+    }
+
+    private fun stopIncomingCallPolling() {
+        incomingCallPolling = false
+        incomingCallHandler.removeCallbacks(incomingCallRunnable)
+    }
+
+    private val incomingCallRunnable = object : Runnable {
+        override fun run() {
+            if (!incomingCallPolling || isFinishing) return
+            backend.loadIncomingCalls { ok, arr, _ ->
+                if (ok) {
+                    for (i in 0 until arr.length()) {
+                        val call = arr.getJSONObject(i)
+                        val id = call.optString("id")
+                        val senderId = call.optString("sender_id")
+                        val body = call.optString("body")
+                        if (id.isBlank() || senderId.isBlank() || !body.startsWith("ICQ_CALL|jitsi|")) continue
+                        if (seenIncomingCallIds.contains(id)) continue
+                        seenIncomingCallIds.add(id)
+                        val parts = body.split("|", limit = 4)
+                        if (parts.size != 4 || VideoCallActivity.active) continue
+                        val room = parts[3]
+                        backend.findProfileByUserId(senderId) { name ->
+                            if (!incomingCallPolling || isFinishing || VideoCallActivity.active) return@findProfileByUserId
+                            AlertDialog.Builder(this@MainActivity)
+                                .setTitle("Příchozí videohovor")
+                                .setMessage("$name ti volá.")
+                                .setPositiveButton("Přijmout") { _, _ ->
+                                    startActivity(Intent(this@MainActivity, VideoCallActivity::class.java).apply {
+                                        putExtra("room", room)
+                                        putExtra("other_name", name)
+                                        putExtra("my_name", prefs.getString("name", "ICQ User").orEmpty())
+                                    })
+                                }
+                                .setNegativeButton("Odmítnout", null)
+                                .show()
+                        }
+                    }
+                }
+                if (incomingCallPolling) incomingCallHandler.postDelayed(incomingCallRunnable, 1500L)
+            }
+        }
     }
 
     private fun startMessagePolling(
