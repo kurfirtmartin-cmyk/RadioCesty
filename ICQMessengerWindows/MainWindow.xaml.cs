@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace ICQMessengerWindows;
 
@@ -12,6 +13,9 @@ public partial class MainWindow : Window
     readonly SupabaseClient _api = new();
     IcqAccount? _account;
     Contact? _selected;
+    readonly DispatcherTimer _messageTimer = new();
+    readonly HashSet<string> _knownMessageIds = new();
+    readonly HashSet<string> _handledCallIds = new();
 
     string AvatarPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ICQMessengerWindows", "avatars.txt");
     readonly string[] AvatarIcons = {"❀","👦","👧","😈","👽","🤖","🐶","🙂"};
@@ -19,7 +23,10 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        _messageTimer.Interval = TimeSpan.FromSeconds(2.5);
+        _messageTimer.Tick += async (_, _) => await PollMessagesAsync();
         Loaded += async (_, _) => await SafeAsync(LoginAsync);
+        Closed += (_, _) => _messageTimer.Stop();
     }
 
     async Task SafeAsync(Func<Task> action)
@@ -121,24 +128,40 @@ public partial class MainWindow : Window
         if (_account is null || _selected is null) return;
         if (System.Windows.MessageBox.Show("Opravdu smazat celou konverzaci s tímto kontaktem?", "ICQ Messenger", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
         await _api.DeleteConversationAsync(_account, _selected.UserId);
-        await LoadMessagesAsync();
+        _knownMessageIds.Clear();
+        _handledCallIds.Clear();
+        await LoadMessagesAsync(true);
     });
 
     async void ContactsList_SelectionChanged(object s, SelectionChangedEventArgs e) => await SafeAsync(async () =>
     {
+        _messageTimer.Stop();
+        _knownMessageIds.Clear();
+        _handledCallIds.Clear();
         _selected = ContactsList.SelectedItem as Contact;
         if (_selected is null) return;
         ChatName.Text = _selected.Nickname;
         ChatUin.Text = $"UIN {_selected.Uin} • {_selected.StatusText}";
         AvatarButton.Content = GetAvatar(_selected.Uin);
-        await LoadMessagesAsync();
+        await LoadMessagesAsync(true);
+        _messageTimer.Start();
     });
 
-    async Task LoadMessagesAsync()
+    async Task LoadMessagesAsync(bool initial = false)
     {
         if (_selected is null || _account is null) return;
 
         var messages = await _api.LoadMessagesAsync(_account, _selected.UserId);
+        if (initial)
+        {
+            _knownMessageIds.Clear();
+            _handledCallIds.Clear();
+            foreach (var m in messages)
+            {
+                _knownMessageIds.Add(m.Id);
+                if (m.Text.StartsWith("ICQ_CALL|", StringComparison.OrdinalIgnoreCase)) _handledCallIds.Add(m.Id);
+            }
+        }
         MessagesPanel.Children.Clear();
 
         foreach (var m in messages)
@@ -169,6 +192,29 @@ public partial class MainWindow : Window
         MessagesScroll.ScrollToEnd();
     }
 
+    async Task PollMessagesAsync()
+    {
+        if (_account is null || _selected is null) return;
+        try
+        {
+            var messages = await _api.LoadMessagesAsync(_account, _selected.UserId);
+            bool changed = false;
+            foreach (var m in messages)
+            {
+                if (_knownMessageIds.Contains(m.Id)) continue;
+                _knownMessageIds.Add(m.Id);
+                changed = true;
+                if (m.Text.StartsWith("ICQ_CALL|jitsi|", StringComparison.OrdinalIgnoreCase) && m.SenderId != _account.UserId && _handledCallIds.Add(m.Id))
+                {
+                    var parts = m.Text.Split("|");
+                    if (parts.Length >= 4 && !string.IsNullOrWhiteSpace(parts[3])) OpenJitsiRoom(parts[3]);
+                }
+            }
+            if (changed) await LoadMessagesAsync(false);
+        }
+        catch { }
+    }
+
     async void Send_Click(object s, RoutedEventArgs e) => await SafeAsync(SendMessageAsync);
 
     async void MessageBox_KeyDown(object s, KeyEventArgs e)
@@ -186,7 +232,7 @@ public partial class MainWindow : Window
         var t = MessageBox.Text.Trim();
         MessageBox.Clear();
         await _api.SendMessageAsync(_account, _selected.UserId, t);
-        await LoadMessagesAsync();
+        await LoadMessagesAsync(false);
     }
 
     void Emoji_Click(object s, RoutedEventArgs e)
@@ -199,21 +245,30 @@ public partial class MainWindow : Window
         catch (Exception ex) { System.Windows.MessageBox.Show(ex.Message); }
     }
 
-    void Video_Click(object s, RoutedEventArgs e)
+    async void Video_Click(object s, RoutedEventArgs e)
     {
+        if (_selected is null || _account is null) return;
         try
         {
-            if (_selected is null || _account is null) return;
-            var room = $"icq-{Math.Abs(HashCode.Combine(_account.UserId, _selected.UserId))}";
-            Process.Start(new ProcessStartInfo($"https://meet.ffmuc.net/{room}") { UseShellExecute = true });
+            var session = Guid.NewGuid().ToString();
+            var a = new[] { _account.Uin, _selected.Uin }.OrderBy(x => x, StringComparer.Ordinal).ToArray();
+            var room = $"ICQ-{a[0]}-{a[1]}-{session.Replace("-", "")}";
+            await _api.SendMessageAsync(_account, _selected.UserId, $"ICQ_CALL|jitsi|{session}|{room}");
+            OpenJitsiRoom(room);
         }
-        catch (Exception ex) { System.Windows.MessageBox.Show(ex.Message); }
+        catch (Exception ex) { System.Windows.MessageBox.Show(ex.Message, "Videohovor", MessageBoxButton.OK, MessageBoxImage.Error); }
+    }
+
+    static void OpenJitsiRoom(string room)
+    {
+        Process.Start(new ProcessStartInfo($"https://meet.ffmuc.net/{Uri.EscapeDataString(room)}") { UseShellExecute = true });
     }
 
     async void Logout_Click(object s, RoutedEventArgs e)
     {
         try
         {
+            _messageTimer.Stop();
             _api.SignOut();
             _account = null;
             _selected = null;
